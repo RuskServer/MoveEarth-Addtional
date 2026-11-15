@@ -9,11 +9,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Attributes successful TaCZ gunsmith-table crafts to the player. */
+/** Attributes one successful craft, before TaCZ splits its output into multiple item entities. */
 @Mixin(targets = "com.tacz.guns.inventory.GunSmithTableMenu", remap = false)
 public abstract class GunSmithTableMenuMixin {
-    @Inject(method = "lambda$doCraft$3", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z"), remap = false)
+    @Inject(method = "lambda$doCraft$4", at = @At(value = "INVOKE",
+            target = "Lcom/tacz/guns/crafting/GunSmithTableRecipe;getResultItem(Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;", shift = At.Shift.AFTER), remap = false)
     private void moveearth$onCraft(net.minecraft.world.entity.player.Player player, GunSmithTableRecipe recipe,
                                    net.neoforged.neoforge.items.IItemHandler inventory, CallbackInfo ci) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;

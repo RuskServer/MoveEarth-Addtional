@@ -1,3 +1,12 @@
+# Unreleased — Official TaCZ 1.21.1 beta
+
+## Official TaCZ 1.21.1 beta dependency
+
+- Replace the unofficial TaCZ NeoForge port (`1.1.8-hotfix-r6`) with official TaCZ `1.2.0` beta for Minecraft 1.21.1 NeoForge. Pin Modrinth version ID `O2Pfsh6w` so the same-number Forge release is never selected. Require TaCZ 1.2.0 or newer in mod metadata; the server and clients must replace the old port separately.
+- Adapt gunsmith crafting attribution to the updated method and award once per completed recipe before output splitting. Update scope lens callbacks and the MekaSuit arm-render context for the new buffer-aware rendering signatures.
+- Add dependency-bytecode compatibility checks for crafting, scope fields/methods and arm-overload delegation to catch Mixin target changes that Java compilation alone cannot detect.
+- Official 1.21.1 supports version overlays and a `/tacz convert universal` migration tool for older gun packs. Existing pack compatibility still needs in-game verification; dependency replacement does not automatically convert server/player packs.
+
 # v3.8 — 2026-10-29
 
 The base network protocol remains 3.7, so existing v3.7 clients can still connect. The new capital-relocation screen and the improved nation-management shortcuts require the v3.8 client. Capital management uses separately versioned optional channels; existing required payloads and hub snapshot formats are unchanged. The earlier server-only CBC, physics and void-recovery changes are listed separately below. The new YIGD pack addition requires installation on both sides; base-protocol compatibility alone does not install the new mod.

@@ -119,7 +119,7 @@ graph TD
 | MOD | 推奨バージョン | 役割 |
 |---|---|---|
 | **Create** | 6.0.x（6.0.10以上） | 工業・回転力・機構基盤 |
-| **TaCZ** | 1.1.8以上 | 銃火器・弾薬・戦術戦闘 |
+| **TaCZ** | 本家1.2.0 beta（1.21.1 NeoForge）以上 | 銃火器・弾薬・戦術戦闘 |
 | **Sable** | 2.0.x（2.0.3以上） | 物理挙動・移動体基盤 |
 | **Create Aeronautics** | 1.3.0以上 | 航空機・飛行船建造 |
 | **Mekanism** | 10.7.19 | 後半の工業・核分裂・MekaSuit（レシピと解放順はMoveEarthが調整） |
@@ -256,7 +256,7 @@ cd MoveEarth-Addtional
 
 | 取得元 | 対象 |
 | --- | --- |
-| Modrinth Maven | Create、TaCZ（1.21.1 NeoForge移植版）、PlayerRevive、Farmer's Delight、Create Aeronautics、Jade、Create: Rock & Stone、Create: Diesel Generators |
+| Modrinth Maven | Create、TaCZ（本家1.2.0 beta・1.21.1 NeoForge版）、PlayerRevive、Farmer's Delight、Create Aeronautics、Jade、Create: Rock & Stone、Create: Diesel Generators |
 | CreateMod Maven | Ponder、Flywheel |
 | FirstDark Maven | `discord-rpc` |
 | その他 | Sable、JEI、Cold Sweat、Curios、JDA、SQLite JDBC |

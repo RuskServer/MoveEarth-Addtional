@@ -195,11 +195,12 @@ tasks.named('processResources', ProcessResources) {
 
 dependencies {
     // Mods supplied by the target modpack, resolved from Modrinth instead of a hand-copied,
-    // uncommitted lib/ directory. Each version is byte-identical to the jar lib/ used to hold.
+    // uncommitted lib/ directory. Versions are pinned below.
     // `implementation` keeps them on the unit-test and dev-run classpaths as before; none of
     // them is shaded or jar-in-jar'd into the release.
     implementation 'maven.modrinth:create:6.0.10+mc1.21.1'
-    implementation 'maven.modrinth:tacz-1.21.1:1.1.8-hotfix-r6'
+    // Official TaCZ 1.2.0 beta for MC 1.21.1 NeoForge (ID avoids the same-number Forge release).
+    implementation 'maven.modrinth:timeless-and-classics-zero:O2Pfsh6w'
     implementation 'maven.modrinth:playerrevive:2.1.2'
     // Optional event bridge; YIGD is installed separately by the modpack, never bundled.
     compileOnly 'maven.modrinth:yigd:Axk4bfXT' // 2.0.13 NeoForge; version name also matches Fabric
@@ -264,6 +265,8 @@ dependencies {
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    // Validate TaCZ Mixin targets without initializing Minecraft client classes.
+    testImplementation 'org.ow2.asm:asm-tree:9.8'
     // Sable armor mass tests use Minecraft's production math library without booting the game.
     testImplementation 'org.joml:joml:1.10.5'
     // Minecraft supplies Gson in production. Standalone unit tests need it on the
