@@ -29,8 +29,8 @@ final class MoveEarthTitleMenuLayout {
                 : clamp(Math.round(screenWidth * 0.52F), 220, 460);
         int logoWidth = Math.min(desiredLogoWidth, screenWidth - margin * 2);
         logoWidth = Math.min(logoWidth,
-                Math.max(1, (int) Math.floor(maximumLogoHeight * 1024.0D / 269.0D)));
-        int logoHeight = Math.max(1, Math.round(logoWidth * 269.0F / 1024.0F));
+                Math.max(1, (int) Math.floor(maximumLogoHeight * (double) MoveEarthLogo.WIDTH / MoveEarthLogo.HEIGHT)));
+        int logoHeight = Math.max(1, Math.round(logoWidth * (float) MoveEarthLogo.HEIGHT / MoveEarthLogo.WIDTH));
         MoveEarthUi.Rect logo = new MoveEarthUi.Rect((screenWidth - logoWidth) / 2, margin,
                 logoWidth, logoHeight);
 

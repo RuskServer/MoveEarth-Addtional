@@ -65,7 +65,9 @@ public final class SableAssemblyExclusions {
                                                      TerritorySavedData territories, VehicleSavedData vehicles,
                                                      ResourceLocation dimension) {
         BlockState state = level.getBlockState(pos);
-        if (state.is(deposits) || state.is(ModBlocks.TERRITORY_CORE.get())
+        if ((!com.ruskserver.moveearth_addtional.plant.PlantService.writing() && com.ruskserver.moveearth_addtional.plant.PlantService.coreArea(level,pos))
+                || state.is(ModBlocks.PLANT_CORE.get()) || state.is(ModBlocks.SHIPYARD_FRAME.get()) || state.is(ModBlocks.SHIPYARD_WORKBENCH.get())
+                || state.is(deposits) || state.is(ModBlocks.TERRITORY_CORE.get())
                 || state.is(ModBlocks.MARKET_STATION.get()) || state.is(ModBlocks.STORAGE_WRECKAGE.get())
                 || state.is(ModBlocks.PRISON_INTAKE.get())
                 || territories.core(dimension, pos).isPresent()) {

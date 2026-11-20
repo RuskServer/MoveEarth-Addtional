@@ -36,7 +36,7 @@ public final class SableBodyProtection {
                 var chunk = holder.getChunk();
                 if (chunk == null) { protect = true; continue; }
                 for (var blockEntity : chunk.getBlockEntities().values()) {
-                    if (blockEntity instanceof VehicleCoreBlockEntity && !blockEntity.isRemoved()) protect = true;
+                    if ((blockEntity instanceof VehicleCoreBlockEntity || blockEntity instanceof com.ruskserver.moveearth_addtional.plant.PlantCargoBlockEntity) && !blockEntity.isRemoved()) protect = true;
                 }
             }
         }

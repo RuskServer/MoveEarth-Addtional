@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.client;
 
 import com.ruskserver.moveearth_addtional.client.ui.MoveEarthUi;
+import com.ruskserver.moveearth_addtional.client.ui.MoveEarthIcon;
 import com.ruskserver.moveearth_addtional.client.ui.SuppressesChatOverlay;
 import com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_OnboardingActionPacket;
 import com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_RequestS2HubPacket;
@@ -48,8 +49,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     private static final DateTimeFormatter LAST_SEEN_FORMAT =
             DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm");
     private static S2HubTab lastTab = S2HubTab.OVERVIEW;
-    private static final int MIN_FIT_WIDTH = 620;
-    private static final int MIN_FIT_HEIGHT = 330;
+    private static final int MIN_FIT_WIDTH = 820;
+    private static final int MIN_FIT_HEIGHT = 390;
     private static int nextRequestId;
 
     /**
@@ -68,6 +69,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     private S2HubTab tab;
     private final S2HubNavigation navigation;
     private S2NationSnapshot snapshot;
+    private long snapshotReceivedAtMillis = System.currentTimeMillis();
     private int scrollOffset;
     private int pendingRequestId = -1;
     private int pendingTicks;
@@ -102,6 +104,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     }
 
     public void update(S2C_S2HubSnapshotPacket packet) {
+        snapshotReceivedAtMillis = System.currentTimeMillis();
         backgroundRefreshSentAt = 0L;
         ticksSinceRefresh = 0;
         this.snapshot = packet.snapshot();
@@ -187,20 +190,25 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         Rect panel = layout.panel();
         drawPanel(graphics, panel);
         graphics.drawString(font, title, panel.x() + 18, panel.y() + 14, TEXT, false);
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.s2.subtitle"),
-                panel.x() + 18, panel.y() + 28, MUTED, false);
+        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable("screen.moveearth_addtional.s2.dashboard.subtitle").getString(),
+                Math.max(1, panel.width() - 190)), panel.x() + 18, panel.y() + 30, MUTED, false);
+        int dividerX = layout.sections().right() + 8;
+        graphics.fill(panel.x() + 1, panel.y() + 48, panel.right() - 1, panel.y() + 49, BORDER);
+        graphics.fill(panel.x() + 1, panel.y() + 49, dividerX, panel.bottom() - 1, 0xFF111720);
+        graphics.fill(dividerX, panel.y() + 49, dividerX + 1, panel.bottom() - 1, BORDER);
+        graphics.drawString(font, pageLabel(navigation.page()), layout.content().x(), panel.y() + 55, TEXT, false);
 
         Rect close = closeBounds(panel);
         drawClose(graphics, font, close, close.contains(mouseX, mouseY));
         if (snapshot.member()) {
             if (isOwner()) {
                 Rect settings = headerSettingsBounds(panel);
-                drawButton(graphics, font, settings,
-                        Component.translatable("screen.moveearth_addtional.nation.settings.open"), GOLD,
+                drawIconButton(graphics, font, settings, MoveEarthIcon.SETTINGS,
+                        Component.translatable("screen.moveearth_addtional.s2.header.settings"), GOLD,
                         pendingRequestId < 0 && settings.contains(mouseX, mouseY), pendingRequestId < 0);
             }
             Rect notifications = headerNotificationsBounds(panel, isOwner());
-            drawButton(graphics, font, notifications,
+            drawIconButton(graphics, font, notifications, MoveEarthIcon.LINK,
                     Component.translatable("screen.moveearth_addtional.s2.header.notifications"),
                     snapshot.notificationAttention() == NotificationAttention.NONE ? ACCENT : GOLD,
                     notifications.contains(mouseX, mouseY), true);
@@ -208,8 +216,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
 
         for (S2HubNavigation.Section candidate : S2HubNavigation.Section.values()) {
             Rect bounds = sectionBounds(layout, candidate);
-            drawTab(graphics, font, bounds, sectionLabel(candidate), candidate == navigation.section(),
-                    bounds.contains(mouseX, mouseY));
+            drawNavigationItem(graphics, font, bounds, sectionIcon(candidate), sectionLabel(candidate),
+                    candidate == navigation.section(), bounds.contains(mouseX, mouseY), sectionBadge(candidate));
         }
         List<S2HubNavigation.Page> pages = navigation.pages();
         if (pages.size() > 1) for (int index = 0; index < pages.size(); index++) {
@@ -225,7 +233,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         // what is under their feet is the one still deciding where to settle.
         if (navigation.page() == S2HubNavigation.Page.REGION) {
             drawRegions(graphics, content, mouseX, mouseY);
-        } else if (!snapshot.member() && navigation.section() != S2HubNavigation.Section.WAR) {
+        } else if (!snapshot.member() && !navigation.allowsUnaffiliatedView()) {
             drawUnaffiliated(graphics, content, mouseX, mouseY);
         } else switch (navigation.page()) {
             case HOME -> drawOverview(graphics, content, mouseX, mouseY);
@@ -254,6 +262,20 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         }
         HubTabs.render(graphics, font, width, HubTabs.Tab.NATION, mouseX, mouseY);
         super.render(graphics, mouseX, mouseY, partialTick);
+
+        if (kickTargetId == null && surrenderTargetId == null
+                && !vaultChangeConfirmation && !leaveConfirmation && allyPermissionsNationId == null && !nationProfile.isOpen()) {
+            if (snapshot.member() && navigation.page() == S2HubNavigation.Page.HOME
+                    && !(isOwner() && content.height() < 150)
+                    && MoveEarthUi.slot(homeSummaryBounds(content), 1, 4, 8).contains(mouseX, mouseY)) {
+                graphics.renderTooltip(font, upkeepTooltip(), mouseX, mouseY);
+            }
+            for (S2HubNavigation.Section section : S2HubNavigation.Section.values()) {
+                if (sectionBounds(layout, section).contains(mouseX, mouseY)) {
+                    graphics.renderTooltip(font, sectionLabel(section), mouseX, mouseY);
+                }
+            }
+        }
 
         // Text is batched and drawn after every fill, so the page's text would show through a modal drawn
         // later. Flushing it now and drawing the modals in front keeps the page behind them.
@@ -338,8 +360,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         graphics.drawString(font, font.plainSubstrByWidth(nationTitle, content.width()),
                 content.x(), content.y(), ACCENT, false);
         if (isOwner() && content.height() < 150) {
-            if (content.height() >= 74) graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
-                            "screen.moveearth_addtional.s2.home.identity", snapshot.roleName(), snapshot.ownerName()).getString(),
+            if (content.height() >= 74) graphics.drawString(font, font.plainSubstrByWidth(selfRole().getString(),
                     content.width()), content.x(), content.y() + 14, MUTED, false);
             if (content.height() >= 88) graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
                             "screen.moveearth_addtional.s2.home.summary_people", snapshot.onlineMembers(), snapshot.totalMembers(),
@@ -348,21 +369,17 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
             if (content.height() >= 32) drawOwnerActions(graphics, content, mouseX, mouseY);
             return;
         }
-        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
-                        "screen.moveearth_addtional.s2.home.identity", snapshot.roleName(), snapshot.ownerName())
-                        .getString(), content.width()), content.x(), content.y() + 14, MUTED, false);
+        graphics.drawString(font, font.plainSubstrByWidth(selfRole().getString(), content.width()), content.x(), content.y() + 14, MUTED, false);
 
         Rect summary = homeSummaryBounds(content);
-        drawCard(graphics, summary, snapshot.home().upkeepOverdue() ? DANGER : ACCENT, false, false);
-        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
-                        "screen.moveearth_addtional.s2.home.summary_people", snapshot.onlineMembers(),
-                        snapshot.totalMembers(), snapshot.territoryChunks(), snapshot.activeCores()).getString(),
-                summary.width() - 20), summary.x() + 10, summary.y() + 7, TEXT, false);
-        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
-                        "screen.moveearth_addtional.s2.home.summary_money", formatAmount(snapshot.upkeep()),
-                        upkeepDue(), formatAmount(snapshot.home().treasury())).getString(),
-                summary.width() - 20), summary.x() + 10, summary.y() + 21,
-                snapshot.home().upkeepOverdue() ? DANGER : MUTED, false);
+        drawHomeMetric(graphics, summary, 0, MoveEarthIcon.COINS, "treasury", formatAmount(snapshot.home().treasury()) + " TC",
+                Component.translatable("screen.moveearth_addtional.s2.dashboard.open_finance"), ACCENT, mouseX, mouseY);
+        drawHomeMetric(graphics, summary, 1, MoveEarthIcon.COINS, "upkeep", formatAmount(snapshot.upkeep()) + " TC",
+                upkeepDue(), snapshot.home().upkeepOverdue() ? DANGER : GOLD, mouseX, mouseY);
+        drawHomeMetric(graphics, summary, 2, MoveEarthIcon.PEOPLE, "members", snapshot.onlineMembers() + " / " + snapshot.totalMembers(),
+                Component.translatable("screen.moveearth_addtional.s2.dashboard.online"), SUCCESS, mouseX, mouseY);
+        drawHomeMetric(graphics, summary, 3, MoveEarthIcon.MAP, "territory", Integer.toString(snapshot.territoryChunks()),
+                Component.translatable("screen.moveearth_addtional.s2.dashboard.core_count", snapshot.activeCores()), ACCENT, mouseX, mouseY);
 
         graphics.drawString(font, Component.translatable("screen.moveearth_addtional.s2.attention"),
                 content.x(), summary.bottom() + 10, MUTED, false);
@@ -453,15 +470,40 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         return items;
     }
 
+    private Component selfRole() {
+        return isOwner() ? Component.translatable("screen.moveearth_addtional.s2.home.self_owner")
+                : Component.translatable("screen.moveearth_addtional.s2.home.self_role", snapshot.roleName());
+    }
+
+    private S2UpkeepDeadline.View upkeepDeadline() {
+        return S2UpkeepDeadline.describe(snapshotReceivedAtMillis, snapshot.home().upkeepDueInMillis(), System.currentTimeMillis());
+    }
+
+    private Component deadlineLabel(S2UpkeepDeadline.View due) {
+        return Component.translatable("screen.moveearth_addtional.s2.home.deadline." + due.dayKey(), due.date(), due.time());
+    }
+
     private Component upkeepDue() {
-        S2NationSnapshot.HomeStatus home = snapshot.home();
+        var home = snapshot.home();
         if (home.upkeepOverdue()) return Component.translatable("screen.moveearth_addtional.s2.home.overdue");
-        long millis = home.upkeepDueInMillis();
-        if (millis <= 0L) return Component.translatable("screen.moveearth_addtional.s2.home.due_unscheduled");
-        long minutes = Math.max(1L, millis / 60_000L);
-        return minutes < 120L
-                ? Component.translatable("screen.moveearth_addtional.s2.home.due_minutes", minutes)
-                : Component.translatable("screen.moveearth_addtional.s2.home.due_hours", minutes / 60L);
+        if (home.upkeepDueInMillis() == 0) return Component.translatable("screen.moveearth_addtional.s2.home.due_unscheduled");
+        var due = upkeepDeadline();
+        return due.reached() ? Component.translatable("screen.moveearth_addtional.s2.home.deadline.reached") : deadlineLabel(due);
+    }
+
+    private java.util.List<net.minecraft.util.FormattedCharSequence> upkeepTooltip() {
+        var lines = new java.util.ArrayList<net.minecraft.util.FormattedCharSequence>();
+        var home = snapshot.home();
+        if (home.upkeepDueInMillis() == 0) {
+            lines.add(upkeepDue().getVisualOrderText());
+            return lines;
+        }
+        var due = upkeepDeadline();
+        lines.add(Component.translatable("screen.moveearth_addtional.s2.home.deadline.full", deadlineLabel(due)).getVisualOrderText());
+        lines.add(Component.translatable("screen.moveearth_addtional.s2.home.deadline." + (due.duringOpening() ? "open" : "closed")).getVisualOrderText());
+        lines.add(due.reached() ? upkeepDue().getVisualOrderText() : Component.translatable(
+                "screen.moveearth_addtional.s2.home.deadline.remaining", due.minutes() / 60, due.minutes() % 60).getVisualOrderText());
+        return lines;
     }
 
     private static String formatAmount(long amount) {
@@ -991,9 +1033,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         drawPanel(graphics, modal);
         graphics.drawString(font, Component.translatable("screen.moveearth_addtional.nation.kick_title"),
                 modal.x() + 16, modal.y() + 15, DANGER, false);
-        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
-                        "screen.moveearth_addtional.nation.kick_detail", kickTargetName).getString(),
-                modal.width() - 32), modal.x() + 16, modal.y() + 38, TEXT, false);
+        drawWrapped(graphics, font, Component.translatable("screen.moveearth_addtional.nation.kick_detail", kickTargetName),
+                modal.x() + 16, modal.y() + 38, modal.width() - 32, TEXT);
         Rect cancel = modalCancelBounds(modal);
         Rect confirm = modalConfirmBounds(modal);
         drawButton(graphics, font, cancel,
@@ -1010,9 +1051,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         drawPanel(graphics, modal);
         graphics.drawString(font, Component.translatable("screen.moveearth_addtional.siege.surrender_title"),
                 modal.x() + 16, modal.y() + 15, DANGER, false);
-        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
-                        "screen.moveearth_addtional.siege.surrender_detail", surrenderTargetName).getString(),
-                modal.width() - 32), modal.x() + 16, modal.y() + 38, TEXT, false);
+        drawWrapped(graphics, font, Component.translatable("screen.moveearth_addtional.siege.surrender_detail", surrenderTargetName),
+                modal.x() + 16, modal.y() + 38, modal.width() - 32, TEXT);
         Rect cancel = modalCancelBounds(modal);
         Rect confirm = modalConfirmBounds(modal);
         drawButton(graphics, font, cancel,
@@ -1029,9 +1069,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         drawPanel(graphics, modal);
         graphics.drawString(font, Component.translatable("screen.moveearth_addtional.vault.change_title"),
                 modal.x() + 16, modal.y() + 15, GOLD, false);
-        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
-                        "screen.moveearth_addtional.vault.change_detail").getString(), modal.width() - 32),
-                modal.x() + 16, modal.y() + 38, TEXT, false);
+        drawWrapped(graphics, font, Component.translatable("screen.moveearth_addtional.vault.change_detail"),
+                modal.x() + 16, modal.y() + 38, modal.width() - 32, TEXT);
         Rect cancel = modalCancelBounds(modal);
         Rect confirm = modalConfirmBounds(modal);
         drawButton(graphics, font, cancel,
@@ -1048,9 +1087,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         drawPanel(graphics, modal);
         graphics.drawString(font, Component.translatable("screen.moveearth_addtional.nation.leave_title"),
                 modal.x() + 16, modal.y() + 15, DANGER, false);
-        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
-                        "screen.moveearth_addtional.nation.leave_detail", snapshot.nationName()).getString(),
-                modal.width() - 32), modal.x() + 16, modal.y() + 38, TEXT, false);
+        drawWrapped(graphics, font, Component.translatable("screen.moveearth_addtional.nation.leave_detail", snapshot.nationName()),
+                modal.x() + 16, modal.y() + 38, modal.width() - 32, TEXT);
         Rect cancel = modalCancelBounds(modal);
         Rect confirm = modalConfirmBounds(modal);
         drawButton(graphics, font, cancel,
@@ -1063,7 +1101,6 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (HubTabs.mouseClicked(font, width, HubTabs.Tab.NATION, mouseX, mouseY, button)) return true;
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
         if (nationProfile.isOpen()) return nationProfile.click(mouseX, mouseY, width, height);
         if (allyPermissionsNationId != null) {
@@ -1114,6 +1151,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
             }
             return true;
         }
+        if (HubTabs.mouseClicked(font, width, HubTabs.Tab.NATION, mouseX, mouseY, button)) return true;
         S2HubLayout.Layout layout = hubLayout();
         Rect panel = layout.panel();
         if (closeBounds(panel).contains(mouseX, mouseY)) {
@@ -1144,7 +1182,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         }
         Rect content = layout.content();
         if (navigation.page() != S2HubNavigation.Page.REGION
-                && (!snapshot.member() && navigation.section() != S2HubNavigation.Section.WAR)) {
+                && (!snapshot.member() && !navigation.allowsUnaffiliatedView())) {
             if (!snapshot.member()) {
                 Rect create = new Rect(content.x() + 16,
                         content.y() + Math.min(118, content.height()) - 34, 138, 22);
@@ -1189,6 +1227,13 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
             }
         }
         if (snapshot.member() && navigation.page() == S2HubNavigation.Page.HOME) {
+            if (!(isOwner() && content.height() < 150)) for (int index = 0; index < 4; index++) {
+                if (MoveEarthUi.slot(homeSummaryBounds(content), index, 4, 8).contains(mouseX, mouseY)) {
+                    selectPage(index < 2 ? S2HubNavigation.Page.FINANCE
+                            : index == 2 ? S2HubNavigation.Page.MEMBERS : S2HubNavigation.Page.TERRITORY);
+                    return true;
+                }
+            }
             List<HomeItem> items = homeItems();
             int shown = Math.min(items.size(), visibleHomeRows(content));
             for (int index = 0; index < shown; index++) {
@@ -1399,7 +1444,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         }
         Rect content = hubLayout().content();
         if (content.contains(mouseX, mouseY)
-                && (snapshot.member() || navigation.section() == S2HubNavigation.Section.WAR)
+                && (snapshot.member() || navigation.allowsUnaffiliatedView())
                 && rowCount() > 0) {
             int rows = rowCount();
             Rect viewport = listBounds(content);
@@ -1478,19 +1523,19 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
 
     /** Notifications are one click away from every hub page; owners also get settings beside it. */
     private static Rect headerNotificationsBounds(Rect panel, boolean owner) {
-        return new Rect(panel.right() - (owner ? 152 : 92), panel.y() + 10, 56, 20);
+        return new Rect(panel.right() - (owner ? 256 : 170), panel.y() + 10, 128, 20);
     }
 
     private static Rect headerSettingsBounds(Rect panel) {
-        return new Rect(panel.right() - 92, panel.y() + 10, 56, 20);
+        return new Rect(panel.right() - 122, panel.y() + 10, 86, 20);
     }
 
     private static Rect sectionBounds(S2HubLayout.Layout layout, S2HubNavigation.Section section) {
-        return S2HubLayout.item(layout.sections(), section.ordinal(), S2HubNavigation.Section.values().length);
+        return S2HubLayout.navigationItem(layout, section.ordinal(), S2HubNavigation.Section.values().length);
     }
 
     private static Rect homeSummaryBounds(Rect content) {
-        return new Rect(content.x(), content.y() + 30, content.width(), 34);
+        return new Rect(content.x(), content.y() + 30, content.width(), 68);
     }
 
     private static Rect homeRowBounds(Rect content, int index) {
@@ -1654,7 +1699,13 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     }
 
     private Rect kickModalBounds() {
-        return new Rect((width - 330) / 2, (height - 112) / 2, 330, 112);
+        int modalWidth = Math.max(1, Math.min(430, width - 24));
+        Component detail = leaveConfirmation ? Component.translatable("screen.moveearth_addtional.nation.leave_detail", snapshot.nationName())
+                : vaultChangeConfirmation ? Component.translatable("screen.moveearth_addtional.vault.change_detail")
+                : surrenderTargetId != null ? Component.translatable("screen.moveearth_addtional.siege.surrender_detail", surrenderTargetName)
+                : Component.translatable("screen.moveearth_addtional.nation.kick_detail", kickTargetName);
+        int modalHeight = Math.min(height - 16, Math.max(112, 84 + font.split(detail, Math.max(1, modalWidth - 32)).size() * LINE_HEIGHT));
+        return new Rect((width - modalWidth) / 2, (height - modalHeight) / 2, modalWidth, modalHeight);
     }
 
     private static Rect modalCancelBounds(Rect modal) {
@@ -1663,6 +1714,50 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
 
     private static Rect modalConfirmBounds(Rect modal) {
         return new Rect(modal.right() - 94, modal.bottom() - 34, 82, 22);
+    }
+
+    private static MoveEarthIcon sectionIcon(S2HubNavigation.Section section) {
+        return switch (section) {
+            case HOME -> MoveEarthIcon.HOME;
+            case TERRITORY -> MoveEarthIcon.MAP;
+            case FINANCE -> MoveEarthIcon.COINS;
+            case PEOPLE -> MoveEarthIcon.PEOPLE;
+            case DIPLOMACY -> MoveEarthIcon.RELATIONS;
+            case WAR -> MoveEarthIcon.WAR;
+            case RECOVERY -> MoveEarthIcon.RECOVERY;
+            case REGION -> MoveEarthIcon.REGION;
+        };
+    }
+
+    private int sectionBadge(S2HubNavigation.Section section) {
+        if (!snapshot.member()) return 0;
+        return switch (section) {
+            case HOME -> homeItems().size();
+            case FINANCE -> snapshot.home().upkeepOverdue() ? 1 : 0;
+            case PEOPLE -> snapshot.home().pendingApplications();
+            case DIPLOMACY -> (int) snapshot.peaceProposals().stream().filter(proposal -> proposal.incoming()).count();
+            case WAR -> snapshot.sieges().size();
+            default -> 0;
+        };
+    }
+
+    private void drawHomeMetric(GuiGraphics graphics, Rect summary, int index, MoveEarthIcon icon, String key,
+                                String value, Component detail, int color, int mouseX, int mouseY) {
+        Rect card = MoveEarthUi.slot(summary, index, 4, 8);
+        drawCard(graphics, card, color, false, card.contains(mouseX, mouseY));
+        icon.draw(graphics, card.x() + 9, card.y() + 8, 12, color);
+        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
+                "screen.moveearth_addtional.s2.dashboard." + key).getString(), Math.max(1, card.width() - 32)),
+                card.x() + 26, card.y() + 10, MUTED, false);
+        graphics.pose().pushPose();
+        graphics.pose().translate(card.x() + 10, card.y() + 28, 0);
+        float scale = Math.min(1.5F, Math.max(.75F, (card.width() - 20F) / Math.max(1, font.width(value))));
+        scale = com.ruskserver.moveearth_addtional.client.ui.ScreenFitMath.textScale(minecraft.getWindow().getGuiScale(), scale);
+        graphics.pose().scale(scale, scale, 1);
+        graphics.drawString(font, value, 0, 0, color, false);
+        graphics.pose().popPose();
+        graphics.drawString(font, font.plainSubstrByWidth(detail.getString(), Math.max(1, card.width() - 20)),
+                card.x() + 10, card.bottom() - 15, MUTED, false);
     }
 
     private static Component sectionLabel(S2HubNavigation.Section section) {
@@ -1718,6 +1813,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     }
 
     private void selectSection(S2HubNavigation.Section section) {
+        if (memberSearch != null) memberSearch.setFocused(false);
+        com.ruskserver.moveearth_addtional.client.ui.UiSounds.click();
         navigation.saveScrollOffset(scrollOffset);
         navigation.selectSection(section);
         scrollOffset = navigation.scrollOffset();
@@ -1731,6 +1828,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     }
 
     private void selectPage(S2HubNavigation.Page page) {
+        if (memberSearch != null) memberSearch.setFocused(false);
+        com.ruskserver.moveearth_addtional.client.ui.UiSounds.click();
         navigation.saveScrollOffset(scrollOffset);
         if (page.section() != navigation.section()) navigation.selectSection(page.section());
         navigation.selectPage(page);

@@ -7,14 +7,14 @@ import java.util.List;
 
 /** Client-only information architecture layered over the stable S2 network tabs. */
 final class S2HubNavigation {
-    enum Section { HOME, DOMESTIC, DIPLOMACY, WAR, REGION }
+    enum Section { HOME, TERRITORY, FINANCE, PEOPLE, DIPLOMACY, WAR, RECOVERY, REGION }
 
     enum Page {
         HOME(Section.HOME),
-        TERRITORY(Section.DOMESTIC), FINANCE(Section.DOMESTIC),
-        MEMBERS(Section.DOMESTIC), ROLES(Section.DOMESTIC),
+        TERRITORY(Section.TERRITORY), FINANCE(Section.FINANCE),
+        MEMBERS(Section.PEOPLE), ROLES(Section.PEOPLE),
         RELATIONS(Section.DIPLOMACY), PEACE(Section.DIPLOMACY),
-        SIEGES(Section.WAR), PRISONERS(Section.WAR), RECOVERY(Section.WAR),
+        SIEGES(Section.WAR), PRISONERS(Section.WAR), RECOVERY(Section.RECOVERY),
         REGION(Section.REGION);
 
         private final Section section;
@@ -33,9 +33,12 @@ final class S2HubNavigation {
 
     static {
         DEFAULT_PAGES.put(Section.HOME, Page.HOME);
-        DEFAULT_PAGES.put(Section.DOMESTIC, Page.TERRITORY);
+        DEFAULT_PAGES.put(Section.TERRITORY, Page.TERRITORY);
+        DEFAULT_PAGES.put(Section.FINANCE, Page.FINANCE);
+        DEFAULT_PAGES.put(Section.PEOPLE, Page.MEMBERS);
         DEFAULT_PAGES.put(Section.DIPLOMACY, Page.RELATIONS);
         DEFAULT_PAGES.put(Section.WAR, Page.SIEGES);
+        DEFAULT_PAGES.put(Section.RECOVERY, Page.RECOVERY);
         DEFAULT_PAGES.put(Section.REGION, Page.REGION);
         for (Section section : Section.values()) {
             PAGES.put(section, List.of(Page.values()).stream()
@@ -59,6 +62,11 @@ final class S2HubNavigation {
 
     Page page() {
         return selectedPages.get(section);
+    }
+
+    /** Recovery was previously a public war subpage; splitting its menu must not change access. */
+    boolean allowsUnaffiliatedView() {
+        return section == Section.WAR || section == Section.RECOVERY;
     }
 
     List<Page> pages() {

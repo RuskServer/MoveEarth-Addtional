@@ -4,7 +4,8 @@ import com.ruskserver.moveearth_addtional.client.ui.MoveEarthUi;
 
 /** Resolution-independent geometry for the shared loading presentation. */
 public final class MoveEarthLoadingLayout {
-    private static final double LOGO_ASPECT = 1024.0D / 269.0D;
+    private static final double LOGO_ASPECT = (double) com.ruskserver.moveearth_addtional.client.menu.MoveEarthLogo.WIDTH
+            / com.ruskserver.moveearth_addtional.client.menu.MoveEarthLogo.HEIGHT;
 
     private MoveEarthLoadingLayout() {
     }

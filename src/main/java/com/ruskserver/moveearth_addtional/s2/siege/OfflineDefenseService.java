@@ -13,6 +13,7 @@ public final class OfflineDefenseService {
     public static OfflineDefensePolicy.DamageResult scale(ServerLevel level, BlockPos pos, int rawDamage) {
         var vehicle = com.ruskserver.moveearth_addtional.s2.vehicle.VehicleProtection.vehicleAt(level, pos);
         if (vehicle != null) return scaleVehicle(level, pos, rawDamage, vehicle);
+        if(com.ruskserver.moveearth_addtional.plant.PlantService.at(level,pos)!=null)return OfflineDefensePolicy.apply(rawDamage,1,0);
         TerritorySavedData territories = TerritorySavedData.get(level.getServer());
         SiegeSavedData sieges = SiegeSavedData.get(level.getServer());
         boolean settlementProtected = territories.reservedCores(level.dimension().location(), pos).stream()
@@ -91,6 +92,7 @@ public final class OfflineDefenseService {
     }
 
     public static boolean settlementProtected(ServerLevel level, BlockPos pos) {
+        if(com.ruskserver.moveearth_addtional.plant.PlantService.at(level,pos)!=null)return false;
         SiegeSavedData sieges = SiegeSavedData.get(level.getServer());
         TerritorySavedData territories = TerritorySavedData.get(level.getServer());
         return territories.reservedCores(level.dimension().location(), pos).stream()

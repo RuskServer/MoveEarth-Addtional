@@ -107,6 +107,7 @@ public final class HubTabs {
      */
     public static void fit(net.minecraft.client.gui.screens.Screen screen, int panelWidth, int panelHeight) {
         com.ruskserver.moveearth_addtional.client.ui.ScreenFit.fit(screen, panelWidth + 8, panelHeight + 12);
+        com.ruskserver.moveearth_addtional.client.ui.UiNativeFont.install(screen, panelWidth + 8, panelHeight + 12);
     }
 
     /** Tallest panel that fits below the strip, for panels that grow with the screen. */

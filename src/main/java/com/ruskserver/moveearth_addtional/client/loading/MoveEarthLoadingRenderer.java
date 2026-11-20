@@ -59,7 +59,8 @@ public final class MoveEarthLoadingRenderer {
 
     private static void drawLogo(GuiGraphics graphics, MoveEarthUi.Rect logo) {
         graphics.blit(LOGO, logo.x(), logo.y(), logo.width(), logo.height(),
-                0.0F, 0.0F, 1024, 269, 1024, 269);
+                0.0F, 0.0F, com.ruskserver.moveearth_addtional.client.menu.MoveEarthLogo.WIDTH, com.ruskserver.moveearth_addtional.client.menu.MoveEarthLogo.HEIGHT,
+                com.ruskserver.moveearth_addtional.client.menu.MoveEarthLogo.WIDTH, com.ruskserver.moveearth_addtional.client.menu.MoveEarthLogo.HEIGHT);
     }
 
     private static void drawPanel(GuiGraphics graphics, Font font,

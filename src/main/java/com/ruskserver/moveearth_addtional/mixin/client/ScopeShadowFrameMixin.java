@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.mixin.client;
 
 import com.ruskserver.moveearth_addtional.client.scope.ScopeShadowRenderer;
+import com.ruskserver.moveearth_addtional.client.scope.ScopePipRenderer;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ScopeShadowFrameMixin {
     @Inject(method = "renderLevel", at = @At("RETURN"))
     private void moveearth$drawDeferredScopeShadow(DeltaTracker deltaTracker, CallbackInfo callback) {
-        ScopeShadowRenderer.flushDeferred();
+        // Captured PIP flushes after TaCZ has composited its lens and reticle, regardless of Mixin order.
+        if (!ScopePipRenderer.hasCapturedPip()) ScopeShadowRenderer.flushDeferred();
     }
 }

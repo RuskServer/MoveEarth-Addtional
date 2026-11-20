@@ -82,6 +82,7 @@ public final class SiegeDamageService {
 
     public static boolean interceptCbcImpact(ServerPlayer attacker, ServerLevel level, BlockPos pos,
                                              CbcMunitionDamage.Kind kind) {
+        if(!com.ruskserver.moveearth_addtional.plant.PlantService.allowsDestroy(level,pos,attacker==null?null:com.ruskserver.moveearth_addtional.plant.PlantService.nation(attacker)))return true;
         if (SiegeService.peaceTruceBlocks(attacker, level, pos)) return true;
         ReinforcementSavedData reinforcements = ReinforcementSavedData.get(level);
         ReinforcementEntry entry = reinforcements.get(pos).orElse(null);
@@ -170,6 +171,7 @@ public final class SiegeDamageService {
         ReinforcementEvents.FriendlyFire friendlyFire = attribution == null ? null
                 : new ReinforcementEvents.FriendlyFire(attribution, level);
         for (ReinforcementSavedData.LocatedEntry located : reinforcements.aroundUnordered(level, center, safeRadius)) {
+            if(!com.ruskserver.moveearth_addtional.plant.PlantService.allowsDestroy(level,located.pos(),attribution==null?null:attribution.nationId())){intercepted=true;continue;}
             ReinforcementEntry entry = located.entry();
             if (!entry.enabled()) continue;
             if (siege.truceBlocks(located.pos())) {
@@ -322,6 +324,7 @@ public final class SiegeDamageService {
     }
 
     public static UpkeepPenalty penaltyAt(ServerLevel level, BlockPos pos) {
+        if(com.ruskserver.moveearth_addtional.plant.PlantService.at(level,pos)!=null)return UpkeepPenalty.CURRENT;
         var vehicle = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology.at(level, pos)
                 .orElse(null);
         if (vehicle != null) {

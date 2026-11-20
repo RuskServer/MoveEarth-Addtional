@@ -16,7 +16,7 @@ class MoveEarthLoadingLayoutTest {
         assertTrue(layout.logo().width() >= 400);
         assertTrue(layout.logo().bottom() < layout.panel().y());
         assertTrue(Math.abs(layout.logo().width() / (double) layout.logo().height()
-                - 1024.0D / 269.0D) < 0.05D);
+                - (double) com.ruskserver.moveearth_addtional.client.menu.MoveEarthLogo.WIDTH / com.ruskserver.moveearth_addtional.client.menu.MoveEarthLogo.HEIGHT) < 0.05D);
         assertTrue(layout.progress().x() > layout.panel().x());
         assertTrue(layout.progress().right() < layout.panel().right());
     }

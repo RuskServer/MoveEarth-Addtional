@@ -14,6 +14,15 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(ServerLevel.class)
 public abstract class WorldMutationTickMixin {
+    @WrapMethod(method = "tickChunk")
+    private void moveearth$designRandomTicks(net.minecraft.world.level.chunk.LevelChunk chunk,int speed,Operation<Void> original) {
+        original.call(chunk,((ServerLevel)(Object)this).dimension().equals(
+                com.ruskserver.moveearth_addtional.shipyard.ShipyardService.DESIGN)?0:speed);
+    }
+    @WrapMethod(method = "tickFluid")
+    private void moveearth$designFluidTicks(BlockPos pos,net.minecraft.world.level.material.Fluid fluid,Operation<Void> original) {
+        if(!((ServerLevel)(Object)this).dimension().equals(com.ruskserver.moveearth_addtional.shipyard.ShipyardService.DESIGN)) original.call(pos,fluid);
+    }
     @WrapMethod(method = "tickNonPassenger")
     private void moveearth$entityOrigin(Entity entity, Operation<Void> original) {
         try (var scope = ActionContext.push(entity)) { original.call(entity); }
@@ -25,6 +34,8 @@ public abstract class WorldMutationTickMixin {
     @WrapMethod(method = "tickBlock")
     private void moveearth$scheduledMachineOrigin(BlockPos pos, Block block, Operation<Void> original) {
         ServerLevel level = (ServerLevel) (Object) this;
+        if(level.dimension().equals(com.ruskserver.moveearth_addtional.shipyard.ShipyardService.DESIGN)
+                ||com.ruskserver.moveearth_addtional.shipyard.ShipyardConstruction.isBuilding(level,pos)) return;
         if (block instanceof DispenserBlock || block instanceof PistonBaseBlock
                 || level.getBlockState(pos).hasBlockEntity()) {
             try (var scope = ActionContext.push(new WorldMutationGuard.BlockOrigin(level, pos.immutable()))) {

@@ -34,6 +34,7 @@ public final class MachineBreaking {
     /** True when nothing protects the block, so a machine may take it. */
     public static boolean mayBreak(ServerLevel level, BlockPos pos) {
         if (level == null || pos == null) return false;
+        if(!com.ruskserver.moveearth_addtional.plant.PlantService.allowsDestroy(level,pos,com.ruskserver.moveearth_addtional.s2.provenance.WorldMutationGuard.source(com.ruskserver.moveearth_addtional.s2.provenance.ActionContext.current()).nation()))return false;
         if (!com.ruskserver.moveearth_addtional.s2.provenance.WorldMutationGuard.source(
                 com.ruskserver.moveearth_addtional.s2.provenance.ActionContext.current()).allowed()) {
             rejected("machine.break", level, pos);

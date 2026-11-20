@@ -21,7 +21,7 @@ class MoveEarthTitleMenuLayoutTest {
         assertTrue(layout.buttons().get(1).y() - layout.buttons().get(0).bottom() >= 6);
         assertTrue(layout.buttons().getFirst().x() - layout.left().x() >= 16);
         assertTrue(Math.abs(layout.logo().width() / (double) layout.logo().height()
-                - 1024.0D / 269.0D) < 0.04D);
+                - (double) MoveEarthLogo.WIDTH / MoveEarthLogo.HEIGHT) < 0.04D);
     }
 
     @Test

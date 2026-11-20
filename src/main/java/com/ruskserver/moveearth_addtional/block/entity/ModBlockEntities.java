@@ -18,4 +18,6 @@ public class ModBlockEntities {
             () -> BlockEntityType.Builder.of(VehicleCoreBlockEntity::new, ModBlocks.VEHICLE_CORE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MarketStationBlockEntity>> MARKET_STATION = BLOCK_ENTITIES.register("market_station",
             () -> BlockEntityType.Builder.of(MarketStationBlockEntity::new, ModBlocks.MARKET_STATION.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.plant.PlantCargoBlockEntity>> PLANT_CARGO = BLOCK_ENTITIES.register("plant_cargo",
+            () -> BlockEntityType.Builder.of(com.ruskserver.moveearth_addtional.plant.PlantCargoBlockEntity::new, ModBlocks.PLANT_CARGO.get()).build(null));
 }

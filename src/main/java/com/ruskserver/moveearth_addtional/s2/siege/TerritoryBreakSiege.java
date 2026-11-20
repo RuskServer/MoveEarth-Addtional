@@ -53,6 +53,7 @@ public final class TerritoryBreakSiege {
                 || !(event.getPlayer() instanceof ServerPlayer player)) return;
         if (player.isCreative() || player.isSpectator() || RealPlayers.real(player) == null) return;
         BlockPos pos = event.getPos();
+        if(com.ruskserver.moveearth_addtional.plant.PlantService.at(level,pos)!=null)return;
         // Reinforced blocks are already a Siege attack; ReinforcementEvents handles them, and may have dropped
         // the record of a lapsed one by now.
         if (REINFORCED_BREAKS.contains(new Handled(level.dimension().location(), pos.asLong()))

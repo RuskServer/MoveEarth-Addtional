@@ -189,6 +189,7 @@ public final class SiegeService {
     }
 
     private static TerritorySavedData.CoreRecord controllingCore(ServerLevel level, BlockPos target) {
+        if(com.ruskserver.moveearth_addtional.plant.PlantService.at(level,target)!=null)return null;
         return TerritorySavedData.get(level.getServer())
                 .controllingCore(level.getServer(), level.dimension().location(), target).orElse(null);
     }

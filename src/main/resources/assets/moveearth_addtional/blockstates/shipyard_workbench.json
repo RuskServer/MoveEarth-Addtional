@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,part=front": {
+      "model": "moveearth_addtional:block/shipyard_workbench_front",
+      "y": 0
+    },
+    "facing=north,part=back": {
+      "model": "moveearth_addtional:block/shipyard_workbench_back",
+      "y": 0
+    },
+    "facing=east,part=front": {
+      "model": "moveearth_addtional:block/shipyard_workbench_front",
+      "y": 90
+    },
+    "facing=east,part=back": {
+      "model": "moveearth_addtional:block/shipyard_workbench_back",
+      "y": 90
+    },
+    "facing=south,part=front": {
+      "model": "moveearth_addtional:block/shipyard_workbench_front",
+      "y": 180
+    },
+    "facing=south,part=back": {
+      "model": "moveearth_addtional:block/shipyard_workbench_back",
+      "y": 180
+    },
+    "facing=west,part=front": {
+      "model": "moveearth_addtional:block/shipyard_workbench_front",
+      "y": 270
+    },
+    "facing=west,part=back": {
+      "model": "moveearth_addtional:block/shipyard_workbench_back",
+      "y": 270
+    }
+  }
+}

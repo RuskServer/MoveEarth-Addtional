@@ -1,0 +1,6 @@
+{
+  "ui.button.click": {
+    "replace": true,
+    "sounds": ["moveearth_addtional:ui/click"]
+  }
+}

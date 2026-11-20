@@ -10,13 +10,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
- * Shows a fixed-size screen at a smaller GUI scale when it does not fit the player's, the way a game
- * shrinks a menu rather than cut it off. A whole-number scale is used when one is close enough, and an
- * exact fractional one otherwise ({@link ScreenFitMath}). The player's own scale comes back as soon as the screen
- * closes; switching to another screen that needs the same treatment simply applies it again.
- *
- * <p>Minecraft converts the cursor with whatever scale is current, so clicks keep landing where they
- * are drawn without any help from the screen.
+ * Fits screens using whole-number GUI scales so font pixels remain aligned to display pixels.
+ * Restores the player's scale when the screen closes. Minecraft maps cursor positions using
+ * the same active scale, keeping rendering and hit testing aligned.
  */
 @EventBusSubscriber(modid = Moveearth_addtional.MODID, value = Dist.CLIENT)
 public final class ScreenFit {
@@ -39,8 +35,11 @@ public final class ScreenFit {
         screen.height = window.getGuiScaledHeight();
     }
 
+    static void markAdjusted(boolean adjusted) { lowered = adjusted; }
+
     @SubscribeEvent
     public static void onClosing(ScreenEvent.Closing event) {
+        UiNativeFont.release();
         if (!lowered) return;
         lowered = false;
         Minecraft minecraft = Minecraft.getInstance();

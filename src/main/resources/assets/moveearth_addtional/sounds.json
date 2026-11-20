@@ -37,5 +37,6 @@
   "filter_replace": { "sounds": [{ "name": "minecraft:block.iron_trapdoor.open", "type": "event" }] },
   "filter_warning": { "sounds": [{ "name": "minecraft:block.note_block.bass", "type": "event" }] },
   "heartbeat_low_oxygen": { "sounds": [{ "name": "minecraft:entity.warden.heartbeat", "type": "event" }] },
-  "torch_extinguish": { "sounds": [{ "name": "minecraft:block.fire.extinguish", "type": "event" }] }
+  "torch_extinguish": { "sounds": [{ "name": "minecraft:block.fire.extinguish", "type": "event" }] },
+  "ui.hover": { "sounds": ["moveearth_addtional:ui/hover"] }
 }

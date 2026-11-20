@@ -4,7 +4,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
-import com.ruskserver.moveearth_addtional.client.upscale.GlStateCache;
+import com.ruskserver.moveearth_addtional.client.upscale.UpscaleGlState;
 import com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.IAttachment;
@@ -42,18 +42,13 @@ public final class ScopePipRenderer {
     private static String reason = "idle";
     private static double outsideFov;
     private static double insideFov;
-    private static boolean composited;
-    /** Eligible frames seen; with a lens update interval above 1, only every Nth redraws the lens. */
     private static int lensFilter = -1;
-    private static int cachedStencilFramebuffer = -1;
-    private static int cachedStencilWidth;
-    private static int cachedStencilHeight;
-    private static int cachedStencilBits;
+    private static final ScopePipFrameState FRAME = new ScopePipFrameState();
 
     private ScopePipRenderer() { }
 
     public static boolean isRenderingLens() { return renderingLens; }
-    public static boolean overridesZoom() { return active; }
+    public static boolean overridesZoom() { return active && (renderingLens || FRAME.previousComposite()); }
     public static RenderTarget lensTarget() { return lens; }
 
     public static void retry() {
@@ -61,12 +56,13 @@ public final class ScopePipRenderer {
         failed = false;
         active = false;
         ready = false;
+        FRAME.reset();
         reason = "idle";
     }
 
     public static String diagnostic() {
         return String.format(java.util.Locale.ROOT, "PIP %s | %s | %.2fx | outside %.1f / lens %.1f | composite %s",
-                active ? "ON" : "OFF", reason, magnification, outsideFov, insideFov, composited);
+                FRAME.didComposite() ? "ON" : active ? "WAIT" : "OFF", reason, magnification, outsideFov, insideFov, FRAME.didComposite());
     }
 
     private static boolean reject(String value) {
@@ -138,9 +134,9 @@ public final class ScopePipRenderer {
 
     public static void beginFrame(DeltaTracker timer, Runnable renderWorld) {
         if (renderingLens) return;
+        FRAME.beginFrame();
         active = false;
         ready = false;
-        composited = false;
         outsideFov = 0;
         insideFov = 0;
         normalFov = Double.NaN;
@@ -154,7 +150,6 @@ public final class ScopePipRenderer {
         int width = Math.max(1, (int) (main.width * ScopePipConfig.RESOLUTION.get()));
         int height = Math.max(1, (int) (main.height * ScopePipConfig.RESOLUTION.get()));
         try {
-            main.enableStencil();
             if (lens == null || lens.width != width || lens.height != height) {
                 release();
                 lens = new TextureTarget(width, height, true, Minecraft.ON_OSX);
@@ -193,81 +188,48 @@ public final class ScopePipRenderer {
     }
 
     public static double worldFov(double original) {
-        if (!active || !Double.isFinite(normalFov)) return original;
+        if (!active || !Double.isFinite(normalFov) || !renderingLens && !FRAME.previousComposite()) return original;
         double zoom = 1 + (magnification - 1) * Math.clamp(aimingProgress, 0, 1);
         double result = renderingLens ? ScopePipMath.lensFov(normalFov, zoom) : normalFov;
         if (renderingLens) insideFov = result; else outsideFov = result;
         return result;
     }
 
-    public static void composite(ItemStack gunStack, ItemStack scope, List<Boolean> kinds, boolean selective) {
-        if (!active || !ready || renderingLens || lens == null) return;
-        if (activeOptic == null || !activeOptic.equals(opticId(gunStack, scope)) || kinds.isEmpty() || kinds.size() > 127) return;
-        boolean stencilEnabled = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
-        if (!stencilEnabled || stencilBits() == 0) {
-            failed = true;
-            active = false;
-            failureReason = stencilEnabled ? "stencil_buffer_unavailable" : "stencil_test_disabled";
-            reason = failureReason;
-            Moveearth_addtional.LOGGER.warn("Scope PIP disabled: lens stencil buffer is unavailable");
-            return;
+    /** Bracket TaCZ's capture so only this frame's selected scope receives the PIP image. */
+    public static long beginCapture(ItemStack gunStack, ItemStack scope, List<Boolean> kinds, int stencil) {
+        int index = (~stencil & 0xFF) - 1;
+        boolean selected = active && ready && !renderingLens && activeOptic != null
+                && activeOptic.equals(opticId(gunStack, scope)) && index >= 0 && index < kinds.size()
+                && Boolean.TRUE.equals(kinds.get(index));
+        return FRAME.beginCapture(selected);
+    }
+
+    public static void endCapture(long previous) { FRAME.endCapture(previous); }
+    public static long captureToken() { return FRAME.captureToken(); }
+    public static boolean capturingPip() { return FRAME.captureToken() != 0; }
+    public static void captured(long token) { FRAME.captured(token); }
+    public static boolean hasCapturedPip() { return active && ready && FRAME.hasCapture(); }
+    public static boolean currentCapture(long token) { return hasCapturedPip() && FRAME.current(token); }
+
+    /** Called only with TaCZ's saved mask bound and the final scene attached, before its reticle. */
+    public static boolean compositeCaptured() {
+        if (!active || !ready || renderingLens || lens == null) return false;
+        // A missing/transient mask does not disable PIP for the entire connection.
+        if (!GL11.glIsEnabled(GL11.GL_STENCIL_TEST)) {
+            reason = "captured_stencil_not_ready";
+            return false;
         }
-        // TaCZ and vanilla set these through RenderSystem, so GlStateManager's cache is exact and
-        // saves five synchronous driver queries per scoped frame.
-        int stencilFunction = GlStateCache.stencilFunc();
-        int stencilReference = GlStateCache.stencilRef();
-        int stencilMask = GlStateCache.stencilValueMask();
-        boolean depth = GlStateCache.depthTest();
-        boolean blend = GlStateCache.blend();
-        try {
+        try (UpscaleGlState ignored = new UpscaleGlState()) {
             RenderSystem.disableBlend();
             var main = Minecraft.getInstance().getMainRenderTarget();
-            for (int index = 0; index < kinds.size(); index++) {
-                if (selective && !Boolean.TRUE.equals(kinds.get(index))) continue;
-                RenderSystem.stencilFunc(GL11.GL_EQUAL, index + 1, 0xFF);
-                lens.blitToScreen(main.width, main.height, false);
-                composited = true;
-            }
+            lens.blitToScreen(main.width, main.height, false);
+            FRAME.composited();
+            return true;
         } catch (RuntimeException exception) {
-            failed = true;
-            active = false;
-            failureReason = "lens_composite_failed_" + rootCauseName(exception);
-            reason = failureReason;
-            Moveearth_addtional.LOGGER.warn("Scope PIP disabled after a lens composite failure", exception);
-        } finally {
-            RenderSystem.stencilFunc(stencilFunction, stencilReference, stencilMask);
-            if (depth) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
-            if (blend) RenderSystem.enableBlend(); else RenderSystem.disableBlend();
+            reason = "lens_composite_failed_" + rootCauseName(exception);
+            Moveearth_addtional.LOGGER.warn("Scope PIP composite failed for this frame", exception);
+            return false;
         }
-    }
-
-    /**
-     * Stencil bits of the bound draw framebuffer. The answer for the main target only changes when
-     * it is recreated or resized, so it is remembered for that target instead of re-queried.
-     */
-    private static int stencilBits() {
-        int framebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        var main = Minecraft.getInstance().getMainRenderTarget();
-        boolean mainBound = framebuffer != 0 && framebuffer == main.frameBufferId;
-        if (mainBound && cachedStencilFramebuffer == framebuffer && cachedStencilWidth == main.width
-                && cachedStencilHeight == main.height) return cachedStencilBits;
-        int bits = queryStencilBits(framebuffer);
-        if (mainBound) {
-            cachedStencilFramebuffer = framebuffer;
-            cachedStencilWidth = main.width;
-            cachedStencilHeight = main.height;
-            cachedStencilBits = bits;
-        }
-        return bits;
-    }
-
-    private static int queryStencilBits(int framebuffer) {
-        int attachment = framebuffer == 0 ? GL11.GL_STENCIL : GL30.GL_STENCIL_ATTACHMENT;
-        int type = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, attachment,
-                GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
-        if (type == GL11.GL_NONE) return 0;
-        return GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, attachment,
-                GL30.GL_FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE);
     }
 
     private static String rootCauseName(Throwable exception) {
@@ -279,7 +241,6 @@ public final class ScopePipRenderer {
     }
 
     private static void release() {
-        cachedStencilFramebuffer = -1;
         lensFilter = -1;
         ScopePipIrisBridge.release();
         if (lens != null) {
@@ -293,6 +254,7 @@ public final class ScopePipRenderer {
         active = false;
         ready = false;
         failed = false;
+        FRAME.reset();
         release();
     }
 }

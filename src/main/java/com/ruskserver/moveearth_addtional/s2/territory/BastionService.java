@@ -23,6 +23,8 @@ final class BastionService {
     }
 
     static boolean isRestricted(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        if(com.ruskserver.moveearth_addtional.plant.PlantService.at(level,pos)!=null)
+            return false; // The plant's per-action guard handles build/break/use independently of underlying claims.
         NationSavedData nations = NationSavedData.get(player.server);
         var controllingNation = TerritorySavedData.get(player.server)
                 .controllingNation(level.getServer(), level.dimension().location(), pos);

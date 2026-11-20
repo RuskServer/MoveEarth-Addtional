@@ -23,10 +23,19 @@ public abstract class TaczScopePipLensMixin {
     @Shadow(remap = false) private ItemStack currentGunItem;
     @Shadow(remap = false) protected List<Boolean> isScopeOcular;
     @Shadow(remap = false) protected List<List<BedrockPart>> ocularNodePaths;
-    @Inject(method = "renderOcularAndDivision", at = @At("HEAD"), remap = false)
-    private void moveearth$drawLens(PoseStack pose, ItemDisplayContext context, RenderType type,
-                                   int light, int overlay, boolean selective, MultiBufferSource buffers, CallbackInfo callback) {
-        if (context.firstPerson()) ScopePipRenderer.composite(currentGunItem, attachmentItem, isScopeOcular, selective);
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method = "renderOcularAndDivision",
+            at = @At(value = "INVOKE", target = "Lcom/tacz/guns/client/renderer/scope/ScopeLensRenderer;capture(FFFILcom/tacz/guns/client/resource/pojo/display/attachment/ScopeLensConfig;Ljava/util/function/Consumer;Ljava/util/function/Consumer;)Z"), remap = false)
+    private boolean moveearth$captureLens(float x, float y, float radius, int stencil,
+            com.tacz.guns.client.resource.pojo.display.attachment.ScopeLensConfig config,
+            java.util.function.Consumer<com.mojang.blaze3d.vertex.VertexConsumer> ocular,
+            java.util.function.Consumer<MultiBufferSource> reticle,
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Boolean> original,
+            PoseStack pose, ItemDisplayContext context, RenderType type, int light, int overlay,
+            boolean selective, MultiBufferSource buffers) {
+        if (!context.firstPerson()) return original.call(x, y, radius, stencil, config, ocular, reticle);
+        long previous = ScopePipRenderer.beginCapture(currentGunItem, attachmentItem, isScopeOcular, stencil);
+        try { return original.call(x, y, radius, stencil, config, ocular, reticle); }
+        finally { ScopePipRenderer.endCapture(previous); }
     }
 
     /** After TaCZ has stencilled the eyepieces: shade them with the scope shadow. */

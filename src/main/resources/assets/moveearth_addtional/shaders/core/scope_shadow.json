@@ -1,0 +1,18 @@
+{
+  "vertex": "moveearth_addtional:scope_shadow",
+  "fragment": "moveearth_addtional:scope_shadow",
+  "samplers": [ { "name": "Scene" } ],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+    { "name": "LensCenter", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] },
+    { "name": "LensRadius", "type": "float", "count": 1, "values": [ 1.0 ] },
+    { "name": "ClearCenter", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] },
+    { "name": "ClearRadius", "type": "float", "count": 1, "values": [ 1.0 ] },
+    { "name": "Softness", "type": "float", "count": 1, "values": [ 1.0 ] },
+    { "name": "Darkness", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Aberration", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "CircleMask", "type": "float", "count": 1, "values": [ 0.0 ] }
+  ]
+}

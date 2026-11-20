@@ -17,6 +17,7 @@ public final class JobService {
     }
 
     public void awardAction(ServerPlayer player, JobDefinition definition, double baseXp) {
+        if (com.ruskserver.moveearth_addtional.shipyard.ShipyardService.inDesign(player)) return;
         JobProgressSavedData data = JobProgressSavedData.get(player.getServer());
         if (!data.isActive(player.getUUID(), definition.id())) {
             return;

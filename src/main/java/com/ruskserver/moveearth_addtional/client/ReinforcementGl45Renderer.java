@@ -226,11 +226,11 @@ final class ReinforcementGl45Renderer {
             cubeBuffer = GL45C.glCreateBuffers();
             GL45C.glNamedBufferStorage(cubeBuffer, CUBE_VERTICES, 0);
             instanceBuffer = GL45C.glCreateBuffers();
-            int storageFlags = GL44C.GL_MAP_WRITE_BIT | GL44C.GL_MAP_PERSISTENT_BIT
-                    | GL44C.GL_MAP_COHERENT_BIT | GL44C.GL_DYNAMIC_STORAGE_BIT;
-            GL45C.glNamedBufferStorage(instanceBuffer, SLOT_BYTES * BUFFER_SLOTS, storageFlags);
+            // Storage-only flags (e.g. GL_DYNAMIC_STORAGE_BIT) are invalid map access flags.
+            int mapFlags = GL44C.GL_MAP_WRITE_BIT | GL44C.GL_MAP_PERSISTENT_BIT | GL44C.GL_MAP_COHERENT_BIT;
+            GL45C.glNamedBufferStorage(instanceBuffer, SLOT_BYTES * BUFFER_SLOTS, mapFlags);
             mappedInstances = GL45C.glMapNamedBufferRange(instanceBuffer, 0L,
-                    SLOT_BYTES * BUFFER_SLOTS, storageFlags);
+                    SLOT_BYTES * BUFFER_SLOTS, mapFlags);
             if (mappedInstances == null) throw new IllegalStateException("Could not map instance buffer");
             for (int index = 0; index < BUFFER_SLOTS; index++) {
                 int offset = Math.toIntExact(index * SLOT_BYTES);

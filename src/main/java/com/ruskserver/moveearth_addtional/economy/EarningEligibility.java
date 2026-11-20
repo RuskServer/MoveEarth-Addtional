@@ -39,6 +39,7 @@ public final class EarningEligibility {
 
     /** No input within {@code idleSeconds}; also decides whether active play time accrues. */
     public static boolean idle(ServerPlayer player) {
+        if (com.ruskserver.moveearth_addtional.shipyard.ShipyardService.inDesign(player)) return true;
         Look look = looks.get(player.getUUID());
         return EarningPolicy.idle(look == null ? 0L : look.lastInputMillis(),
                 System.currentTimeMillis(), EconomyGuardConfig.idleMillis());

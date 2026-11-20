@@ -200,7 +200,7 @@ dependencies {
     // them is shaded or jar-in-jar'd into the release.
     implementation 'maven.modrinth:create:6.0.10+mc1.21.1'
     // Official TaCZ 1.2.0 beta for MC 1.21.1 NeoForge (ID avoids the same-number Forge release).
-    implementation 'maven.modrinth:timeless-and-classics-zero:O2Pfsh6w'
+    implementation 'maven.modrinth:timeless-and-classics-zero:tJiZL0He'
     implementation 'maven.modrinth:playerrevive:2.1.2'
     // Optional event bridge; YIGD is installed separately by the modpack, never bundled.
     compileOnly 'maven.modrinth:yigd:Axk4bfXT' // 2.0.13 NeoForge; version name also matches Fabric

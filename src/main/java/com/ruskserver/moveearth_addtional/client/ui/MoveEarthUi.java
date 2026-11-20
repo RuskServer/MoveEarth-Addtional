@@ -35,6 +35,49 @@ public final class MoveEarthUi {
     private MoveEarthUi() {
     }
 
+    /** Dashboard navigation: selected marker, pictogram, optional text and an attention badge. */
+    public static void drawNavigationItem(GuiGraphics graphics, Font font, Rect bounds, MoveEarthIcon icon,
+                                          Component label, boolean selected, boolean hovered, int badge) {
+        if (hovered && !selected) UiSounds.hoveredControl(bounds);
+        if (selected || hovered) graphics.fill(bounds.x(), bounds.y(), bounds.right(), bounds.bottom(),
+                selected ? CARD_SELECTED : CARD_HOVER);
+        if (selected) graphics.fill(bounds.x(), bounds.y() + 3, bounds.x() + 2, bounds.bottom() - 3, ACCENT);
+        int size = Math.max(6, Math.min(16, bounds.height() - 8));
+        icon.draw(graphics, bounds.x() + 6, bounds.y() + (bounds.height() - size) / 2, size,
+                selected ? ACCENT : hovered ? TEXT : MUTED);
+        if (bounds.width() > 40) {
+            int badgeWidth = badge > 0 ? 23 : 0;
+            graphics.drawString(font, font.plainSubstrByWidth(label.getString(), Math.max(1, bounds.width() - 33 - badgeWidth)),
+                    bounds.x() + 30, bounds.y() + (bounds.height() - 8) / 2, selected ? TEXT : MUTED, false);
+            if (badge > 0) {
+                String count = badge > 99 ? "99+" : Integer.toString(badge);
+                graphics.fill(bounds.right() - 24, bounds.y() + (bounds.height() - 14) / 2,
+                        bounds.right() - 3, bounds.y() + (bounds.height() + 14) / 2, 0xFF463125);
+                graphics.drawCenteredString(font, count, bounds.right() - 13, bounds.y() + (bounds.height() - 8) / 2, GOLD);
+            }
+        } else if (badge > 0) graphics.fill(bounds.right() - 5, bounds.y() + 3, bounds.right() - 2, bounds.y() + 6, GOLD);
+    }
+
+    public static void drawIconButton(GuiGraphics graphics, Font font, Rect bounds, MoveEarthIcon icon,
+                                      Component label, int accent, boolean hovered, boolean enabled) {
+        drawButton(graphics, font, bounds, Component.empty(), accent, hovered, enabled);
+        drawIconLabel(graphics, font, bounds, icon, label, enabled ? accent : MUTED);
+    }
+
+    public static void drawIconTab(GuiGraphics graphics, Font font, Rect bounds, MoveEarthIcon icon,
+                                   Component label, boolean selected, boolean hovered) {
+        drawTab(graphics, font, bounds, Component.empty(), selected, hovered);
+        drawIconLabel(graphics, font, bounds, icon, label, selected ? ACCENT : TEXT);
+    }
+
+    private static void drawIconLabel(GuiGraphics graphics, Font font, Rect bounds, MoveEarthIcon icon,
+                                      Component label, int color) {
+        String text = font.plainSubstrByWidth(label.getString(), Math.max(1, bounds.width() - 32));
+        int left = bounds.x() + (bounds.width() - font.width(text) - 18) / 2;
+        icon.draw(graphics, left, bounds.y() + (bounds.height() - 12) / 2, 12, color);
+        graphics.drawString(font, text, left + 18, bounds.y() + (bounds.height() - 8) / 2, color, false);
+    }
+
     public static void drawBackground(GuiGraphics graphics, int width, int height) {
         graphics.fillGradient(0, 0, width, height, BACKGROUND_TOP, BACKGROUND_BOTTOM);
     }

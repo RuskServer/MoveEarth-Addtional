@@ -16,7 +16,7 @@ import org.lwjgl.opengl.GL30;
  * exact. Only what vanilla does not cache (framebuffers, program, stencil test, clear values) is
  * queried from the driver: 6 synchronous queries per frame instead of 20.
  */
-final class UpscaleGlState implements AutoCloseable {
+public final class UpscaleGlState implements AutoCloseable {
     private final int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
     private final int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
     private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
@@ -36,7 +36,7 @@ final class UpscaleGlState implements AutoCloseable {
     private final boolean stencil = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
     private final ShaderInstance shader = RenderSystem.getShader();
 
-    UpscaleGlState() {
+    public UpscaleGlState() {
         GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, clearColor);
         GlStateCache.colorMask(colorMask);
         for (int i = 0; i < textures.length; i++) textures[i] = GlStateCache.textureBinding(i);

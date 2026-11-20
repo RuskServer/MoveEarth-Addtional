@@ -578,6 +578,7 @@ public final class TerritorySavedData extends SavedData {
                               TerritoryPreviewArea proposed, CoreKey ignored) {
         if (attachedServer != null && com.ruskserver.moveearth_addtional.warehouse.WarehouseSites
                 .get(attachedServer).conflictsClaim(dimension, proposed)) return true;
+        if(attachedServer!=null&&com.ruskserver.moveearth_addtional.plant.PlantService.conflictsClaim(attachedServer,dimension,proposed))return true;
         boolean coreConflict = cores.entrySet().stream()
                 .filter(entry -> ignored == null || !entry.getKey().equals(ignored))
                 .map(Map.Entry::getValue)

@@ -1,4 +1,169 @@
-# Unreleased — Official TaCZ 1.21.1 beta
+## 4.0.0-dev.32
+
+- 設計段階で接着範囲も決められるよう、造船モードで超接着剤・超蜜着剤を使用できるようにしました。既存の範囲選択操作を使い、保存・再編集・建造した船にも接着範囲を引き継ぎます。区画外や他人の設計には接着できません。1設計の接着範囲は最大128件です。サーバー・クライアント両方の更新が必要です。
+
+## 4.0.0-dev.31
+
+- 造船所で車両コアが必要と気付きにくかったため、設計中と設計一覧に「車両コアは1個・全ブロック接続」の条件を表示するようにしました。未設置・複数設置・未接続を区別し、設計中に車両コアをホットバーへ選ぶボタンを追加しました。表示改善の反映にはクライアント側MODの更新が必要です。
+
+## 4.0.0-dev.30
+
+- TaCZの依存を公式1.21.1版1.2.0-hotfixへ更新しました。Veil併用時の一人称描画で起きる描画先の不一致に上流側の修正が入ったため、独自の早期ステンシル確保パッチを削除しました。使用するTaCZもhotfixへ更新してください。
+
+## 4.0.0-dev.29
+
+- シングルで採掘プラントを試しやすくするため、手動生成はスーパーフラットなど海面より低い乾いた地面にも対応しました。自動生成の地形条件は維持します。
+- 自分の位置で生成コマンドを実行すると自分自身が障害物になるため、同じチャンクを指定した場合は向いている方向へ48ブロック離れた場所を対象にします。周囲の必要チャンクも手動生成時に読み込みます。
+- 生成拒否の原因を地形・障害物・保護・既存プラント等に分け、座標付きで案内します。既存設備やプレイヤーを上書きする生成は行いません。
+
+## 4.0.0-dev.28
+
+- SR・LMG・マークスマン系が重火器として位置を決めて撃つ運用になるよう、保持中・照準中・リロード中の移動速度低下を強化しました。特に対物ライフルを重くし、M107にも専用の補正を設定します。
+- SCAR-Hの取り回しが良すぎる点を抑えるため、構え時間を0.24秒から0.30秒へ変更し、移動速度低下と縦・横反動を強化しました。今回、SCAR-Hの威力・貫通率・連射速度は据え置きです。
+
+## 4.0.0-dev.27
+
+- 造船所の範囲外にある船まで障害物と判定される問題を修正しました。物理体の基準点から64ブロック以内という判定を、実際の船体のワールド境界箱と建造範囲の重なり判定へ変更しました。
+- 建造できない原因を確認できるよう、ブロック・エンティティ・物理体・未読み込み・別の建造を区別し、障害物には座標を表示します。物理体の数制限は専用の警告で案内します。
+
+## 4.0.0-dev.26
+
+- 造船所の設計で車両コアを置くと、通常ワールド用の領土判定で撤去され、建造可能な設計を作れない問題を修正しました。設計中は未登録の部品として保持し、実際の車両登録は建造時に行います。
+
+## 4.0.0-dev.25
+
+- 低解像度で独自UIの日本語の線が欠けたり、画面の縮小で文字が小さくなりすぎる問題を改善するため、共通の画面フィットを使うUIに実ピクセルサイズでの文字描画とDotGothic16を導入しました。通常文字と影付き文字を対象とし、太字などの特殊な装飾や未対応文字は従来の描画へ戻します。クライアント側MODの更新が必要です。
+- 文字描画用キャッシュの容量を制限し、画面を閉じた時とリソース再読み込み時に解放します。
+
+## 4.0.0-dev.24
+
+- UIの文字の輪郭が不均一になるのを抑えるため、共通の画面自動調整を整数GUI倍率へ変更。S2 Hub・採掘プラントの強調数値も実ピクセル単位で拡大します。クライアント更新が必要です。解像度によっては従来の小数倍率より表示が小さくなります。
+
+## 4.0.0-dev.23
+
+- 採掘施設と積み出し場所を見分けやすくするため、採掘プラントを掘削塔・処理機・配管・タンク・区画線のある外観へ変更。新規生成分に適用し、既存施設は自動改築しません。
+
+# v4.0.0-dev.22 — 2026-11-15
+
+## Clear mining-plant controls and in-world previews
+
+- Separate Resources & transport from Capture & defence so stock, delivery instructions and war controls no longer compete in one text list. Put stock, shipment size and undelivered cargo into distinct cards; show the three steps from dispatch to automatic delivery and keep the theft risk visible.
+- Give each ownership state one relevant primary action. Keep capture/declaration controls off the owner's production page and show unmet requirements beside the action instead of leaving players to infer why several buttons are grey. Display inactive/contested capture states separately, and show the currently selected defence centre time.
+- Replace the second-click declaration shortcut with an opaque confirmation dialog naming the plant and owner, explaining the schedule and notifying the owner. Block background input while it is open; Escape cancels the confirmation first.
+- Extend the existing state snapshot with membership, active-cargo capacity and declaration eligibility for accurate explanations. Retain fallback behaviour for dev.21 snapshots and server-side validation; no new registry or gameplay-rule changes in this UI revision. Update the player JAR for the redesigned screen; the matching server JAR supplies the extra display details.
+- Capture the actual generated building in an isolated single-player flat test field, with exterior/ownership-block views and the protected core/outer-ring outlines. These are Minecraft screenshots of the initial generated structure, not concept art.
+
+# v4.0.0-dev.21 — 2026-11-15
+
+## Capturable mining plants and physical cargo
+
+- Add fixed mining plants in unused loaded custom-terrain resource regions, combining occupation, defensive construction and physical Sable cargo transport. Protect the plant's own chunk and grant its owner the surrounding one-chunk ring; display boundaries and explain ownership changes before players build defences.
+- Add a dark site dashboard for stock, dispatch, capture and declared battles. Defender-selected 20:00/21:00 JST centre times, notice and capture cooldowns reduce surprise attacks; keep these battles separate from ordinary territorial Sieges and preserve peace truces. Publish important events to in-game members and the existing Discord outbox.
+- Allow non-allied nations to seize cargo by right-clicking its custody block, recover it the same way, and redeem it across their own effective territory boundary. Transfer custody without granting resources until physical delivery; wait for inventory space or an available recipient instead of dropping or losing rewards.
+- Reserve real production stock, cap each container and concurrent shipments, scale dispatch size to reference travel time and settle against the actual boundary distance. Waiting, detours and extra operators never mint additional production. Initial single-container capacity limits exact distance normalization to roughly 678 blocks; longer-route/multiple-container balance needs gameplay calibration.
+- Persist reservations and player inventory receipts to prevent repeat issuance/redemption after reload. Quarantine uncertain transactions, retain bounded terminal history, and add operator inspection/cancellation commands. Save the issuing dimension rather than all worlds on each dispatch.
+- Both server and player JARs must be updated because the feature adds registered blocks/entities. No production world is modified by building these JARs. See `docs/mining-plants-v4.md` for defaults, limitations and recovery procedures.
+
+# v4.0.0-dev.20 — 2026-11-15
+
+## Separate war and recovery navigation
+
+- Split the sidebar's War & recovery entry into War (sieges and prisoners) and Recovery (recovery and dispatch). Add a dedicated repair pictogram so rebuilding is discoverable without opening wartime controls.
+- Keep existing server tab IDs, actions, permissions and nationless recovery access. Each section remembers its own page/scroll state; responsive geometry accommodates all eight sidebar entries.
+- Client UI change; update the player JAR to use the separate menu entries.
+
+# v4.0.0-dev.19 — 2026-11-15
+
+## Clear upkeep dates and safer succession confirmation
+
+- Replace the home identity line with the viewer's own role only: “You are the king” or “Your role: …”. Remove the repeated king name from home; the member list remains available for identifying other members and their roles.
+- Show the upcoming upkeep date/time in JST (today, tomorrow or an explicit calendar date). Pin the relative snapshot to its receive time rather than moving the deadline every frame. A tooltip explains whether the scheduled time falls inside 19:00–23:00 and shows the remaining duration; outside-hour deadlines are identified without falsely deferring them to the next opening. Existing upkeep scheduling/charging rules are unchanged.
+- Keep the orange home entry for succession, but give its final confirmation a red border/title and an explicit “Transfer kingship” button. State the successor's name and loss of the current king's permissions. Draw management confirmations in front of the page to avoid background text bleeding through.
+- Client UI only; update the player JAR for these changes. Existing packet formats are unchanged. JST calendar times are projected from the server's relative duration using the client clock at receipt, so transport delay or an incorrect client clock can affect the estimate.
+
+# v4.0.0-dev.18 — 2026-11-15
+
+## Dark nation dashboard and pictogram navigation
+
+- Replace the nation hub's horizontal category row with a persistent dark sidebar: Home, Territory & bases, Treasury & upkeep, People & roles, Diplomacy, War & recovery and Local region. Put frequent destinations one click away, retain subpages where needed, and preserve the existing network tab IDs, permissions and actions.
+- Add matching code-drawn pictograms, a selected-row marker and attention counts for applications, upkeep, peace proposals and active sieges. Small viewports use an icon rail with text tooltips; normal layouts show labels alongside icons. Shared drawing/input geometry keeps clicks aligned across GUI scales.
+- Split the home summary into treasury, upcoming upkeep, online population and territory metric cards. Each opens the relevant details, making ordinary tasks discoverable even when there are no urgent notifications. Retain the nationless joining/founding flow, owner actions, search and per-page scrolling; release hidden search focus when navigating away. Wrap confirmation details and size their panels to keep consequences readable, and block background top-tab navigation while a modal is open.
+- Rename the ambiguous Alerts entry to Discord & alerts and the destination to Discord Linking & Notification Settings, reflecting its Discord setup/delivery controls and in-game notification preferences. Add pictograms to the Discord/settings header actions and the destination tabs.
+- Keep the existing dark navy palette and extend the shared MoveEarthUi components without adding a nation-emblem concept. This is a client UI change: install the new player JAR to use it. The existing server protocol remains compatible; no new gameplay rules are introduced.
+
+# v4.0.0-dev.17 — 2026-11-15
+
+## Movement tradeoffs for standard TaCZ machine guns and precision rifles
+
+- Assign separate held/aiming/reloading movement values to the 17 standard LMG/SR/DMR guns, retaining the native weight penalty. Differentiate RPK, belt-fed LMGs, minigun, ordinary/premium bolt-action rifles, anti-materiel rifles and DMRs. Keep M107's heavy handling distinct from lighter semiautomatic precision rifles. See the balance document for exact values and weight-stacking examples.
+- Fix TaCZ 1.2.0 attachment movement aggregation clamping every negative bonus to zero, which otherwise lets an equipped movement attachment erase a gun's handling penalty. Preserve additive positive/negative bonuses and bound the extra movement penalty to -85%; native weight and other attributes remain separate. The compatibility fix applies to any gun using movement attachments.
+- The native speed attribute update runs on the server, so multiplayer clients receive the resulting movement without requiring a client update for this change. Both release distributions include the patch for integrated-server use.
+
+# v4.0.0-dev.16 — 2026-11-15
+
+## Standard TaCZ balance only
+
+- Remove CIB/CIBS gun balance rules because these packs are no longer used. Keep only standard TaCZ weapon and special-ammunition adjustments; previous entries record the earlier broader scopes.
+- Remove CIB from the required-pack list as well. No third-party gun pack is now requested at startup, avoiding installation prompts for retired content.
+- Both server and player JARs retain the same standard-pack rules. Single-player applies them through its integrated server; multiplayer continues to use the connected server's synchronized stats.
+
+# v4.0.0-dev.15 — 2026-11-15
+
+## Limit gun balancing and pack prompts to active packs
+
+- Remove retired FMIC and CCRP/ClassicR weapon and attachment rules. Keep the standard TaCZ and CIB/CIBS balance rules, and remove FMIC/CCRP from the client's required-pack prompt so retired packs are no longer requested.
+- Both distributions contain the balance loader and rules. The player JAR applies them on its integrated single-player server; multiplayer always uses the connected server's synchronized gun data, so updating only the client cannot change a remote server's balance.
+- Update the balance table to describe only active packs. The dev.14 entry below records the previous broader scope.
+
+# v4.0.0-dev.14 — 2026-11-15
+
+## LMG, sniper and special-ammunition balance
+
+- Reduce the gap between ordinary and blaze-rod guns using explicit rules for 97 loaded gun IDs (96 shared data files) across the standard, FMIC, CIB and CCRP packs. Separate machine guns, bolt-action/charged rifles and semiautomatic precision rifles; preserve native ammunition capacity, cadence, reloads and range while limiting excessive base damage, penetration and headshot bonuses. Scale the full distance curve and account for fire-mode deltas rather than changing only the advertised damage value.
+- Make FMJ, HP, incendiary, HE, overpressure and HAP ammunition tradeoffs. Remove CCRP HAP's simultaneous damage/headshot/penetration multiplication, FMIC CA magazines' damage bonuses, HAC AP's fixed damage increase and ML563's fixed optic damage increase. Preserve zero penetration when disabled by server configuration and patch matching gun-exclusive overrides as well.
+- Modify copied JSON before TaCZ parses it and builds its native network cache, so the server and client receive the same stats without rewriting third-party pack files or requiring a client update for this balance change. Keep ordinary AK/M4 base stats and existing arena loadout damage rules. See `docs/tacz_weapon_balance_v4.md` for exact limits, before/after tables and test limits; live armor/HP/other-mod TTK remains to be checked in play.
+
+# v4.0.0-dev.13 — 2026-11-15
+
+## Operator debug upkeep-debt reset
+
+- Add `/moveeartheconomy cleardebt [nation name/tag/UUID]` for operators (permission level 2). With no argument, target the executing player's nation; console use requires an explicit nation. Names with spaces are accepted and nation suggestions are provided. Ambiguous name/tag matches require a UUID.
+- Clear failed-payment/overdue state and its cached protection penalty, then schedule the next charge one normal upkeep cycle from now. This makes repeat upkeep tests possible without granting currency or waiting out a retry. Treasury balances, real payment history and progression rewards remain unchanged; the reset is recorded in the server audit log.
+- Supply Japanese/English messages with server-provided fallback text so using this server-side command does not require a client update.
+
+# v4.0.0-dev.12 — 2026-11-15
+
+## TaCZ / Veil first-person framebuffer compatibility
+
+- Holding a scope can make hands and held items disappear even without aiming or enabling PIP. TaCZ's first stencil initialization recreates the main colour/depth textures during the hand pass, after Veil has cached the old colour texture for its first-person framebuffer. The hand pass then writes into an obsolete colour target instead of the displayed scene.
+- Prepare stencil storage at the beginning of frame rendering, before Veil caches that target, and rebind the recreated main framebuffer. The patch runs when Veil is present, independently of PIP settings, and leaves an already prepared target unchanged.
+- Reproduced the stale colour-texture reference in an isolated real client with TaCZ 1.2.0 and Veil 4.1.4, then verified the patched scope path and subsequent hand frames retain the displayed colour target. See the matching upstream reports: https://github.com/MCModderAnchor/TACZ/issues/780 and https://github.com/FoundryMC/Veil/issues/67.
+
+# v4.0.0-dev.11 — 2026-11-15
+
+## Keep shipyard tabs out of ordinary creative mode
+
+- The shipyard's mod-specific tabs are registered globally so they can retain native creative controls and searches. The screen previously filtered its pages only inside a design session, allowing the extra tabs to leak into ordinary creative mode. Exclude those tabs when building ordinary creative pages, while preserving the existing vanilla and other-mod tab order.
+- Reset a previously selected shipyard tab to the ordinary default when returning from design mode. During design, keep the shipyard-only categories and the native search/hotbar/inventory controls.
+
+# v4.0.0-dev.10 — 2026-11-15
+
+## TaCZ deferred scope PIP composition
+
+- Replace the old immediate eyepiece hook with TaCZ 1.2.0's captured-mask/final-scene composition path. The PIP image is drawn with the saved lens stencil bound, before TaCZ applies its lens effects and reticle, instead of assuming the currently bound hand-pass framebuffer is the main target.
+- Tag captured lenses by selected optic and frame, preventing unrelated optics or stale masks from receiving the PIP image. The capture path also works when TaCZ's cosmetic lens effects are disabled, without enabling those effects globally.
+- Stop permanently disabling PIP after one unavailable mask. Outside-lens FOV override requires a successful preceding composite, so unavailable captures return control to TaCZ's normal zoom and later valid frames can recover.
+- Preserve framebuffer, viewport, shader, texture, depth, colour-write and stencil-enable state around the PIP blit using the shared GL state guard. Remove the cached-stencil check against an unrelated framebuffer. Defer MoveEarth scope shadows until after the new PIP/reticle composition so the image cannot erase them.
+- Verified in an isolated real NeoForge client on software OpenGL: client Mixins apply, PIP captures with TaCZ cosmetic effects disabled, a saved mask composes correctly while entering from an unrelated framebuffer without stencil, outside pixels remain untouched, the native reticle stays visible, and framebuffer/stencil state is restored. Full production-modpack visual verification remains separate.
+
+# v4.0.0-dev.9 — 2026-11-15
+
+## Reinforcement rendering initialization and PIP diagnostics
+
+- Fix the OpenGL 4.5 reinforcement renderer passing `GL_DYNAMIC_STORAGE_BIT` to `glMapNamedBufferRange`, where it is not a valid access flag. Use the required write/persistent/coherent access flags so a supported context can initialize the fast path instead of falling back after a null map.
+- Distinguish a disabled stencil test at the TaCZ lens hook from a draw framebuffer without stencil storage in the PIP warning, including draw/main framebuffer IDs. Keep the existing normal-scope fallback; the reported PIP compatibility issue is not claimed fixed without a client reproduction.
+
+# v4.0.0-dev.8 — 2026-11-15
 
 ## Official TaCZ 1.21.1 beta dependency
 
@@ -6,6 +171,74 @@
 - Adapt gunsmith crafting attribution to the updated method and award once per completed recipe before output splitting. Update scope lens callbacks and the MekaSuit arm-render context for the new buffer-aware rendering signatures.
 - Add dependency-bytecode compatibility checks for crafting, scope fields/methods and arm-overload delegation to catch Mixin target changes that Java compilation alone cannot detect.
 - Official 1.21.1 supports version overlays and a `/tacz convert universal` migration tool for older gun packs. Existing pack compatibility still needs in-game verification; dependency replacement does not automatically convert server/player packs.
+
+# v4.0.0-dev.7 — 2026-11-04
+
+## Paid shipyard construction and real vehicle operation
+
+- Enable paid construction for new configurations after isolated Sable payment/generation/save/restart and interruption checks. Existing explicit `paidConstructionEnabled = false` remains respected; enable it in `config/moveearth/shipyard.toml` to use construction.
+- Verified one quoted treasury payment and one owned/core-bound Sable body, including repeated confirmation and restart.
+- Preserve recovery blueprints and incomplete status if the completion write fails. Persist the vehicle identity before assembly, retain generated-body identity for review, and keep notification failures outside the committed transaction.
+- Prevent the 1,024-job history cap from permanently disabling construction: prune only oldest terminal receipts as needed, never pending/review/unknown records. Inconsistent completion flags remain blocking.
+- Verified restart safety after forced process termination during partial placement and after an injected final-receipt failure following body serialization. Interrupted construction retains the payment and existing output for operator review; automatic refunds/replacements remain intentionally disabled to prevent duplication.
+
+# v4.0.0-dev.6 — 2026-11-04
+
+## Shipyard placement sounds and break particles
+
+- The design editor intercepts normal client actions, so the native server broadcasts incorrectly assumed the actor had already played local placement/break effects. Relay the actor's actual native sound and block-break packets after a successful persistent edit.
+- Restores material-specific placement sounds and block-break sound/particles without adding another broadcast to nearby players. Preserve native sound-event volume, pitch and cancellation, and avoid relaying duplicate break effects from paired door halves.
+- Rolled-back or rejected edits do not replay actor feedback. Uses existing vanilla packets; dev.5 clients do not require an update for this server-side fix.
+
+# v4.0.0-dev.5 — 2026-11-04
+
+## Shipyard usable parts, mod tabs and expandable drafts
+
+- Replaced the per-block allow-list with an allowed-mod list and a block deny-list with exclusion reasons. MoveEarth, Minecraft, Create, CBC, CDG, Aeronautics and Simulated each have a searchable design tab. Newly introduced parts in approved mods do not require price-table entries to be usable.
+- Swivels, steering wheels, throttles, docking parts, Create bearings/pistons/circuits and other approved-mod parts are available. Storage, ammunition, creative-only parts, infrastructure and progression rewards remain excluded. Blaze burners (including their alternate block representation) and Nether wart cannot bypass warehouse/PvP acquisition through the shipyard.
+- Native block-item placement records paired doors, large-machine secondary parts and huge CDG engine shaft replacements. Bounds/rule/count failures or save failures roll back the complete edit. Paid placement callbacks cannot write cells or states outside the saved design; unfinished builds keep machinery stopped.
+- Existing drafts expand to the current shipyard interior when reopened, keeping their identity and blocks. Removed the old 32-block axis cap; the frame interior can provide up to 63×64×63 while the 4,096-block count cap remains. Smaller facilities do not crop saved drafts.
+- Paid construction remains disabled by default pending interruption/Sable-save validation. Arbitrary block-entity settings and running-machine design tests remain outside this development build.
+
+# v4.0.0-dev.4 — 2026-11-03
+
+## Fixed shipyard prices and expanded parts
+
+- Replaced the provisional base fee and flat block charge with fixed structural/function/expensive-material prices of 0.1/1/5 TC. Sum in integer tenths and round up once; Jobs caps are a balancing reference, not a runtime price input.
+- Added an exact-ID graded palette for ordinary Minecraft construction, basic Create parts, completed CBC cannon components, CDG engines and basic Aeronautics parts. Dedicated storage, ammunition, raw ores and creative-only parts remain excluded.
+- Design placement calculates normal directional block states. CBC cannon connections are rebuilt without importing ammunition or arbitrary block-entity data. Machines and scheduled/random changes are frozen in the design world.
+- Quotes show grade counts in a tooltip. Paid construction remains disabled by default pending interrupted-job and Sable-save validation; designs still store block states, not custom machine settings.
+
+# v4.0.0-dev.3 — 2026-11-03
+
+## Creative ship design inventory
+
+- Design sessions now use actual creative mode and the standard creative inventory, so parts can be dragged into the hotbar and selected with normal controls. The original inventory and game mode are restored on exit and reconnect.
+- Added a shipyard parts tab and client inventory mixin to filter the design catalog, search results and saved-hotbar contents. The server independently rejects unsupported blocks, modified components/NBT, oversized stacks and invalid inventory slots.
+- Placement follows the held hotbar/offhand item through the existing bounded design-edit path. Normal block picking is preserved, swap-hand controls work, and dropping design items deletes them without spawning transferable items.
+- Per-design hotbar templates persist separately from the player's normal possessions. Missing recovery records do not return a creative player to the ordinary world.
+
+# v4.0.0-dev.2 — 2026-11-03
+
+## Two-block shipyard workbench
+
+- Integrated the supplied workbench model and texture as a horizontal two-block desk. The original angles and UVs are preserved through NeoForge OBJ meshes, split per block so each half renders in its own chunk.
+- Placement reserves both cells, checks space and the secondary cell’s existing territory protection, and consumes one item. Both halves share the same workbench identity and open the same design/build screen.
+- Either half can connect to the shipyard pillars. Both cells must remain outside the build area and within the operator’s nation’s effective territory.
+- Added model-based collision/selection shapes in all four directions. Breaking either half removes the pair and drops at most one desk; creative and unsuitable-tool breaks do not produce a desk.
+- Linked removal cannot erase a reinforced half or another nation’s cell; an incomplete desk is not usable.
+- Development worlds using dev.1’s single-block workbench should place it again with room for two cells. Paid construction remains disabled by default.
+
+# v4.0.0-dev.1 — 2026-11-03
+
+## Shipyard prototype
+
+- Added frame and workbench blocks with temporary vanilla-texture models, so final assets can be supplied later without changing registry IDs.
+- Added bounded pillar/ceiling recognition, interior dimensions, structure diagnostics and world-space bounds previews.
+- Added workbench-based design entry, a separate editable plot, an explicit initial block palette, persistent drafts, re-editing and return with inventory/flight restoration. Design blocks are not issued as transferable items.
+- Added server-validated TC quotations and a staged Sable construction path. Paid construction defaults to disabled until crash/save validation is complete; prices and recipes are not final.
+- Design sessions reject ordinary gameplay/creative inventory packets, exclude Jobs earnings and keep separate durable recovery records to prevent inventory leaks or repeated restoration.
+- Initial limitations and verification are documented in `docs/shipyard-implementation-status.md`. This is a development build requiring a matching client, not a production release.
 
 # v3.8 — 2026-10-29
 
@@ -109,6 +342,10 @@ The following CBC, physics-density and void-recovery changes belong to the prece
 - **Player Detector Upkeep**: A detector now costs 2 TC per upkeep cycle of 24 hours. Before, it cost 5 TC every 2 hours, which is 60 TC a day: six times what a player can earn from events in a day. Both values are set beside the nation upkeep in `s2-territory.toml`: `detectorGoldCost` and the shared `cycleHours`. The screen shows the server's values, and the screen, the tooltip and the payment messages always agree. The detector screen follows the hub's layout, with owner, running state and name in cards, and a progress bar for the warm-up and the paid time left. A long name no longer runs under the close button, and the duplicate close button at the bottom is gone. A name being typed is no longer wiped when a payment refreshes the screen.
 
 - **Portable Engine Recipe Restored**: Create: Simulated's own crafting recipe for the portable engine is back, and MoveEarth's Mechanical Crafter replacement is removed. The cap on its stress capacity is unchanged.
+
+## Menu
+
+- **New Title Logo**: The title screen, the startup screen and the loading screen show the new MoveEarth logo. Its size is now set in one place, so the next logo only needs the image and that one size changed.
 
 ## Airships
 

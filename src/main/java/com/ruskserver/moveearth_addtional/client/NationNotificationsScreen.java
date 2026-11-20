@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.client;
 
+import com.ruskserver.moveearth_addtional.client.ui.MoveEarthIcon;
 import com.ruskserver.moveearth_addtional.client.ui.MoveEarthTextField;
 import com.ruskserver.moveearth_addtional.client.ui.SuppressesChatOverlay;
 import com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_LinkDiscordAccountPacket;
@@ -138,14 +139,20 @@ public final class NationNotificationsScreen extends Screen implements Suppresse
         drawBackground(graphics, width, height);
         Rect panel = panelBounds();
         drawPanel(graphics, panel);
-        graphics.drawString(font, title, panel.x() + 18, panel.y() + 13, TEXT, false);
+        MoveEarthIcon.LINK.draw(graphics, panel.x() + 18, panel.y() + 10, 16, ACCENT);
+        graphics.drawString(font, title, panel.x() + 42, panel.y() + 13, TEXT, false);
         graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(KEY + "detail").getString(),
                 panel.width() - 60), panel.x() + 18, panel.y() + 28, MUTED, false);
         drawClose(graphics, font, closeBounds(panel), closeBounds(panel).contains(mouseX, mouseY));
         Rect tabs = tabBounds(panel);
         for (Page candidate : Page.values()) {
             Rect bounds = slot(tabs, candidate.ordinal(), Page.values().length, 4);
-            drawTab(graphics, font, bounds, Component.translatable(candidate.key), candidate == page,
+            drawIconTab(graphics, font, bounds, switch (candidate) {
+                case STATUS -> MoveEarthIcon.STATUS;
+                case PREFERENCES -> MoveEarthIcon.SETTINGS;
+                case LINK -> MoveEarthIcon.LINK;
+                case HISTORY -> MoveEarthIcon.HISTORY;
+            }, Component.translatable(candidate.key), candidate == page,
                     bounds.contains(mouseX, mouseY));
         }
         Rect viewport = contentBounds(panel);

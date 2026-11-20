@@ -1,0 +1,5 @@
+newmtl workbench
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/shipyard_workbench

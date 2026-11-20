@@ -91,6 +91,21 @@ public final class NationUpkeepService {
         return result == EconomyLedgerSavedData.Result.APPLIED;
     }
 
+    /** Operator debug waiver; no ledger transfer, subsidy consumption or paid-upkeep achievement. */
+    public static ClearedDebt clearDebt(MinecraftServer server, UUID nationId, long now) {
+        if (nationId == null || NationSavedData.get(server).nation(nationId).isEmpty()) return null;
+        var data = NationUpkeepSavedData.get(server);
+        var state = data.state(nationId);
+        int failures = state.failedPayments();
+        long overdue = state.overdueSince(), previousDue = state.nextDueAt();
+        data.paymentSucceeded(nationId, now);
+        invalidatePenalty(nationId);
+        LAST_NOTIFIED_PENALTY.put(nationId, UpkeepPenalty.CURRENT);
+        return new ClearedDebt(failures, overdue, previousDue, state.nextDueAt());
+    }
+
+    public record ClearedDebt(int failedPayments, long overdueSince, long previousDueAt, long nextDueAt) { }
+
     public static boolean payNow(ServerPlayer player) {
         if (!canManage(player)) return false;
         UUID nationId = NationSavedData.get(player.server).nationIdFor(player.getUUID()).orElse(null);

@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "model": "moveearth_addtional:models/block/shipyard_workbench_front.obj",
+  "automatic_culling": false,
+  "flip_v": false,
+  "emissive_ambient": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "moveearth_addtional:block/shipyard_workbench"
+  },
+  "parent": "minecraft:block/block"
+}

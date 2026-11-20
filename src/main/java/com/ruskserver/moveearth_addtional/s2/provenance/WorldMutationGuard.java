@@ -160,12 +160,17 @@ public final class WorldMutationGuard {
     }
 
     public static boolean allowsMutation(ServerLevel level, BlockPos pos, BlockState replacement) {
+        if(com.ruskserver.moveearth_addtional.plant.PlantService.blocksMutation(level,pos,replacement))return false;
         Object origin = ActionContext.current();
         // Natural growth/fluids/world generation and explicit system operations have no artificial context.
         if (origin == null) return true;
         // A machine updating its own lit/powered state is housekeeping, not placement/replacement.
         if (origin instanceof BlockEntity block && block.getBlockPos().equals(pos)
                 && replacement != null && level.getBlockState(pos).is(replacement.getBlock())) return true;
-        return source(origin).allowed();
+        var source=source(origin);
+        if(source.attributable()&&!com.ruskserver.moveearth_addtional.plant.PlantService.writing()
+                &&replacement!=null&&!level.getBlockState(pos).is(replacement.getBlock()))
+            com.ruskserver.moveearth_addtional.plant.PlantStore.get(level.getServer()).markUsed(level.dimension().location().toString(),pos.getX()>>4,pos.getZ()>>4);
+        return source.allowed();
     }
 }

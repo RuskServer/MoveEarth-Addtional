@@ -44,6 +44,9 @@ public final class VehicleCoreBlock extends Block implements EntityBlock {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!(level instanceof ServerLevel serverLevel) || !(placer instanceof ServerPlayer player)
                 || !(level.getBlockEntity(pos) instanceof VehicleCoreBlockEntity core)) return;
+        // A draft core is geometry only. The paid construction path registers the real vehicle.
+        if (com.ruskserver.moveearth_addtional.shipyard.ShipyardEditTransaction
+                .isTemplatePlacement(serverLevel, pos, player)) return;
         NationSavedData nations = NationSavedData.get(player.server);
         UUID nationId = nations.nationIdFor(player.getUUID()).orElse(null);
         if (nationId == null || !nations.can(player.getUUID(), S2Permission.MANAGE_REINFORCEMENT)) {

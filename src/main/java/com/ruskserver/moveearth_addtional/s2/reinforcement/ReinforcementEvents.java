@@ -94,6 +94,7 @@ public final class ReinforcementEvents {
         if (own == null) return false;
         java.util.UUID owner = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology.at(level, pos)
                 .map(vehicle -> vehicle.vehicle().nationId())
+                .or(() -> com.ruskserver.moveearth_addtional.plant.PlantService.owner(level,pos))
                 .or(() -> com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData.get(server)
                         .controllingNation(server, level.dimension().location(), pos))
                 .orElse(null);
@@ -135,6 +136,7 @@ public final class ReinforcementEvents {
             var server = level.getServer();
             java.util.UUID owner = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology.at(level, pos)
                     .map(vehicle -> vehicle.vehicle().nationId())
+                .or(() -> com.ruskserver.moveearth_addtional.plant.PlantService.owner(level,pos))
                     .or(() -> territoryOwners.computeIfAbsent(
                             net.minecraft.world.level.ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4),
                             ignored -> com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData.get(server)
@@ -156,6 +158,7 @@ public final class ReinforcementEvents {
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)
                 || !(event.getPlayer() instanceof ServerPlayer player)) return;
+        if(!com.ruskserver.moveearth_addtional.plant.PlantService.allowsDestroy(level,event.getPos(),com.ruskserver.moveearth_addtional.plant.PlantService.nation(player))){event.setCanceled(true);return;}
         ReinforcementSavedData data = ReinforcementSavedData.get(level);
         ReinforcementEntry entry = data.get(event.getPos()).orElse(null);
         if (entry == null) return;
@@ -284,6 +287,7 @@ public final class ReinforcementEvents {
         SiegeService.AttackBatch siege = new SiegeService.AttackBatch(attack, level);
         FriendlyFire friendlyFire = attack == null ? null : new FriendlyFire(attack, level);
         affectedBlocks.removeIf(pos -> {
+            if(!com.ruskserver.moveearth_addtional.plant.PlantService.allowsDestroy(level,pos,attack==null?null:attack.nationId()))return true;
             if (siege.truceBlocks(pos)) return true;
             var vehicleCore = vehicles.at(dimension, pos).orElse(null);
             if (vehicleCore != null) {

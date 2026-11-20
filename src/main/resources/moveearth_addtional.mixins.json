@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "StonecutterMenuMixin",
+    "ShipyardEditorPacketMixin",
+    "ShipyardEditEffectsMixin",
     "ServerGamePacketListenerPvpSpectateMixin",
     "PlayerListLocalChatMixin",
     "ServerPlayerLocalChatMixin",
@@ -99,9 +101,12 @@
     "sentry.SentryArmAimLimitMixin",
     "sentry.SentryContraptionAimLimitMixin",
     "sentry.SentryStressMixin",
-    "sentry.SentryGunInsertMixin"
+    "sentry.SentryGunInsertMixin",
+    "TaczWeaponBalanceMixin",
+    "TaczMoveSpeedMixin"
   ],
   "client": [
+    "client.ShipyardCreativeScreenMixin",
     "client.CameraJoinCinematicMixin",
     "client.GameRendererJoinCinematicMixin",
     "client.KeyboardHitboxDebugMixin",
@@ -117,6 +122,8 @@
     "client.ScopePipTargetMixin",
     "client.TaczScopePipZoomMixin",
     "client.TaczScopePipLensMixin",
+    "client.TaczCapturedLensMixin",
+    "client.TaczDeferredScopePipMixin",
     "client.TaczScopePipLayout",
     "client.CustomHeadLayerMixin",
     "client.HumanoidArmorLayerMixin",
@@ -130,8 +137,12 @@
     "client.ProgressScreenMixin",
     "client.MinecraftAccessibilityOnboardingMixin",
     "client.VertexFormatElementIdMixin",
+    "client.WidgetHoverSoundMixin",
+    "client.ScopeShadowFrameMixin",
     "client.PlayerTabOverlayNationMixin",
-    "client.compat.PlasmoVoiceEnemyIconMixin"
+    "client.compat.PlasmoVoiceEnemyIconMixin",
+    "client.UiFontAccessor",
+    "client.UiScreenFontAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

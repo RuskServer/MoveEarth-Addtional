@@ -101,7 +101,8 @@ public final class ScopeShadowRenderer {
         double aberration = ScopePipConfig.ABERRATION.get();
         if (ocularPaths == null || scopeOculars == null || ocularPaths.size() != scopeOculars.size()) return;
         if (ModList.get().isLoaded("acceleratedrendering")) return;
-        boolean deferred = UpscaleIrisState.current() == UpscaleIrisState.State.ACTIVE;
+        boolean deferred = UpscaleIrisState.current() == UpscaleIrisState.State.ACTIVE
+                || ScopePipRenderer.hasCapturedPip();
         // The pack's shadow-map pass is not the picture on screen.
         if (deferred && com.tacz.guns.compat.iris.IrisCompat.isRenderShadow()) return;
         Minecraft minecraft = Minecraft.getInstance();

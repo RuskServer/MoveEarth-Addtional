@@ -100,7 +100,8 @@ public final class MoveEarthTitleScreen extends Screen {
 
     private void renderLogo(GuiGraphics graphics, MoveEarthUi.Rect bounds) {
         graphics.blit(LOGO, bounds.x(), bounds.y(), bounds.width(), bounds.height(),
-                0.0F, 0.0F, 1024, 269, 1024, 269);
+                0.0F, 0.0F, MoveEarthLogo.WIDTH, MoveEarthLogo.HEIGHT,
+                MoveEarthLogo.WIDTH, MoveEarthLogo.HEIGHT);
     }
 
     private static void drawMenuPanel(GuiGraphics graphics, MoveEarthUi.Rect bounds) {

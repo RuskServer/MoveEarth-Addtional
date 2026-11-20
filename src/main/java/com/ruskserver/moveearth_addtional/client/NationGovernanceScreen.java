@@ -30,6 +30,8 @@ abstract class NationGovernanceScreen extends Screen implements SuppressesChatOv
     protected abstract void refresh();
     protected void initialLoad() { }
     protected boolean allowed() { return true; }
+    protected boolean dangerousConfirmation() { return false; }
+    protected Component confirmLabel() { return Component.translatable("screen.moveearth_addtional.nation.settings.confirm"); }
 
     @Override protected void init() { if (!started) { started = true; initialLoad(); } }
     protected void beginRequest() {
@@ -81,13 +83,18 @@ abstract class NationGovernanceScreen extends Screen implements SuppressesChatOv
         super.render(graphics, mx, my, tick);
         if (hover != null && !confirming) graphics.renderTooltip(font, hover, mx, my);
         if (confirming) {
+            graphics.flush();
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, 400);
             drawModalBackdrop(graphics, width, height); Rect modal = modal(); drawPanel(graphics, modal);
-            graphics.drawString(font, title, modal.x() + 14, modal.y() + 14, GOLD, false);
+            if (dangerousConfirmation()) drawBorder(graphics, modal, DANGER);
+            graphics.drawString(font, title, modal.x() + 14, modal.y() + 14, dangerousConfirmation() ? DANGER : GOLD, false);
             graphics.enableScissor(modal.x() + 12, modal.y() + 31, modal.right() - 12, modal.bottom() - 41);
             drawWrapped(graphics, font, confirmation(), modal.x() + 14, modal.y() + 35, modal.width() - 28, TEXT);
             graphics.disableScissor();
             drawButton(graphics, font, cancel(modal), Component.translatable("screen.moveearth_addtional.nation.cancel"), MUTED, cancel(modal).contains(mx, my), true);
-            drawButton(graphics, font, accept(modal), Component.translatable("screen.moveearth_addtional.nation.settings.confirm"), DANGER, accept(modal).contains(mx, my), canSubmit());
+            drawButton(graphics, font, accept(modal), confirmLabel(), DANGER, accept(modal).contains(mx, my), canSubmit());
+            graphics.pose().popPose();
         }
     }
 

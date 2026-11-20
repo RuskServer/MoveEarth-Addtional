@@ -39,6 +39,10 @@ public class ModItems {
                     .rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final DeferredHolder<Item, BlockItem> MARKET_STATION = ITEMS.register("market_station",
             () -> new BlockItem(ModBlocks.MARKET_STATION.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIPYARD_FRAME = ITEMS.register("shipyard_frame",
+            () -> new BlockItem(ModBlocks.SHIPYARD_FRAME.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIPYARD_WORKBENCH = ITEMS.register("shipyard_workbench",
+            () -> new BlockItem(ModBlocks.SHIPYARD_WORKBENCH.get(), new Item.Properties()));
     public static final DeferredHolder<Item, Item> RESTRAINTS = ITEMS.register("restraints",
             () -> new Item(new Item.Properties().stacksTo(1).durability(64)
                     .rarity(net.minecraft.world.item.Rarity.UNCOMMON)));

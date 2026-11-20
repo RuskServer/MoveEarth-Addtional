@@ -124,13 +124,14 @@ public final class MoveEarthStartupScreen extends Screen {
                 ? 1.0F - Math.min(1.0F, (elapsed - 1_400L) / 400.0F) : 1.0F;
         float alpha = Math.max(0.0F, Math.min(1.0F, appear * disappear));
         int logoWidth = Math.min(width - 40, Math.max(220, Math.min(620, Math.round(width * 0.58F))));
-        int logoHeight = Math.max(1, Math.round(logoWidth * 269.0F / 1024.0F));
+        int logoHeight = Math.max(1, Math.round(logoWidth * (float) MoveEarthLogo.HEIGHT / MoveEarthLogo.WIDTH));
         int yOffset = reducedMotion ? 0 : Math.round((1.0F - appear) * 12.0F);
         int x = (width - logoWidth) / 2;
         int y = (height - logoHeight) / 2 + yOffset;
         RenderSystem.enableBlend();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-        graphics.blit(LOGO, x, y, logoWidth, logoHeight, 0.0F, 0.0F, 1024, 269, 1024, 269);
+        graphics.blit(LOGO, x, y, logoWidth, logoHeight, 0.0F, 0.0F, MoveEarthLogo.WIDTH, MoveEarthLogo.HEIGHT,
+                MoveEarthLogo.WIDTH, MoveEarthLogo.HEIGHT);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         graphics.drawCenteredString(font, Component.translatable(
                 "screen.moveearth_addtional.startup.skip"), width / 2,

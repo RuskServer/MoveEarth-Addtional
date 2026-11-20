@@ -21,6 +21,8 @@ public final class NationSuccessionScreen extends NationGovernanceScreen {
                 .map(m -> new Choice(m.id(), Component.literal(m.name()), Component.literal(m.roleName()), true)).toList();
     }
     @Override protected Component detail() { return Component.translatable("screen.moveearth_addtional.governance.succession_detail"); }
+    @Override protected boolean dangerousConfirmation() { return true; }
+    @Override protected Component confirmLabel() { return Component.translatable("screen.moveearth_addtional.governance.transfer_confirm"); }
     @Override protected Component heading() { return Component.translatable("screen.moveearth_addtional.nation.settings.owner", snapshot.ownerName()); }
     @Override protected Component confirmation() {
         String name = snapshot.members().stream().filter(m -> m.id().equals(selected)).map(S2NationSnapshot.MemberView::name).findFirst().orElse("");

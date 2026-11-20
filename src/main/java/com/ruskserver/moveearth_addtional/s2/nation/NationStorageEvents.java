@@ -181,6 +181,7 @@ public final class NationStorageEvents {
 
     /** As {@link #canUse}, without abandoned chests: what breaking needs. */
     private static boolean canUseOwned(ServerPlayer player, BlockPos pos) {
+        if(com.ruskserver.moveearth_addtional.plant.PlantService.at(player.serverLevel(),pos)!=null)return com.ruskserver.moveearth_addtional.plant.PlantService.allowsEdit(player.serverLevel(),pos,com.ruskserver.moveearth_addtional.plant.PlantService.nation(player));
         if (player.hasPermissions(2)) return true;
         UUID nationId = NationSavedData.get(player.server).nationIdFor(player.getUUID()).orElse(null);
         UUID explicitOwner = NationStorageOwnershipSavedData.get(player.server)
@@ -363,6 +364,7 @@ public final class NationStorageEvents {
     }
 
     private static boolean canPlaceOwn(ServerPlayer player, BlockPos pos) {
+        if(com.ruskserver.moveearth_addtional.plant.PlantService.at(player.serverLevel(),pos)!=null)return com.ruskserver.moveearth_addtional.plant.PlantService.allowsEdit(player.serverLevel(),pos,com.ruskserver.moveearth_addtional.plant.PlantService.nation(player));
         UUID nationId = NationSavedData.get(player.server).nationIdFor(player.getUUID()).orElse(null);
         if (player.hasPermissions(2)) return true;
         BlockPos landPos = pos;

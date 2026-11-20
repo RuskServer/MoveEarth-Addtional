@@ -47,4 +47,26 @@ class TaczOfficialCompatibilityTest {
         assertTrue(calls(method(helper,"renderFirstPersonArm","("+arguments+")V")).stream().anyMatch(
                 c->c.owner.equals(helper.name)&&c.name.equals("renderFirstPersonArm")&&c.desc.equals(wrapped)));
     }
+    @Test void deferredPipelineKeepsMaskAndReticleAroundThePipHook() throws IOException {
+        var renderer=read(ROOT+"client/renderer/scope/ScopeLensRenderer");
+        var capture=method(renderer,"capture","(FFFILcom/tacz/guns/client/resource/pojo/display/attachment/ScopeLensConfig;Ljava/util/function/Consumer;Ljava/util/function/Consumer;)Z");
+        var render=method(renderer,"render","()V");
+        assertEquals(1,calls(capture).stream().filter(c->c.owner.endsWith("ModConfigSpec$BooleanValue")&&c.name.equals("get")).count());
+        assertEquals(2,calls(render).stream().filter(c->c.owner.endsWith("ModConfigSpec$BooleanValue")&&c.name.equals("get")).count(),"The cosmetic-only draw gate must remain ordinal 1");
+        var draw=calls(render).stream().filter(c->c.owner.equals(renderer.name)&&c.name.equals("drawLens")).findFirst().orElseThrow();
+        assertEquals("(Lcom/tacz/guns/client/renderer/scope/ScopeLensRenderer$Lens;IILcom/tacz/guns/client/renderer/scope/ScopeLensContour$Lookup;)V",draw.desc);
+        var list=calls(render);int pip=list.indexOf(draw);
+        assertTrue(list.subList(0,pip).stream().anyMatch(c->c.name.equals("_glFramebufferTexture2D")),"Saved-mask FBO must receive final scene before PIP");
+        assertTrue(list.subList(pip+1,list.size()).stream().anyMatch(c->c.owner.equals("com/mojang/blaze3d/vertex/BufferUploader")&&c.name.equals("drawWithShader")),"Native reticles must draw after PIP");
+        assertEquals(1,read(ROOT+"client/renderer/scope/ScopeLensRenderer$Lens").methods.stream().filter(m->m.name.equals("<init>")).count());
+    }
+
+    @Test void upstreamInitializesStencilBeforeItemRendering() throws IOException {
+        var helper=read(ROOT+"util/RenderHelper");
+        var initialize=method(helper,"initializeItemEntityStencil","()V");
+        assertTrue(calls(initialize).stream().anyMatch(c->c.name.equals("enableStencil")));
+        var render=method(helper,"enableItemEntityStencilTest","()V");
+        assertFalse(calls(render).stream().anyMatch(c->c.name.equals("enableStencil")),
+                "Removed compatibility patch requires upstream to avoid reallocating during hand rendering");
+    }
 }

@@ -52,6 +52,20 @@ public class ModBlocks {
     public static final DeferredHolder<Block, Block> EMERALD_DEPOSIT = BLOCKS.register(
             "emerald_deposit_block", () -> new Block(depositProperties()));
 
+    public static final DeferredHolder<Block, Block> SHIPYARD_FRAME = BLOCKS.register("shipyard_frame",
+            () -> new Block(BlockBehaviour.Properties.of().strength(5.0F, 12.0F).sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<Block, ShipyardWorkbenchBlock> SHIPYARD_WORKBENCH = BLOCKS.register("shipyard_workbench",
+            () -> new ShipyardWorkbenchBlock(BlockBehaviour.Properties.of().strength(5.0F, 12.0F).sound(SoundType.METAL).noOcclusion()
+                    .requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK)));
+
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.plant.PlantCoreBlock> PLANT_CORE = BLOCKS.register("mining_plant_core",
+            () -> new com.ruskserver.moveearth_addtional.plant.PlantCoreBlock(BlockBehaviour.Properties.of().strength(-1,3600000).sound(SoundType.METAL).lightLevel(s -> 10).pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.plant.PlantCargoBlock> PLANT_CARGO = BLOCKS.register("plant_cargo",
+            () -> new com.ruskserver.moveearth_addtional.plant.PlantCargoBlock(BlockBehaviour.Properties.of().strength(8,20).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<Block, Block> PLANT_CARGO_SHELL = BLOCKS.register("plant_cargo_shell",
+            () -> new Block(BlockBehaviour.Properties.of().strength(8,20).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)));
+
     private static BlockBehaviour.Properties depositProperties() {
         return BlockBehaviour.Properties.of()
                 .strength(50.0F, 1200.0F)
