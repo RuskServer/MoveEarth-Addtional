@@ -1,7 +1,12 @@
-# v4.0 provisional changelog (through 4.0.0-dev.436-spawn-cleanup)
+# v4.0 provisional changelog (through 4.0.0-dev.437-war-island-targets)
 
 Updated: 2026-12-21. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.437-war-island-targets
+
+- Add server-side target resolution for normal-island sieges. Resolve the owner, active outpost core, island footprint and registered mining plants together. Reject partial or conflicting claims, unowned islands, capital islands and targets outside the world border.
+- Use the same terrain columns for the claim atlas and world generation. The existing Siege start rules and saved-world format are unchanged.
 
 ## 4.0.0-dev.436-spawn-cleanup
 

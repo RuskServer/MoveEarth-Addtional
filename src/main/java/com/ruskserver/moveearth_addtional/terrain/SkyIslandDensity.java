@@ -1,8 +1,6 @@
 package com.ruskserver.moveearth_addtional.terrain;
 
 import com.mojang.serialization.MapCodec;
-import java.io.IOException;
-import java.util.zip.GZIPInputStream;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.Mth;
@@ -27,29 +25,8 @@ public enum SkyIslandDensity implements DensityFunction.SimpleFunction {
     public static final ResourceKey<NoiseGeneratorSettings> AMPLIFIED_SETTINGS = ResourceKey.create(
         Registries.NOISE_SETTINGS, ResourceLocation.fromNamespaceAndPath("moveearth_addtional","sky_islands_amplified"));
 
-    private static class Atlas {
-        static final byte[] COLUMNS = load();
-
-        private static byte[] load() {
-            try (var input = new GZIPInputStream(java.util.Objects.requireNonNull(
-                    SkyIslandDensity.class.getResourceAsStream("/moveearth/sky/columns.gz")))) {
-                byte[] bytes = input.readNBytes(SIZE * SIZE * 2 + 1);
-                if (bytes.length != SIZE * SIZE * 2) throw new IOException("Invalid sky atlas size");
-                // Remove only the old six-spoke spawn island.
-                for(int z=-9;z<=9;z++) for(int x=-9;x<=9;x++){
-                    int k=((z+SIZE/2)*SIZE+x+SIZE/2)*2;
-                    if(bytes[k]==99 && bytes[k+1]==108) bytes[k]=bytes[k+1]=0;
-                }
-                com.ruskserver.moveearth_addtional.vault.VaultSites.addIslands(bytes);
-                return bytes;
-            } catch (IOException e) {
-                throw new IllegalStateException("Cannot load sky island atlas", e);
-            }
-        }
-    }
-
     private static class RockAtlas {
-        static final SkyRockMasses MASSES = SkyRockMasses.from(Atlas.COLUMNS);
+        static final SkyRockMasses MASSES = SkyRockMasses.from(SkyIslandColumns.COLUMNS);
     }
 
     public static boolean isSky(ServerLevel level) {
@@ -81,8 +58,7 @@ public enum SkyIslandDensity implements DensityFunction.SimpleFunction {
     }
 
     private static int top(int x, int z) {
-        if (x < 0 || z < 0 || x >= SIZE || z >= SIZE) return 0;
-        return Byte.toUnsignedInt(Atlas.COLUMNS[(z * SIZE + x) * 2 + 1]);
+        return SkyIslandColumns.top(x, z);
     }
 
     private static double column(int x, int y, int z, double rise, double root) {
@@ -94,7 +70,7 @@ public enum SkyIslandDensity implements DensityFunction.SimpleFunction {
 
     private static int bottom(int x, int z) {
         if (x < 0 || z < 0 || x >= SIZE || z >= SIZE) return 0;
-        return Byte.toUnsignedInt(Atlas.COLUMNS[(z * SIZE + x) * 2]);
+        return Byte.toUnsignedInt(SkyIslandColumns.COLUMNS[(z * SIZE + x) * 2]);
     }
 
     private static double sample(int i, int y, int j, double u, double v, double rise, double root) {

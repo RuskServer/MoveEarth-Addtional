@@ -45,7 +45,7 @@ public final class SkyIslandClaimAtlas {
         var occupied = new boolean[SIDE * SIDE];
         for (int z = 0; z < SIDE; z++) {
             for (int x = 0; x < SIDE; x++) {
-                occupied[z * SIDE + x] = SkyIslandDensity.atlasTop(x - HALF, z - HALF) > 0;
+                occupied[z * SIDE + x] = SkyIslandColumns.top(x, z) > 0;
             }
         }
         return label(occupied, SIDE);

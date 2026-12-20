@@ -591,6 +591,62 @@ public final class TerritorySavedData extends SavedData {
                         && footprint(c).containsAll(SkyIslandClaimAtlas.footprint(id)));
     }
 
+    public SiegeIsland inspectSiegeIsland(ResourceLocation dimension, ChunkPos selected) {
+        if (!skyOverworld(dimension)) return SiegeIsland.unavailable(SiegeIslandStatus.NOT_NORMAL_ISLAND);
+        SiegeIsland island = resolveSiegeIsland(selected);
+        if (island.status() != SiegeIslandStatus.READY) return island;
+        if (com.ruskserver.moveearth_addtional.s2.nation.NationSavedData.get(attachedServer)
+                .nation(island.core().nationId()).isEmpty()) {
+            return SiegeIsland.unavailable(SiegeIslandStatus.UNRESOLVED_CLAIMS);
+        }
+        var border = attachedServer.overworld().getWorldBorder();
+        if (island.chunks().stream().map(ChunkPos::new).anyMatch(chunk -> !border.isWithinBounds(chunk))) {
+            return SiegeIsland.unavailable(SiegeIslandStatus.OUTSIDE_BORDER);
+        }
+        return new SiegeIsland(island.status(), island.id(), island.chunks(), island.core(),
+                com.ruskserver.moveearth_addtional.plant.PlantService.islandSites(attachedServer, island.id()));
+    }
+
+    SiegeIsland resolveSiegeIsland(ChunkPos selected) {
+        int id = skyIslandAt(selected.x, selected.z);
+        if (id <= 0) return SiegeIsland.unavailable(SiegeIslandStatus.NOT_NORMAL_ISLAND);
+        if (!usesChunkClaims()) return SiegeIsland.unavailable(SiegeIslandStatus.UNRESOLVED_CLAIMS);
+        var land = SkyIslandClaimAtlas.footprint(id);
+        if (disputedIslands.contains(id) || land.isEmpty()) {
+            return SiegeIsland.unavailable(SiegeIslandStatus.UNRESOLVED_CLAIMS);
+        }
+
+        var dimension = Level.OVERWORLD.location();
+        var candidates = new java.util.HashSet<CoreKey>();
+        for (long packed : land) {
+            var chunk = new ChunkPos(packed);
+            if (skyIslandAt(chunk.x, chunk.z) != id || expiry.reserved(chunk)) {
+                return SiegeIsland.unavailable(SiegeIslandStatus.UNRESOLVED_CLAIMS);
+            }
+            candidates.addAll(indexed(reservedChunkIndex, dimension, chunk.x, chunk.z));
+            for (CoreKey key : indexed(corePositionIndex, dimension, chunk.x, chunk.z)) {
+                if (cores.get(key).state != CoreState.DEFEATED) candidates.add(key);
+            }
+        }
+        if (candidates.isEmpty()) return SiegeIsland.unavailable(SiegeIslandStatus.UNOWNED);
+        if (candidates.size() != 1) return SiegeIsland.unavailable(SiegeIslandStatus.UNRESOLVED_CLAIMS);
+        CoreRecord core = cores.get(candidates.iterator().next());
+        if (core.type != CoreType.OUTPOST || core.state != CoreState.ACTIVE
+                || !land.contains(new ChunkPos(core.pos).toLong()) || !land.equals(footprint(core))) {
+            return SiegeIsland.unavailable(SiegeIslandStatus.UNRESOLVED_CLAIMS);
+        }
+        return new SiegeIsland(SiegeIslandStatus.READY, id, land, core, List.of());
+    }
+
+    public enum SiegeIslandStatus { READY, NOT_NORMAL_ISLAND, UNOWNED, UNRESOLVED_CLAIMS, OUTSIDE_BORDER }
+
+    public record SiegeIsland(SiegeIslandStatus status, int id, Set<Long> chunks, CoreRecord core,
+                              List<com.ruskserver.moveearth_addtional.plant.PlantService.IslandSite> plants) {
+        private static SiegeIsland unavailable(SiegeIslandStatus status) {
+            return new SiegeIsland(status, 0, Set.of(), null, List.of());
+        }
+    }
+
     boolean islandAvailable(UUID nation, int id, CoreRecord existing) {
         var dim = Level.OVERWORLD.location();
         if (id <= 0 || disputedIslands.contains(id) || !com.ruskserver.moveearth_addtional.plant.PlantService.controlsIslandPlants(attachedServer,nation,id))

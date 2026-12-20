@@ -267,6 +267,26 @@ public final class PlantService {
                 .toList();
     }
 
+    public record IslandSite(UUID id, ChunkPos chunk, Optional<UUID> owner) {}
+
+    public static List<IslandSite> islandSites(MinecraftServer server, int island) {
+        return islandSites(PlantStore.get(server).section("Plants"), island);
+    }
+
+    public static List<IslandSite> islandSites(CompoundTag plants, int island) {
+        if (island <= 0) return List.of();
+        var sites = new ArrayList<IslandSite>();
+        for (String key : plants.getAllKeys().stream().sorted().toList()) {
+            var site = plants.getCompound(key);
+            if (!"minecraft:overworld".equals(site.getString("Dimension"))) continue;
+            var chunk = new ChunkPos(site.getInt("ChunkX"), site.getInt("ChunkZ"));
+            if (com.ruskserver.moveearth_addtional.terrain.SkyIslandClaimAtlas.islandAt(chunk.x, chunk.z) != island) continue;
+            sites.add(new IslandSite(UUID.fromString(key), chunk,
+                    site.hasUUID("Owner") ? Optional.of(site.getUUID("Owner")) : Optional.empty()));
+        }
+        return List.copyOf(sites);
+    }
+
     public static void transferIslandPlants(MinecraftServer server, int island, UUID nation) {
         var plants = PlantStore.get(server).section("Plants");
         boolean changed = false;
