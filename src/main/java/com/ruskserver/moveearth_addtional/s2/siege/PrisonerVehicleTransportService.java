@@ -1,12 +1,14 @@
 package com.ruskserver.moveearth_addtional.s2.siege;
 
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.block.ModBlocks;
 import com.ruskserver.moveearth_addtional.block.entity.VehicleCoreBlockEntity;
-import com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology;
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
 import com.ruskserver.moveearth_addtional.item.ModItems;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
-import com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData;
+import com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData;
 import com.ruskserver.moveearth_addtional.s2.time.OpenTimeService;
 import com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
@@ -68,7 +70,7 @@ public final class PrisonerVehicleTransportService {
         UUID nation = NationSavedData.get(captor.server).nationIdFor(captor.getUUID()).orElse(null);
         Entity captive = PrisonerService.findCustodyEntity(captor.server, custody.playerId());
         double distance = captive == null ? Double.MAX_VALUE
-                : SableVehicleTopology.distanceSquared(captor.serverLevel(), captive, event.getPos());
+                : VehicleSpace.distanceSquared(captor.serverLevel(), captive, event.getPos());
         boolean slotFree = vehicle != null && transports.all().stream()
                 .noneMatch(value -> value.vehicleId().equals(vehicle.id()));
         if (!PrisonerVehicleTransportPolicy.canLoad(true, vehicle != null && vehicle.nationId().equals(nation),
@@ -115,14 +117,14 @@ public final class PrisonerVehicleTransportService {
                 transports.unload(transport.captiveId());
                 continue;
             }
-            var placement = SableVehicleTopology.placement(level, vehicle.corePos());
-            if (captor.distanceToSqr(placement.worldPos().getCenter()) > 144.0D) {
+            var placement = VehicleSpace.worldPos(level, vehicle.corePos());
+            if (captor.distanceToSqr(placement.getCenter()) > 144.0D) {
                 transports.unload(transport.captiveId());
                 continue;
             }
-            var destination = placement.worldPos().above().getCenter();
+            var destination = placement.above().getCenter();
             captive.teleportTo(destination.x, destination.y, destination.z);
-            prisoners.moveCustody(custody.playerId(), level.dimension().location(), placement.worldPos().above());
+            prisoners.moveCustody(custody.playerId(), level.dimension().location(), placement.above());
         }
     }
 

@@ -23,8 +23,17 @@ public final class TerritoryCoreEvents {
     @SubscribeEvent
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
         if (!event.getPlacedBlock().is(ModBlocks.TERRITORY_CORE.get())
-                || !(event.getEntity() instanceof ServerPlayer player)
-                || player.hasPermissions(2)) return;
+                || !(event.getLevel() instanceof ServerLevel level)) return;
+        if (TerritorySavedData.get(level.getServer()).usesChunkClaims()) {
+            event.setCanceled(true);
+            if (event.getEntity() instanceof ServerPlayer player) {
+                player.sendSystemMessage(MoveEarthMessage.warning(Component.translatableWithFallback(
+                        "message.moveearth_addtional.chunk_claim.core_command",
+                        "領土コアを設置するには建国画面か /claim outpost を使ってください。")));
+            }
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.hasPermissions(2)) return;
         if (NationSavedData.get(player.server).nationIdFor(player.getUUID()).isEmpty()) {
             event.setCanceled(true);
             player.sendSystemMessage(MoveEarthMessage.error(Component.translatable(
@@ -48,10 +57,10 @@ public final class TerritoryCoreEvents {
         if (core.coreType() == TerritorySavedData.CoreType.CAPITAL) {
             event.setCanceled(true);
             player.sendSystemMessage(MoveEarthMessage.error(Component.translatableWithFallback(
-                    "message.moveearth_addtional.territory_core.capital_move_hint",
+                    "message.moveearth_addtional.territory_core.capital_fixed",
                     player.clientInformation().language().startsWith("ja_")
-                            ? "首都コアは直接撤去できません。国王がv3.8の国家画面から「首都移転」を行ってください。"
-                            : "Capital cores cannot be removed directly. The owner can move the capital from the v3.8 nation screen.")));
+                            ? "首都コアは撤去できません。"
+                            : "Capital cores cannot be removed.")));
             return;
         }
         boolean allowed = playerNation != null && playerNation.equals(core.nationId())

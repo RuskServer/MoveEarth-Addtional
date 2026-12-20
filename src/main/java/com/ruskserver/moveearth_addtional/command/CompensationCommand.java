@@ -50,7 +50,7 @@ public final class CompensationCommand {
             new Entry("farmersdelight:onion", 16),
             new Entry("farmersdelight:rice", 16),
             new Entry("mekanism:ingot_osmium", 128),
-            new Entry("create:electron_tube", 32),
+            new Entry("minecraft:redstone_torch", 32),
             new Entry("minecraft:donkey_spawn_egg", 3),
             new Entry("minecraft:villager_spawn_egg", 2));
 

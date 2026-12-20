@@ -12,8 +12,8 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * Applies {@link PaintingUploadPolicy} where Immersive Paintings registers an uploaded image
- * ({@code mixin.paintings.PaintingUploadLimitMixin}). The mod's own checks (permission level, size, its lifetime
- * count) have passed by then; this adds nation membership and the daily count.
+ * so both the painting screen and easels share the nation and daily-limit checks.
+ * The daily counter is only advanced after the registry returns a painting identifier.
  */
 public final class PaintingUploadGate {
     /** Shown on the painting screen as {@code immersive_paintings.error.<key>}; the texts are in this mod's lang. */

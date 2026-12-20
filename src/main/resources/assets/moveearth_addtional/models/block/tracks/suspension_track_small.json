@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "0": "moveearth_addtional:block/tracks/suspension_track",
+    "particle": "moveearth_addtional:block/tracks/suspension_track"
+  },
+  "elements": []
+}

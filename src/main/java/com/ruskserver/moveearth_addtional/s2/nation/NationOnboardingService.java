@@ -1,7 +1,8 @@
 package com.ruskserver.moveearth_addtional.s2.nation;
 
+import com.ruskserver.moveearth_addtional.data.PlayerPersistentData;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
-import com.ruskserver.moveearth_addtional.handler.RandomSpawnHandler;
+import com.ruskserver.moveearth_addtional.handler.CapitalSpawnHandler;
 import com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_NationApplicationActionPacket;
 import com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_OnboardingActionPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.nation.S2C_NationApplicationsPacket;
@@ -14,7 +15,6 @@ import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,8 +60,8 @@ public final class NationOnboardingService {
         NationSavedData nations = NationSavedData.get(player.server);
         UUID nationId = nations.nationIdFor(player.getUUID()).orElse(null);
         if (nationId != null) {
-            releaseForSearch(player);
-            RandomSpawnHandler.beginNationSpawnSearch(player, nationId);
+            CapitalSpawnHandler.spawnAtCapital(player, nationId);
+            complete(player);
             return;
         }
         hold(player);
@@ -93,12 +93,13 @@ public final class NationOnboardingService {
 
     public static void handlePlayerAction(ServerPlayer player, long expectedRevision,
                                           C2S_OnboardingActionPacket.Action action, UUID nationId) {
-        if (!pending(player)) {
-            handleInWorldAction(player, expectedRevision, action, nationId);
+        boolean firstJoin = pending(player);
+        if (firstJoin && SEARCHING.contains(player.getUUID())) return;
+        NationSavedData nations = NationSavedData.get(player.server);
+        if (!firstJoin && nations.nationIdFor(player.getUUID()).isPresent()) {
+            sendOnboarding(player, applicationMessage(NationSavedData.ApplicationStatus.ALREADY_MEMBER), false);
             return;
         }
-        if (SEARCHING.contains(player.getUUID())) return;
-        NationSavedData nations = NationSavedData.get(player.server);
         switch (action) {
             case APPLY -> {
                 NationSavedData.ApplicationResult result = nations.applyToNation(player.getUUID(),
@@ -111,7 +112,7 @@ public final class NationOnboardingService {
                     notifyManagers(player, nationId);
                     com.ruskserver.moveearth_addtional.advancement.ModCriteria.trigger(player,
                             com.ruskserver.moveearth_addtional.advancement.ModCriteria.NATION_APPLIED);
-                    com.ruskserver.moveearth_addtional.analytics.event.GameEvents.player(com.ruskserver.moveearth_addtional.analytics.event.GameEventType.ONBOARDING_APPLIED, player, nationId, 0L, "first_join");
+                    com.ruskserver.moveearth_addtional.analytics.event.GameEvents.player(com.ruskserver.moveearth_addtional.analytics.event.GameEventType.ONBOARDING_APPLIED, player, nationId, 0L, firstJoin ? "first_join" : "in_world");
                 }
                 sendOnboarding(player, applicationMessage(result.status()), result.success());
             }
@@ -120,21 +121,7 @@ public final class NationOnboardingService {
                         player.getUUID(), expectedRevision);
                 sendOnboarding(player, applicationMessage(result.status()), result.success());
             }
-            case WILDERNESS -> {
-                // A pending application stays open: the player starts playing now and
-                // joins in place when a manager approves it.
-                if (nations.joinApplicationFor(player.getUUID()).isEmpty()
-                        && expectedRevision != nations.revision()) {
-                    sendOnboarding(player, applicationMessage(NationSavedData.ApplicationStatus.STALE), false);
-                    return;
-                }
-                com.ruskserver.moveearth_addtional.analytics.event.GameEvents.player(com.ruskserver.moveearth_addtional.analytics.event.GameEventType.ONBOARDING_WILDERNESS, player,
-                        nations.joinApplicationFor(player.getUUID()).map(NationSavedData.JoinApplication::nationId)
-                                .orElse(null), 0L,
-                        nations.joinApplicationFor(player.getUUID()).isPresent() ? "with_application" : null);
-                releaseForSearch(player);
-                RandomSpawnHandler.beginInitialRandomSpawn(player);
-            }
+            case WILDERNESS -> sendOnboarding(player, "screen.moveearth_addtional.onboarding.action.invalid", false);
             case REFRESH -> sendOnboarding(player, "", true);
             case UNKNOWN -> sendOnboarding(player,
                     "screen.moveearth_addtional.onboarding.action.invalid", false);
@@ -171,8 +158,10 @@ public final class NationOnboardingService {
                     applicant.sendSystemMessage(MoveEarthMessage.success(net.minecraft.network.chat.Component.translatable(
                             "message.moveearth_addtional.onboarding.application_approved")));
                     UUID nationId = nations.nationIdFor(applicantId).orElse(null);
-                    releaseForSearch(applicant);
-                    if (nationId != null) RandomSpawnHandler.beginNationSpawnSearch(applicant, nationId);
+                    if (nationId != null) {
+                        CapitalSpawnHandler.spawnAtCapital(applicant, nationId);
+                        complete(applicant);
+                    }
                 } else {
                     // Already reads "your application was approved", plus where to look next.
                     applicant.sendSystemMessage(MoveEarthMessage.success(net.minecraft.network.chat.Component.translatable(
@@ -200,40 +189,6 @@ public final class NationOnboardingService {
      * Applications from a nationless player who is already playing, opened from the
      * S2 hub. Only applying, cancelling and refreshing apply; nothing moves the player.
      */
-    private static void handleInWorldAction(ServerPlayer player, long expectedRevision,
-                                            C2S_OnboardingActionPacket.Action action, UUID nationId) {
-        NationSavedData nations = NationSavedData.get(player.server);
-        if (nations.nationIdFor(player.getUUID()).isPresent()) {
-            sendOnboarding(player, applicationMessage(NationSavedData.ApplicationStatus.ALREADY_MEMBER), false);
-            return;
-        }
-        switch (action) {
-            case APPLY -> {
-                NationSavedData.ApplicationResult result = nations.applyToNation(player.getUUID(),
-                        player.getGameProfile().getName(), nationId, expectedRevision,
-                        com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(player.server));
-                if (result.status() == NationSavedData.ApplicationStatus.MEMBERSHIP_COOLDOWN) {
-                    MembershipCooldownService.notifyRefused(player);
-                }
-                if (result.success()) {
-                    notifyManagers(player, nationId);
-                    com.ruskserver.moveearth_addtional.advancement.ModCriteria.trigger(player,
-                            com.ruskserver.moveearth_addtional.advancement.ModCriteria.NATION_APPLIED);
-                    com.ruskserver.moveearth_addtional.analytics.event.GameEvents.player(com.ruskserver.moveearth_addtional.analytics.event.GameEventType.ONBOARDING_APPLIED, player, nationId, 0L, "in_world");
-                }
-                sendOnboarding(player, applicationMessage(result.status()), result.success());
-            }
-            case CANCEL -> {
-                NationSavedData.ApplicationResult result = nations.cancelApplication(
-                        player.getUUID(), expectedRevision);
-                sendOnboarding(player, applicationMessage(result.status()), result.success());
-            }
-            case REFRESH -> sendOnboarding(player, "", true);
-            case WILDERNESS, UNKNOWN -> sendOnboarding(player,
-                    "screen.moveearth_addtional.onboarding.action.invalid", false);
-        }
-    }
-
     public static void sendOnboarding(ServerPlayer player, String messageKey, boolean success) {
         sendOnboarding(player, messageKey, success, true);
     }
@@ -390,11 +345,7 @@ public final class NationOnboardingService {
     }
 
     private static CompoundTag persistedData(ServerPlayer player) {
-        CompoundTag root = player.getPersistentData();
-        if (!root.contains(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
-            root.put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, new CompoundTag());
-        }
-        return root.getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        return PlayerPersistentData.getOrCreate(player);
     }
 
     private record HoldPosition(ResourceLocation dimension, net.minecraft.world.phys.Vec3 position) { }

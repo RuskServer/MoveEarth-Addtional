@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "B B",
+    "CCC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_ingot"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_pipe",
+    "count": 8
+  }
+}

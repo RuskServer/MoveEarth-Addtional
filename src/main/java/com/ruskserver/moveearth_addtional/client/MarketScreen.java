@@ -35,8 +35,10 @@ public final class MarketScreen extends Screen implements SuppressesChatOverlay 
 
     public void update(S2C_MarketSnapshotPacket next) {
         // Search results reorder the list; stay on the same order when it is still listed.
-        UUID selectedOrder = tab != 2 && selected < orders().size() ? orders().get(selected).id() : null;
+        UUID selectedOrder = tab < 2 && selected < orders().size() ? orders().get(selected).id() : null;
+        UUID selectedNational=tab>=3&&selected<rowCount()?national().getCompound(selected).getUUID("Id"):null;
         snapshot = next;
+        if(selectedNational!=null)for(int i=0;i<rowCount();i++)if(national().getCompound(i).getUUID("Id").equals(selectedNational))selected=i;
         if (selectedOrder != null) {
             List<S2C_MarketSnapshotPacket.OrderEntry> rows = orders();
             for (int index = 0; index < rows.size(); index++) if (rows.get(index).id().equals(selectedOrder)) selected = index;
@@ -65,7 +67,7 @@ public final class MarketScreen extends Screen implements SuppressesChatOverlay 
 
     private void syncInputs() {
         if (search == null || tradeQuantity == null || quantity == null || price == null) return;
-        boolean orders = tab != 2;
+        boolean orders = tab < 2;
         if (!orders) {
             search.setFocused(false);
             tradeQuantity.setFocused(false);
@@ -104,8 +106,9 @@ public final class MarketScreen extends Screen implements SuppressesChatOverlay 
         tab(g, x + 18, y + 43, 90, "買う / 売り一覧", tab == 0, mx, my);
         tab(g, x + 114, y + 43, 90, "売る / 買い一覧", tab == 1, mx, my);
         tab(g, x + 210, y + 43, 90, "受け取る", tab == 2, mx, my);
-        g.drawString(font, tab == 0 ? "安い順に表示" : tab == 1 ? "高い順に表示" : "受取場所へ向かう",
-                x + 318, y + 50, MUTED, false);
+        tab(g,x+306,y+43,90,contract("orders"),tab==3,mx,my);
+        tab(g,x+402,y+43,90,contract("goods"),tab==4,mx,my);
+        if(tab>=3)button(g,x+500,y+43,90,22,contract("refresh"),ACCENT,mx,my,true);
         MoveEarthUi.Rect close = new MoveEarthUi.Rect(x + W - 37, y + 10, 20, 20);
         drawClose(g, font, close, close.contains(mx, my));
         var station = station();
@@ -122,13 +125,14 @@ public final class MarketScreen extends Screen implements SuppressesChatOverlay 
         button(g, x + 534, y + 76, 58, 19, "案内解除", DANGER, mx, my,
                 EconomyWaypointHud.waypoint().active());
         if (tab == 2) g.drawString(font, "未回収の品  " + claims().size() + "件", x + 18, y + 106, MUTED, false);
+        else if(tab>=3)g.drawString(font,fit(contract(tab==3?"guide":"storage"),560),x+18,y+106,MUTED,false);
         else if (othersShown() >= com.ruskserver.moveearth_addtional.economy.MarketOrderSelection.PER_SIDE)
             g.drawString(font, fit(Component.translatable("screen.moveearth_addtional.market.capped").getString(), 300),
                     x + 278, y + 106, MUTED, false);
         drawCard(g, new MoveEarthUi.Rect(x + 15, y + 126, 251, H - 142), ACCENT, false, false);
         drawCard(g, new MoveEarthUi.Rect(x + 278, y + 126, W - 293, H - 142), ACCENT, false, false);
-        drawRows(g, mx, my);
-        drawDetail(g, mx, my);
+        if(tab>=3)drawNational(g,mx,my);
+        else {drawRows(g, mx, my);drawDetail(g, mx, my);}
         if (!snapshot.result().isBlank()) g.drawString(font, fit(resultText(snapshot.result()), 570), x + 18, y + H - 13,
                 snapshot.result().contains("しました") || snapshot.result().contains("更新") ? SUCCESS : DANGER, false);
         HubTabs.render(g, font, width, HubTabs.Tab.MARKET, mx, my);
@@ -216,8 +220,9 @@ public final class MarketScreen extends Screen implements SuppressesChatOverlay 
         if (button != 0) return super.mouseClicked(mx, my, button);
         int x = left(), y = top();
         if (inside(mx, my, x + W - 37, y + 10, 20, 20)) { onClose(); return true; }
-        for (int i = 0; i < 3; i++) if (inside(mx, my, x + 18 + i * 96, y + 43, 90, 22)) {
-            tab = i; selected = 0; scroll = 0; syncInputs(); return true;
+        for (int i = 0; i < 5; i++) if (inside(mx, my, x + 18 + i * 96, y + 43, 90, 22)) {
+            tab = i; selected = 0; scroll = 0; syncInputs();
+            if(i>=3)send("REFRESH",snapshot.selectedStation(),0,0);return true;
         }
         if (inside(mx, my, x + 217, y + 76, 52, 19) && !snapshot.stations().isEmpty()) {
             int index = 0;
@@ -237,6 +242,16 @@ public final class MarketScreen extends Screen implements SuppressesChatOverlay 
         for (int row = 0; row < VISIBLE_ROWS; row++) if (row + scroll < rowCount()
                 && inside(mx, my, x + 20, y + 148 + row * 28, 240, 25)) {
             selected = row + scroll; syncInputs(); return true;
+        }
+        if(tab>=3){
+            if(inside(mx,my,x+500,y+43,90,22))send("REFRESH",snapshot.selectedStation(),0,0);
+            if(selected<rowCount()){
+                var row=national().getCompound(selected);
+                if(inside(mx,my,x+292,y+282,110,24))send("WAYPOINT",row.getUUID("Station"),0,0);
+                if(inside(mx,my,x+411,y+282,166,24)&&available(row))
+                    send(tab==3?"CONTRACT":"WAREHOUSE",row.getUUID("Id"),0,row.getLong("Stamp"));
+            }
+            return true;
         }
         int count = parse(tradeQuantity.getValue());
         if (inside(mx, my, x + (tab == 2 ? 429 : 491), y + 210, tab == 2 ? 130 : 90, 24)) {
@@ -299,7 +314,51 @@ public final class MarketScreen extends Screen implements SuppressesChatOverlay 
     private static String name(S2C_MarketSnapshotPacket.ClaimEntry claim) {
         return MarketItemNames.display(claim.itemName(), claim.gunId());
     }
-    private int rowCount() { return tab == 2 ? claims().size() : orders().size(); }
+    private String contract(String key,Object... args){
+        return Component.translatable("message.moveearth_addtional.contract."+key,args).getString();
+    }
+    private net.minecraft.nbt.ListTag national(){
+        return snapshot.national().getList(tab==3?"Contracts":"Warehouse",net.minecraft.nbt.Tag.TAG_COMPOUND);
+    }
+    private String product(net.minecraft.nbt.CompoundTag row){
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(row.getString("Item"))).getDescription().getString();
+    }
+    private boolean available(net.minecraft.nbt.CompoundTag row){
+        return row.getBoolean("Local")&&(tab==4?row.getBoolean("Collect"):row.getBoolean("Sell")
+                &&row.getInt("Delivered")<row.getInt("Quantity")&&row.getLong("Minutes")>0);
+    }
+    private void drawNational(GuiGraphics g,int mx,int my){
+        int x=left()+20,y=top();
+        var rows=national();
+        g.drawString(font,contract(tab==3?"orders":"goods")+"   "+rows.size(),x+5,y+133,TEXT,false);
+        if(rows.isEmpty()){g.drawString(font,contract("empty"),x+5,y+157,MUTED,false);return;}
+        for(int i=0;i<VISIBLE_ROWS&&i+scroll<rows.size();i++){
+            var row=rows.getCompound(i+scroll);
+            var card=new MoveEarthUi.Rect(x,y+148+i*28,240,25);
+            drawCard(g,card,ACCENT,i+scroll==selected,card.contains(mx,my));
+            String name=tab==3?row.getString("Title"):product(row);
+            g.drawString(font,fit(name,153),x+7,card.y()+8,TEXT,false);
+            String count=(tab==3?row.getInt("Delivered")+"/":"×")+row.getInt("Quantity");
+            g.drawString(font,count,x+229-font.width(count),card.y()+8,GOLD,false);
+        }
+        drawScrollbar(g,new MoveEarthUi.Rect(x+241,y+148,3,168),VISIBLE_ROWS,rows.size(),scroll);
+        var r=rows.getCompound(selected);
+        x=left()+292;
+        g.drawString(font,fit(product(r)+" × "+r.getInt("Quantity"),280),x,y+142,TEXT,false);
+        g.drawString(font,fit(r.getString("Place").isEmpty()?contract("missing"):r.getString("Place"),280),x,y+163,ACCENT,false);
+        if(tab==3){
+            g.drawString(font,fit(contract(r.getBoolean("Sell")?"seller":"buyer",r.getLong("Price"),r.getLong("Minutes")),282),x,y+185,GOLD,false);
+            g.drawString(font,fit(contract("progress",r.getInt("Cycle"),r.getInt("Delivered"),r.getInt("Quantity")),282),x,y+206,TEXT,false);
+            g.fill(x,y+221,x+280,y+225,TRACK);
+            g.fill(x,y+221,x+280*r.getInt("Delivered")/r.getInt("Quantity"),y+225,SUCCESS);
+        }
+        String hint=!r.getBoolean("Local")?"remote":tab==4?(r.getBoolean("Collect")?"take":"treasury"):
+                !r.getBoolean("Sell")?"waiting":r.getInt("Delivered")==r.getInt("Quantity")?"done":"held";
+        drawWrapped(g,font,Component.literal(contract(hint)),x,y+241,282,MUTED);
+        button(g,x,y+282,110,24,contract("route"),ACCENT,mx,my,!r.getString("Place").isEmpty());
+        button(g,x+119,y+282,166,24,contract(tab==3?"deliver":"collect"),SUCCESS,mx,my,available(r));
+    }
+    private int rowCount() { return tab>=3?national().size():tab == 2 ? claims().size() : orders().size(); }
     private S2C_MarketSnapshotPacket.StationEntry station() {
         return snapshot.stations().stream().filter(s -> s.id().equals(snapshot.selectedStation()))
                 .findFirst().orElse(null);

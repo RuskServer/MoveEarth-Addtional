@@ -1,0 +1,10 @@
+{
+  "display_name": "官僚",
+  "description": "開放中に自国領で活動すると毎分100 XP。国主の技能と国家共有の高い方が国に適用されます。",
+  "max_level": 50,
+  "xp_curve": {
+    "base": 100,
+    "linear": 25,
+    "quadratic": 10
+  }
+}

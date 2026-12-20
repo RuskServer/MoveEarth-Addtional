@@ -25,7 +25,6 @@ public final class ShipyardEvents {
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void death(net.neoforged.neoforge.event.entity.living.LivingDeathEvent e){if(e.getEntity().level().dimension().equals(ShipyardService.DESIGN))e.setCanceled(true);}
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void hurt(LivingIncomingDamageEvent e){if(e.getEntity().level().dimension().equals(ShipyardService.DESIGN))e.setCanceled(true);}
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void join(EntityJoinLevelEvent e){
-        if(ShipyardGlue.permitsSpawn(e.getEntity()))return;
         if(e.getLevel().dimension().equals(ShipyardService.DESIGN)&&!(e.getEntity() instanceof net.minecraft.world.entity.player.Player)) {
             e.setCanceled(true);
             if(!(e.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity)

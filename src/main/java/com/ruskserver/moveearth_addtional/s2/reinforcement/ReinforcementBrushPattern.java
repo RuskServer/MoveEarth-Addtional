@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.s2.reinforcement;
 
+import net.minecraft.core.Direction;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,6 +18,15 @@ public final class ReinforcementBrushPattern {
 
     public static int size(int radius) {
         return clamp(radius) * 2 + 1;
+    }
+
+    public static List<Offset> onFace(Direction face, int radius) {
+        Axis axis = switch (face.getAxis()) {
+            case X -> Axis.X;
+            case Y -> Axis.Y;
+            case Z -> Axis.Z;
+        };
+        return offsets(axis, radius);
     }
 
     public static List<Offset> offsets(Axis normalAxis, int radius) {

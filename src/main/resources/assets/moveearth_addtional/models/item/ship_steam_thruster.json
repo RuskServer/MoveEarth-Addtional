@@ -1,0 +1,133 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "moveearth_addtional:models/block/thrusters/ship_steam_thruster.obj",
+  "automatic_culling": false,
+  "flip_v": false,
+  "emissive_ambient": true,
+  "render_type": "minecraft:solid",
+  "textures": {
+    "particle": "moveearth_addtional:block/thrusters/copper"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        215,
+        0
+      ],
+      "scale": [
+        0.46,
+        0.46,
+        0.46
+      ],
+      "translation": [
+        -2.11232,
+        1.27328,
+        0
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.23,
+        0.23,
+        0.23
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        0.46,
+        0.46,
+        0.46
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        125,
+        0
+      ],
+      "scale": [
+        0.30360000000000004,
+        0.30360000000000004,
+        0.30360000000000004
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        125,
+        0
+      ],
+      "scale": [
+        0.30360000000000004,
+        0.30360000000000004,
+        0.30360000000000004
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "scale": [
+        0.24840000000000004,
+        0.24840000000000004,
+        0.24840000000000004
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "scale": [
+        0.24840000000000004,
+        0.24840000000000004,
+        0.24840000000000004
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ]
+    }
+  }
+}

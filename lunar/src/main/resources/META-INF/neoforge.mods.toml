@@ -1,0 +1,12 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="lunar"
+version="0.20.46"
+displayName="Lunar"
+description="Persistent moving ships and physics for Minecraft."
+
+[[mixins]]
+config="lunar.mixins.json"

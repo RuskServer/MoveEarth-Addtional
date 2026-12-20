@@ -1,0 +1,85 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "minecraft:noise",
+        "settings": "moveearth_addtional:sky_islands_relief",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "biomes": [
+            {
+              "biome": "moveearth_addtional:sky_highlands",
+              "parameters": {
+                "temperature": -1,
+                "humidity": 0.35,
+                "continentalness": 0,
+                "erosion": 0,
+                "weirdness": 0,
+                "depth": 0,
+                "offset": 0
+              }
+            },
+            {
+              "biome": "moveearth_addtional:sky_meadows",
+              "parameters": {
+                "temperature": -1,
+                "humidity": 0,
+                "continentalness": 0,
+                "erosion": 0,
+                "weirdness": 0,
+                "depth": 0,
+                "offset": 0
+              }
+            },
+            {
+              "biome": "moveearth_addtional:sky_crags",
+              "parameters": {
+                "temperature": -1,
+                "humidity": -0.54,
+                "continentalness": 0,
+                "erosion": 0,
+                "weirdness": 0,
+                "depth": 0,
+                "offset": 0
+              }
+            },
+            {
+              "biome": "moveearth_addtional:sky_clearing",
+              "parameters": {
+                "temperature": 1,
+                "humidity": 0,
+                "continentalness": 0,
+                "erosion": 0,
+                "weirdness": 0,
+                "depth": 0,
+                "offset": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:the_end"
+        },
+        "settings": "minecraft:end"
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:nether"
+        },
+        "settings": "minecraft:nether"
+      }
+    }
+  }
+}

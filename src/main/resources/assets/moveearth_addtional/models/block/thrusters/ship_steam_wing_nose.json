@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "moveearth_addtional:models/block/thrusters/ship_steam_wing_nose.obj",
+  "automatic_culling": false,
+  "flip_v": false,
+  "emissive_ambient": true,
+  "render_type": "minecraft:solid",
+  "textures": {
+    "particle": "moveearth_addtional:block/thrusters/copper"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "moveearth_addtional:block/coke_oven/formed/front/r0_c0",
+    "north": "moveearth_addtional:block/coke_oven/formed/front/r0_c0",
+    "east": "moveearth_addtional:block/coke_oven/formed/side/r0_c2",
+    "south": "moveearth_addtional:block/coke_oven/parts/firebrick_casing",
+    "west": "moveearth_addtional:block/coke_oven/parts/firebrick_casing",
+    "up": "moveearth_addtional:block/coke_oven/formed/top/r0_c2",
+    "down": "moveearth_addtional:block/coke_oven/parts/firebrick_casing"
+  }
+}

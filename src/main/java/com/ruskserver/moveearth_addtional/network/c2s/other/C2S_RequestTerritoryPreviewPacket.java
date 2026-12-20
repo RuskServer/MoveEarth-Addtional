@@ -7,6 +7,7 @@ import com.ruskserver.moveearth_addtional.block.entity.TerritoryCoreBlockEntity;
 import com.ruskserver.moveearth_addtional.s2.S2Permission;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritoryPreviewArea;
+import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -49,6 +50,7 @@ public record C2S_RequestTerritoryPreviewPacket(int radius, boolean coreBound, B
     public void handle(net.neoforged.neoforge.network.handling.IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
+            if (TerritorySavedData.get(player.server).usesChunkClaims()) return;
             int safeRadius = Math.max(TerritoryPreviewArea.MIN_RADIUS,
                     Math.min(TerritoryPreviewArea.MAX_RADIUS, radius));
             net.minecraft.world.level.ChunkPos chunk = player.chunkPosition();

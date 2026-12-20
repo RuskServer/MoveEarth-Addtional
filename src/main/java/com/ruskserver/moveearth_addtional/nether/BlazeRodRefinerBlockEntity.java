@@ -1,14 +1,11 @@
 package com.ruskserver.moveearth_addtional.nether;
 
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
-import com.simibubi.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
-import com.simibubi.create.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
-import com.simibubi.create.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
-import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
-import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import static com.ruskserver.moveearth_addtional.industry.api.MachineActivity.Result.*;
+
+import com.ruskserver.moveearth_addtional.industry.MachineTracking;
 import net.minecraft.core.Direction;
 import net.minecraft.ChatFormatting;
+import com.ruskserver.moveearth_addtional.block.PoweredBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -38,12 +35,11 @@ import java.util.List;
  * into its sides also deliver sticks and shards, and rods are otherwise pushed
  * onto a belt leading away from it or a depot beside it.
  */
-public final class BlazeRodRefinerBlockEntity extends KineticBlockEntity {
+public final class BlazeRodRefinerBlockEntity extends PoweredBlockEntity implements MachineTracking.Tracked {
     static final int STICK = 0;
     static final int SHARD = 1;
     static final int OUTPUT = 2;
     /** Sticks or shards taken from a belt below; enough to stay busy, few enough to share. */
-    static final int BELT_BUFFER = 2;
 
     private final ItemStackHandler inventory = new ItemStackHandler(3) {
         @Override
@@ -68,7 +64,10 @@ public final class BlazeRodRefinerBlockEntity extends KineticBlockEntity {
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return slot == OUTPUT ? stack : inventory.insertItem(slot, stack, simulate);
+            if (slot == OUTPUT) return stack;
+            ItemStack remainder = inventory.insertItem(slot, stack, simulate);
+            if (!simulate && remainder.getCount() < stack.getCount()) MachineTracking.automatedInput(BlazeRodRefinerBlockEntity.this);
+            return remainder;
         }
 
         @Override
@@ -87,11 +86,6 @@ public final class BlazeRodRefinerBlockEntity extends KineticBlockEntity {
         super(type, pos, state);
     }
 
-    @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        super.addBehaviours(behaviours);
-        behaviours.add(new DirectBeltInputBehaviour(this).onlyInsertWhen(side -> side.getAxis().isHorizontal()));
-    }
 
     public IItemHandler automationHandler() {
         return automation;
@@ -101,9 +95,11 @@ public final class BlazeRodRefinerBlockEntity extends KineticBlockEntity {
         return stack.is(Items.STICK) || stack.is(NetherGateRegistry.NETHER_SHARD.get());
     }
 
-    ItemStack insertByHand(ItemStack held) {
+    ItemStack insertByHand(ItemStack held, net.minecraft.server.level.ServerPlayer player) {
         int slot = held.is(Items.STICK) ? STICK : SHARD;
-        return inventory.insertItem(slot, held.copy(), false);
+        ItemStack remainder = inventory.insertItem(slot, held.copy(), false);
+        if (remainder.getCount() < held.getCount()) MachineTracking.playerInput(this, player);
+        return remainder;
     }
 
     void giveOutput(Player player) {
@@ -129,16 +125,15 @@ public final class BlazeRodRefinerBlockEntity extends KineticBlockEntity {
         if (level.isClientSide) return;
         long gameTime = level.getGameTime();
         if (gameTime % 20L == 0L) heated = LavaFanHeat.isHeated(level, worldPosition);
-        if (gameTime % 2L == 0L) takeFromBelow();
-        if (gameTime % 10L == 0L) pushOutput();
 
         long required = NetherGateConfig.refinerWork();
         boolean inputs = !inventory.getStackInSlot(STICK).isEmpty() && !inventory.getStackInSlot(SHARD).isEmpty();
         ItemStack output = inventory.getStackInSlot(OUTPUT);
         boolean room = output.isEmpty() || output.getCount() < output.getMaxStackSize();
-        long step = inputs && room && heated && !isOverStressed()
+        long step = inputs && room && heated
                 ? KineticWork.step(getSpeed(), NetherGateConfig.refinerMinRpm()) : 0L;
         if (step > 0L) {
+            MachineTracking.processing(this, "blaze_rod_refining", true, progress > 0);
             progress += step;
             if (progress >= required) {
                 progress = 0L;
@@ -147,6 +142,7 @@ public final class BlazeRodRefinerBlockEntity extends KineticBlockEntity {
                 ItemStack rod = new ItemStack(Items.BLAZE_ROD);
                 if (output.isEmpty()) inventory.setStackInSlot(OUTPUT, rod);
                 else output.grow(1);
+                MachineTracking.finish(this, COMPLETED);
                 level.playSound(null, worldPosition, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.5F, 1.4F);
                 // Credit whoever is running the line nearby; the refiner itself has no owner.
                 for (var player : level.players()) {
@@ -168,27 +164,7 @@ public final class BlazeRodRefinerBlockEntity extends KineticBlockEntity {
     }
 
     /** Takes sticks and shards off the middle of the belt or depot underneath. */
-    private void takeFromBelow() {
-        TransportedItemStackHandlerBehaviour below = BlockEntityBehaviour.get(level, worldPosition.below(),
-                TransportedItemStackHandlerBehaviour.TYPE);
-        if (below == null) return;
-        below.handleCenteredProcessingOnAllItems(0.5F, this::takeFromBelt);
-    }
 
-    private TransportedResult takeFromBelt(TransportedItemStack transported) {
-        ItemStack stack = transported.stack;
-        int slot = stack.is(Items.STICK) ? STICK : stack.is(NetherGateRegistry.NETHER_SHARD.get()) ? SHARD : -1;
-        if (slot < 0) return TransportedResult.doNothing();
-        int take = Math.min(stack.getCount(), BELT_BUFFER - inventory.getStackInSlot(slot).getCount());
-        if (take <= 0) return TransportedResult.doNothing();
-        ItemStack refused = inventory.insertItem(slot, stack.copyWithCount(take), false);
-        int taken = take - refused.getCount();
-        if (taken <= 0) return TransportedResult.doNothing();
-        if (taken >= stack.getCount()) return TransportedResult.removeItem();
-        TransportedItemStack rest = transported.copy();
-        rest.stack = stack.copyWithCount(stack.getCount() - taken);
-        return TransportedResult.convertTo(rest);
-    }
 
     /**
      * Hands one rod at a time to the belt or depot underneath, or else to whatever
@@ -196,36 +172,11 @@ public final class BlazeRodRefinerBlockEntity extends KineticBlockEntity {
      * only if it moves away from the refiner, so rods never ride back on the belt
      * that feeds it and jam its end.
      */
-    private void pushOutput() {
-        ItemStack output = inventory.getStackInSlot(OUTPUT);
-        if (output.isEmpty() || level == null) return;
-        DirectBeltInputBehaviour under = BlockEntityBehaviour.get(level, worldPosition.below(),
-                DirectBeltInputBehaviour.TYPE);
-        if (under != null && under.canInsertFromSide(Direction.DOWN)
-                && under.handleInsertion(output.copyWithCount(1), Direction.DOWN, false).isEmpty()) {
-            inventory.extractItem(OUTPUT, 1, false);
-            return;
-        }
-        for (Direction side : Direction.Plane.HORIZONTAL) {
-            BlockPos target = worldPosition.relative(side);
-            if (level.getBlockEntity(target) instanceof BeltBlockEntity belt && belt.getMovementFacing() != side) {
-                continue;
-            }
-            DirectBeltInputBehaviour input = BlockEntityBehaviour.get(level, target, DirectBeltInputBehaviour.TYPE);
-            if (input == null || !input.canInsertFromSide(side)) continue;
-            ItemStack left = input.handleInsertion(output.copyWithCount(1), side, false);
-            if (left.isEmpty()) {
-                inventory.extractItem(OUTPUT, 1, false);
-                return;
-            }
-        }
-    }
 
     public boolean working() { return working; }
 
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(tag, registries, clientPacket);
         tag.put("Inventory", inventory.serializeNBT(registries));
         tag.putLong("Progress", progress);
         tag.putBoolean("Heated", heated);
@@ -237,7 +188,6 @@ public final class BlazeRodRefinerBlockEntity extends KineticBlockEntity {
 
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(tag, registries, clientPacket);
         inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
         progress = Math.max(0L, tag.getLong("Progress"));
         heated = tag.getBoolean("Heated");
@@ -247,27 +197,4 @@ public final class BlazeRodRefinerBlockEntity extends KineticBlockEntity {
         }
     }
 
-    @Override
-    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        super.addToGoggleTooltip(tooltip, isPlayerSneaking);
-        tooltip.add(Component.literal("    ").append(Component.translatable(
-                "goggles.moveearth_addtional.blaze_rod_refiner.title").withStyle(ChatFormatting.GRAY)));
-        tooltip.add(Component.literal("    ").append(Component.translatable(
-                "goggles.moveearth_addtional.blaze_rod_refiner.progress",
-                Math.round(progressFraction * 100.0F)).withStyle(ChatFormatting.GOLD)));
-        tooltip.add(Component.literal("    ").append(Component.translatable(heated
-                ? "goggles.moveearth_addtional.blaze_rod_refiner.heated"
-                : "goggles.moveearth_addtional.blaze_rod_refiner.not_heated")
-                .withStyle(heated ? ChatFormatting.GREEN : ChatFormatting.RED)));
-        int minRpm = NetherGateConfig.SPEC.isLoaded() ? NetherGateConfig.refinerMinRpm() : 48;
-        if (Math.abs(getSpeed()) < minRpm) {
-            tooltip.add(Component.literal("    ").append(Component.translatable(
-                    "goggles.moveearth_addtional.blaze_rod_refiner.too_slow", minRpm).withStyle(ChatFormatting.RED)));
-        }
-        tooltip.add(Component.literal("    ").append(Component.translatable(
-                "goggles.moveearth_addtional.blaze_rod_refiner.contents",
-                inventory.getStackInSlot(STICK).getCount(), inventory.getStackInSlot(SHARD).getCount(),
-                inventory.getStackInSlot(OUTPUT).getCount()).withStyle(ChatFormatting.GRAY)));
-        return true;
-    }
 }

@@ -1,8 +1,5 @@
 package com.ruskserver.moveearth_addtional.nether;
 
-import com.simibubi.create.content.kinetics.fan.AirCurrent;
-import com.simibubi.create.content.kinetics.fan.EncasedFanBlockEntity;
-import com.simibubi.create.content.kinetics.fan.processing.AllFanProcessingTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -21,18 +18,8 @@ public final class LavaFanHeat {
 
     public static boolean isHeated(Level level, BlockPos pos) {
         for (Direction side : Direction.values()) {
-            for (int distance = 2; distance <= MAX_DISTANCE; distance++) {
-                BlockPos fanPos = pos.relative(side, distance);
-                if (!level.isLoaded(fanPos)) break;
-                if (!(level.getBlockEntity(fanPos) instanceof EncasedFanBlockEntity fan)) continue;
-                AirCurrent current = fan.getAirCurrent();
-                if (current != null && current.direction == side.getOpposite()
-                        && reaches(current.maxDistance, distance)
-                        && current.getTypeAt(distance - 1) == AllFanProcessingTypes.BLASTING) {
-                    return true;
-                }
-                break;
-            }
+            BlockPos neighbor = pos.relative(side);
+            if (level.hasChunkAt(neighbor) && level.getFluidState(neighbor).is(net.minecraft.tags.FluidTags.LAVA)) return true;
         }
         return false;
     }

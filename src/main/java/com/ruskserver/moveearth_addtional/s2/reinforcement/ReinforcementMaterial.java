@@ -17,7 +17,7 @@ public enum ReinforcementMaterial {
         this.addedMass = addedMass;
     }
 
-    /** Additional Sable mass units (an ordinary default block weighs 1), not kilograms. */
+    /** Additional Lunar mass units (an ordinary default block weighs 1), not kilograms. */
     public double addedMass() {
         return addedMass;
     }

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WSW",
+    " P "
+  ],
+  "key": {
+    "W": {
+      "item": "moveearth_addtional:bare_copper_wire"
+    },
+    "S": {
+      "item": "moveearth_addtional:tin_solder"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:early_circuit",
+    "count": 1
+  }
+}

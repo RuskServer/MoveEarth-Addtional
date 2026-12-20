@@ -128,9 +128,7 @@ public class CompatEventHandler {
                 || !mainHandStack.getItem().builtInRegistryHolder().key().location().getNamespace().equals("tacz")) {
             return;
         }
-        boolean movementRestricted = player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                && com.ruskserver.moveearth_addtional.s2.siege.PrisonerService.isMovementRestricted(serverPlayer);
-        if (!movementRestricted && !isPlayerDown(player)) return;
+        if (!gunRestricted(player)) return;
         for (int i = 0; i < 9; i++) {
             var stack = player.getInventory().getItem(i);
             if (stack.isEmpty() || !stack.getItem().builtInRegistryHolder().key().location().getNamespace().equals("tacz")) {
@@ -140,59 +138,36 @@ public class CompatEventHandler {
         }
     }
 
-    /**
-     * TaCZの射撃イベントをキャンセルする
-     */
+    private static boolean gunRestricted(Player player) {
+        return (player instanceof net.minecraft.server.level.ServerPlayer server
+                && com.ruskserver.moveearth_addtional.s2.siege.PrisonerService.isMovementRestricted(server))
+                || isPlayerDown(player);
+    }
+
+    private static void restrictGun(net.minecraft.world.entity.Entity shooter, Object event) {
+        if (shooter instanceof Player player && event instanceof net.neoforged.bus.api.ICancellableEvent cancellable
+                && gunRestricted(player)) cancellable.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onGunFire(GunFireEvent event) {
-        if (event.getShooter() instanceof Player player) {
-            if (isPlayerDown(player) || player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                    && com.ruskserver.moveearth_addtional.s2.siege.PrisonerService.isMovementRestricted(serverPlayer)) {
-                if (event instanceof net.neoforged.bus.api.ICancellableEvent cancellable) {
-                    cancellable.setCanceled(true);
-                }
-            }
-        }
+        restrictGun(event.getShooter(), event);
     }
 
     @SubscribeEvent
     public static void onGunShoot(GunShootEvent event) {
-        if (event.getShooter() instanceof Player player) {
-            if (isPlayerDown(player) || player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                    && com.ruskserver.moveearth_addtional.s2.siege.PrisonerService.isMovementRestricted(serverPlayer)) {
-                if (event instanceof net.neoforged.bus.api.ICancellableEvent cancellable) {
-                    cancellable.setCanceled(true);
-                }
-            }
-        }
+        restrictGun(event.getShooter(), event);
     }
 
     @SubscribeEvent
     public static void onGunMelee(GunMeleeEvent event) {
-        if (event.getShooter() instanceof Player player) {
-            if (isPlayerDown(player) || player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                    && com.ruskserver.moveearth_addtional.s2.siege.PrisonerService.isMovementRestricted(serverPlayer)) {
-                if (event instanceof net.neoforged.bus.api.ICancellableEvent cancellable) {
-                    cancellable.setCanceled(true);
-                }
-            }
-        }
+        restrictGun(event.getShooter(), event);
     }
 
-    /**
-     * 念のため、右クリックアクション自体もキャンセルを試みる
-     */
     @SubscribeEvent
     public static void onPlayerInteract(PlayerInteractEvent.RightClickItem event) {
-        boolean movementRestricted = event.getEntity() instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                && com.ruskserver.moveearth_addtional.s2.siege.PrisonerService.isMovementRestricted(serverPlayer);
-        if (isPlayerDown(event.getEntity()) || movementRestricted) {
-            // 持っているアイテムがTaCZの銃であればキャンセルする（ネームスペースで雑に判定）
-            if (event.getItemStack().getItem().builtInRegistryHolder().key().location().getNamespace().equals("tacz")) {
-                if (event instanceof net.neoforged.bus.api.ICancellableEvent cancellable) {
-                    cancellable.setCanceled(true);
-                }
-            }
+        if (event.getItemStack().getItem().builtInRegistryHolder().key().location().getNamespace().equals("tacz")) {
+            restrictGun(event.getEntity(), event);
         }
     }
 }

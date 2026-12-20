@@ -8,16 +8,16 @@
   ],
   "key": {
     "B": {
-      "item": "create:brass_sheet"
+      "item": "minecraft:copper_ingot"
     },
     "S": {
-      "item": "create:shaft"
+      "item": "minecraft:iron_ingot"
     },
     "P": {
-      "item": "create:precision_mechanism"
+      "item": "minecraft:comparator"
     },
     "M": {
-      "item": "create:mechanical_press"
+      "item": "minecraft:piston"
     },
     "F": {
       "item": "minecraft:blast_furnace"

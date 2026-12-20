@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["IBI","LGH","IBI"],"key":{"I":{"item":"moveearth_addtional:iron_plate"},"B":{"item":"moveearth_addtional:bronze_ingot"},"G":{"item":"minecraft:glass_pane"},"L":{"item":"moveearth_addtional:water_pipe"},"H":{"item":"moveearth_addtional:chemical_pipe"}},"result":{"id":"moveearth_addtional:fluid_port","count":1}}

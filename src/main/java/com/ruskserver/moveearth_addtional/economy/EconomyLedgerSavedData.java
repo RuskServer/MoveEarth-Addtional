@@ -27,6 +27,8 @@ import java.util.UUID;
 public final class EconomyLedgerSavedData extends SavedData {
     private static final int RECENT_INDEX_LIMIT = 100;
     private static final int JOURNAL_LIMIT = 10_000;
+    public final TreatyRewards rewards=new TreatyRewards(this);
+    public final TreatyTradeBook contracts=new TreatyTradeBook(this);
     private final Map<Account, Long> balances = new LinkedHashMap<>();
     private final Map<UUID, String> knownPlayerNames = new LinkedHashMap<>();
     private final Map<UUID, Transaction> transactions = new LinkedHashMap<>();
@@ -423,7 +425,7 @@ public final class EconomyLedgerSavedData extends SavedData {
         else goods.putOrder(order.withRemaining(remainder));
     }
 
-    private void addClaim(UUID owner, UUID stationId, ItemStack item, int quantity) {
+    void addClaim(UUID owner, UUID stationId, ItemStack item, int quantity) {
         UUID id = UUID.randomUUID();
         goods.putClaim(new MarketClaim(id, owner, stationId, item, quantity));
     }
@@ -537,6 +539,8 @@ public final class EconomyLedgerSavedData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.put("TreatyRewards",rewards.save());
+        tag.put("TreatyTrades",contracts.save());
         ListTag accountList = new ListTag();
         balances.forEach((account, balance) -> {
             CompoundTag entry = new CompoundTag();
@@ -634,6 +638,8 @@ public final class EconomyLedgerSavedData extends SavedData {
 
     public static EconomyLedgerSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
         EconomyLedgerSavedData data = new EconomyLedgerSavedData();
+        data.rewards.load(tag.getList("TreatyRewards",Tag.TAG_COMPOUND));
+        data.contracts.load(tag.getList("TreatyTrades",Tag.TAG_COMPOUND));
         ListTag accountList = tag.getList("Accounts", Tag.TAG_COMPOUND);
         for (int i = 0; i < accountList.size(); i++) {
             CompoundTag entry = accountList.getCompound(i);

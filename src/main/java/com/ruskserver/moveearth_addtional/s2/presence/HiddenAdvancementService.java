@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.s2.presence;
 
+import com.ruskserver.moveearth_addtional.data.PlayerPersistentData;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.advancement.ModCriteria;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
@@ -124,9 +125,7 @@ public final class HiddenAdvancementService {
     }
 
     private static CompoundTag data(ServerPlayer player) {
-        CompoundTag root = player.getPersistentData();
-        if (!root.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) root.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
-        CompoundTag persisted = root.getCompound(Player.PERSISTED_NBT_TAG);
+        CompoundTag persisted = PlayerPersistentData.getOrCreate(player);
         if (!persisted.contains(NBT_ROOT, Tag.TAG_COMPOUND)) persisted.put(NBT_ROOT, new CompoundTag());
         return persisted.getCompound(NBT_ROOT);
     }

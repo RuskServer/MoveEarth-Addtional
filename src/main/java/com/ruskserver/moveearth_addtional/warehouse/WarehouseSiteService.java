@@ -1,11 +1,9 @@
 package com.ruskserver.moveearth_addtional.warehouse;
 
-import com.ruskserver.moveearth_addtional.region.RegionResolver;
-import com.ruskserver.moveearth_addtional.s2.territory.TerritoryPreviewArea;
+import com.ruskserver.moveearth_addtional.terrain.SkyIslandDensity;
+import com.ruskserver.moveearth_addtional.terrain.SkyRegionAtlas;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.Container;
@@ -17,7 +15,7 @@ public final class WarehouseSiteService {
 
     public static Result inspect(ServerLevel level, BlockPos min, boolean requirePaste) {
         if (!level.dimension().equals(Level.OVERWORLD)) return new Result(Status.OVERWORLD_ONLY, 0);
-        if (!RegionResolver.ready()) return new Result(Status.REGION_MAP_UNAVAILABLE, 0);
+        if (!SkyIslandDensity.isSky(level)) return new Result(Status.REGION_MAP_UNAVAILABLE, 0);
         BlockPos max = min.offset(WarehouseSitePolicy.WIDTH - 1,
                 WarehouseSitePolicy.HEIGHT - 1, WarehouseSitePolicy.LENGTH - 1);
         if (level.isOutsideBuildHeight(min) || level.isOutsideBuildHeight(max)
@@ -46,14 +44,13 @@ public final class WarehouseSiteService {
                 }
             }
         }
-        int region = RegionResolver.regionAt(min.getX(), min.getZ());
+        int region = SkyRegionAtlas.regionAt(min.getX(), min.getZ());
         if (region <= 0) return new Result(Status.NO_REGION, 0);
         for (BlockPos corner : new BlockPos[] {
                 min, min.offset(WarehouseSitePolicy.WIDTH - 1, 0, 0),
                 min.offset(0, 0, WarehouseSitePolicy.LENGTH - 1),
                 min.offset(WarehouseSitePolicy.WIDTH - 1, 0, WarehouseSitePolicy.LENGTH - 1) }) {
-            if (RegionResolver.regionAt(corner.getX(), corner.getZ()) != region
-                    || RegionResolver.continentAt(corner.getX(), corner.getZ()) <= 0) {
+            if (SkyRegionAtlas.regionAt(corner.getX(), corner.getZ()) != region) {
                 return new Result(Status.REGION_EDGE_OR_WATER, region);
             }
         }
@@ -64,23 +61,13 @@ public final class WarehouseSiteService {
                 min.getX(), min.getZ()))) {
             return new Result(Status.TOO_CLOSE_TO_SITE, region);
         }
-        for (TerritorySavedData.CoreRecord core : TerritorySavedData.get(level.getServer()).cores()) {
+        TerritorySavedData territories = TerritorySavedData.get(level.getServer());
+        for (TerritorySavedData.CoreRecord core : territories.cores()) {
             if (!core.dimension().equals(level.dimension().location())) continue;
-            TerritoryPreviewArea area = new TerritoryPreviewArea(core.pos().getX() >> 4,
-                    core.pos().getZ() >> 4, core.radius());
-            if (WarehouseSitePolicy.intersectsClaim(min.getX(), min.getZ(),
-                    area.minBlockX(), area.maxBlockXExclusive(),
-                    area.minBlockZ(), area.maxBlockZExclusive())) {
-                return new Result(Status.TERRITORY_CONFLICT, region);
-            }
-        }
-        for (TerritorySavedData.VaultChunk vault : TerritorySavedData.get(level.getServer()).vaultChunks()) {
-            if (!vault.dimension().equals(level.dimension().location())) continue;
-            TerritoryPreviewArea area = new TerritoryPreviewArea(vault.chunkX(), vault.chunkZ(), 0);
-            if (WarehouseSitePolicy.intersectsClaim(min.getX(), min.getZ(),
-                    area.minBlockX(), area.maxBlockXExclusive(),
-                    area.minBlockZ(), area.maxBlockZExclusive())) {
-                return new Result(Status.TERRITORY_CONFLICT, region);
+            for (var chunk : territories.claimedChunks(core)) {
+                if (WarehouseSitePolicy.intersectsClaim(min.getX(), min.getZ(), chunk.getMinBlockX(),
+                        chunk.getMaxBlockX() + 1, chunk.getMinBlockZ(), chunk.getMaxBlockZ() + 1))
+                    return new Result(Status.TERRITORY_CONFLICT, region);
             }
         }
         if (requirePaste && !looksLikeWarehouse(level, min)) {
@@ -104,7 +91,7 @@ public final class WarehouseSiteService {
 
     /** A cheap paste witness, not a claim that every decorative block matches the original. */
     private static boolean looksLikeWarehouse(ServerLevel level, BlockPos min) {
-        int copycats = 0;
+        int plated = 0;
         int containers = 0;
         int girders = 0;
         for (int x = 0; x < WarehouseSitePolicy.WIDTH; x++) {
@@ -115,15 +102,13 @@ public final class WarehouseSiteService {
                     if (level.getBlockEntity(pos) instanceof Container container && !container.isEmpty()) {
                         return false;
                     }
-                    ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-                    if (id == null) continue;
-                    if (id.getNamespace().equals("copycats") && level.getBlockEntity(pos) != null) copycats++;
-                    if (id.getNamespace().equals("createdeco") && id.getPath().contains("shipping_container")) containers++;
-                    if (id.getNamespace().equals("dndecor") && id.getPath().contains("girder")) girders++;
+                    if (state.is(net.minecraft.world.level.block.Blocks.SMOOTH_STONE_SLAB)) plated++;
+                    if (state.is(net.minecraft.world.level.block.Blocks.BARREL)) containers++;
+                    if (state.is(net.minecraft.world.level.block.Blocks.RED_TERRACOTTA)) girders++;
                 }
             }
         }
-        return copycats >= 100 && containers >= 5 && girders >= 1;
+        return plated >= 25 && containers >= 5 && girders >= 1;
     }
 
     public enum Status {

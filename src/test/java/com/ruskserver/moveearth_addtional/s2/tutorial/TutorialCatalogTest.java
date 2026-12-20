@@ -26,10 +26,10 @@ class TutorialCatalogTest {
     private static final String ADVANCEMENTS = "/data/moveearth_addtional/advancement/";
 
     @Test
-    void stepsEndAtBrassAndHaveUniqueIds() {
+    void stepsEndAtDefenseAndHaveUniqueIds() {
         List<TutorialCatalog.Step> steps = TutorialCatalog.STEPS;
-        assertEquals(14, steps.size());
-        assertEquals("brass", steps.getLast().id());
+        assertEquals(7, steps.size());
+        assertEquals("defense", steps.getLast().id());
         assertEquals(steps.size(), new HashSet<>(steps.stream().map(TutorialCatalog.Step::id).toList()).size());
     }
 
@@ -46,7 +46,7 @@ class TutorialCatalogTest {
 
     @Test
     void theTutorialOnlyAdvancementsStayOutOfTheTree() {
-        for (String path : List.of("region_viewed", "andesite_casing", "mixer_basin", "zinc_ingot")) {
+        for (String path : List.of("region_viewed", "atlas_mapped")) {
             JsonObject advancement = read(ADVANCEMENTS + "tutorial/" + path + ".json");
             assertNull(advancement.get("display"), path);
             assertNull(advancement.get("parent"), path);
@@ -85,7 +85,7 @@ class TutorialCatalogTest {
         int nation = ids.indexOf("nation");
         // Waiting for approval or starting in the wilderness: the next goal after it shows.
         assertEquals(nation + 1, TutorialCatalog.current(step -> ids.indexOf(step.id()) < nation));
-        assertEquals(ids.indexOf("brass"), TutorialCatalog.current(step -> !step.id().equals("brass")
+        assertEquals(ids.indexOf("defense"), TutorialCatalog.current(step -> !step.id().equals("defense")
                 && !step.id().equals("nation")));
         // Only once nothing else is left does it show; the tutorial is not over until it is done.
         assertEquals(nation, TutorialCatalog.current(step -> !step.id().equals("nation")));
@@ -114,8 +114,7 @@ class TutorialCatalogTest {
                 }
             }
         }
-        assertTrue(checked.contains("industry/rotation.json"));
-        assertTrue(checked.contains("tutorial/mixer_basin.json"));
+        assertFalse(checked.contains("industry/rotation.json"));
     }
 
     private static JsonObject read(String resource) {

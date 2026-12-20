@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B B",
+    " I ",
+    "B B"
+  ],
+  "key": {
+    "B": {
+      "item": "moveearth_addtional:steel_plate"
+    },
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:thruster_casing",
+    "count": 4
+  }
+}

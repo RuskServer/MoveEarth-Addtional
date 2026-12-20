@@ -1,0 +1,27 @@
+package com.ruskserver.lunar.mixin.entity;
+
+import com.ruskserver.lunar.ship.ShipMotion;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(Entity.class)
+abstract class PlayerShipCollisionMixin {
+    @Inject(method = "move", at = @At("RETURN"))
+    private void inheritShipMomentum(MoverType type, Vec3 movement, CallbackInfo callback) {
+        if ((Object) this instanceof Player player) ShipMotion.finishMovement(player);
+    }
+
+    @Inject(method = "collide", at = @At("RETURN"), cancellable = true)
+    private void resolveShipCollision(Vec3 motion, CallbackInfoReturnable<Vec3> result) {
+        Vec3 resolved = result.getReturnValue();
+        Vec3 changed = ShipMotion.collide((Entity) (Object) this, motion, resolved);
+        if (changed != resolved) result.setReturnValue(changed);
+    }
+}

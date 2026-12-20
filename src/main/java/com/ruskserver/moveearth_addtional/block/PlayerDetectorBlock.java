@@ -8,7 +8,6 @@ import com.ruskserver.moveearth_addtional.detector.DetectorScreenSync;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -26,7 +25,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -122,22 +120,6 @@ public class PlayerDetectorBlock extends Block implements EntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> blockEntityType) {
         return level.isClientSide() ? null : createTickerHelper(blockEntityType, ModBlockEntities.PLAYER_DETECTOR.get(),
                 (lvl, pos, st, blockEntity) -> blockEntity.tick(lvl, pos, st, blockEntity));
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.literal("§7周囲100ブロックに侵入したプレイヤーを検知します。"));
-        // The server's settings reach the client with the world; before joining one, the shipped defaults.
-        String upkeep;
-        try {
-            upkeep = PlayerDetectorBlockEntity.upkeepCycleHours() + "時間ごとに" + PlayerDetectorBlockEntity.upkeepCost() + " TC";
-        } catch (IllegalStateException notLoaded) {
-            upkeep = "24時間ごとに2 TC";
-        }
-        tooltip.add(Component.literal("§7国民が置くと国家の物になり、維持費（" + upkeep + "）は国庫から払われます。"));
-        tooltip.add(Component.literal("§7国民全員に侵入警告が届き、同盟国の人は警告しません。"));
-        tooltip.add(Component.literal("§c※ 半径3チャンク以内に重複して設置することはできません。"));
     }
 
     @SuppressWarnings("unchecked")

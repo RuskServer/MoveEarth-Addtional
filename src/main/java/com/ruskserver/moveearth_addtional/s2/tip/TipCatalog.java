@@ -29,11 +29,6 @@ public final class TipCatalog {
             tip("nation_income", "economy"),
             tip("oxygen_depth", "survival"),
             tip("local_chat", "basics"),
-            tip("industry_water_wheel", "industry"),
-            tip("industry_steam", "industry"),
-            tip("industry_brass", "industry"),
-            tip("industry_electricity", "industry"),
-            tip("industry_mekanism", "industry"),
             wikiTip("wiki", "basics")
     );
     public static final List<String> IDS = ALL.stream().map(Tip::id).toList();

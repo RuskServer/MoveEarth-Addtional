@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.block;
 
 import com.mojang.serialization.MapCodec;
+import com.ruskserver.lunar.api.LunarPlacementFootprint;
 import com.ruskserver.moveearth_addtional.shipyard.ShipyardService;
 import com.ruskserver.moveearth_addtional.shipyard.ShipyardWorkbenchShapeData;
 import net.minecraft.core.BlockPos;
@@ -34,7 +35,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /** A horizontal two-cell desk. Only FRONT owns the drop and logical workbench identity. */
-public final class ShipyardWorkbenchBlock extends HorizontalDirectionalBlock {
+public final class ShipyardWorkbenchBlock extends HorizontalDirectionalBlock implements LunarPlacementFootprint {
     public enum Part implements StringRepresentable {
         FRONT, BACK;
         @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
@@ -87,15 +88,24 @@ public final class ShipyardWorkbenchBlock extends HorizontalDirectionalBlock {
         return Optional.of(frontPosition(pos, state));
     }
 
+    @Override
+    public BlockState intendedPlacementState(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    public Map<BlockPos, BlockState> additionalPlacementCells(BlockPlaceContext context, BlockState primary) {
+        return Map.of(BlockPos.ZERO.relative(partnerDirection(primary)), primary.setValue(PART, Part.BACK));
+    }
+
     @Nullable
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        Direction facing = context.getHorizontalDirection().getOpposite();
-        BlockState front = defaultBlockState().setValue(FACING, facing);
+        BlockState front = intendedPlacementState(context);
         BlockState back = front.setValue(PART, Part.BACK);
         Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos(), rear = pos.relative(facing.getOpposite());
-        if (!level.hasChunkAt(rear) || !level.getWorldBorder().isWithinBounds(pos)
-                || !level.getWorldBorder().isWithinBounds(rear)
+        BlockPos pos = context.getClickedPos(), rear = pos.relative(partnerDirection(front));
+        if (!level.hasChunkAt(rear) || !LunarPlacementFootprint.withinWorldBorder(level, pos)
+                || !LunarPlacementFootprint.withinWorldBorder(level, rear)
                 || !level.getBlockState(rear).canBeReplaced(context)
                 || !level.getBlockState(pos.above()).canBeReplaced(context)
                 || !level.getBlockState(rear.above()).canBeReplaced(context)

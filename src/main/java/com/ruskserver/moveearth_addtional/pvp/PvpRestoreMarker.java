@@ -1,10 +1,9 @@
 package com.ruskserver.moveearth_addtional.pvp;
 
+import com.ruskserver.moveearth_addtional.data.PlayerPersistentData;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -41,10 +40,6 @@ public final class PvpRestoreMarker {
     }
 
     private static CompoundTag persisted(ServerPlayer player) {
-        CompoundTag root = player.getPersistentData();
-        if (!root.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
-            root.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
-        }
-        return root.getCompound(Player.PERSISTED_NBT_TAG);
+        return PlayerPersistentData.getOrCreate(player);
     }
 }

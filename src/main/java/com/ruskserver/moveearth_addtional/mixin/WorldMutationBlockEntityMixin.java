@@ -15,8 +15,6 @@ public abstract class WorldMutationBlockEntityMixin {
     private void moveearth$machineOrigin(Operation<Void> original) {
         if(blockEntity.getLevel()!=null && !blockEntity.getLevel().isClientSide()
                 && blockEntity.getLevel().dimension().equals(com.ruskserver.moveearth_addtional.shipyard.ShipyardService.DESIGN)) return;
-        if(blockEntity.getLevel() instanceof net.minecraft.server.level.ServerLevel level
-                &&com.ruskserver.moveearth_addtional.shipyard.ShipyardConstruction.isBuilding(level,blockEntity.getBlockPos()))return;
         try (var scope = ActionContext.push(blockEntity)) { original.call(); }
     }
 }

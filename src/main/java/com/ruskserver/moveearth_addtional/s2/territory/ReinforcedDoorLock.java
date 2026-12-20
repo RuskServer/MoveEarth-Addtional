@@ -46,6 +46,7 @@ public final class ReinforcedDoorLock {
         SiegeSavedData sieges = SiegeSavedData.get(level.getServer());
         if (!ReinforcedDoorLockPolicy.locked(reinforced(level, reinforcements, sieges, pos),
                 otherHalf != null && reinforced(level, reinforcements, sieges, otherHalf))) return;
+        if (com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.use(player,pos,false)==com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.Decision.ALLOW) return;
         if (!BastionService.isRestricted(player, level, pos)) return;
 
         event.setCanceled(true);
@@ -69,7 +70,7 @@ public final class ReinforcedDoorLock {
 
     private static boolean reinforced(ServerLevel level, ReinforcementSavedData data, SiegeSavedData sieges,
                                       BlockPos pos) {
-        if (sieges.isReinforcementDisabled(level.dimension().location(), pos)) return false;
+        if (sieges.isReinforcementDisabled(level.getServer(), level.dimension().location(), pos)) return false;
         ReinforcementEntry entry = data.get(pos).orElse(null);
         return entry != null && entry.enabled() && entry.durability() > 0;
     }

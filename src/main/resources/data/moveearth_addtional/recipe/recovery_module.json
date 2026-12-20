@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AXA",
+    "BYB",
+    "AXA"
+  ],
+  "key": {
+    "A": {
+      "item": "moveearth_addtional:nickel_bronze"
+    },
+    "X": {
+      "item": "moveearth_addtional:rubber_sheet"
+    },
+    "B": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "Y": {
+      "item": "moveearth_addtional:steam_pipe"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:recovery_module",
+    "count": 1
+  }
+}

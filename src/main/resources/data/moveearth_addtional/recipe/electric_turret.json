@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "PRP",
+    "ASA"
+  ],
+  "key": {
+    "A": {
+      "item": "moveearth_addtional:steel_plate"
+    },
+    "C": {
+      "item": "moveearth_addtional:early_circuit"
+    },
+    "P": {
+      "item": "moveearth_addtional:copper_coil"
+    },
+    "S": {
+      "item": "moveearth_addtional:steam_turret"
+    },
+    "R": {
+      "item": "moveearth_addtional:turbine_rotor"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:electric_turret",
+    "count": 1
+  }
+}

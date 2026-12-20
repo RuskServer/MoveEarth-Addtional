@@ -1,0 +1,12 @@
+{
+  "multipart": [
+    {"when": {"facing": "north", "part": "0"}, "apply": {"model": "moveearth_addtional:block/coke_oven_exhaust"}},
+    {"when": {"facing": "north", "part": "23"}, "apply": {"model": "moveearth_addtional:block/coke_oven/formed_23"}},
+    {"when": {"facing": "east", "part": "0"}, "apply": {"model": "moveearth_addtional:block/coke_oven_exhaust", "y": 90}},
+    {"when": {"facing": "east", "part": "23"}, "apply": {"model": "moveearth_addtional:block/coke_oven/formed_23", "y": 90}},
+    {"when": {"facing": "south", "part": "0"}, "apply": {"model": "moveearth_addtional:block/coke_oven_exhaust", "y": 180}},
+    {"when": {"facing": "south", "part": "23"}, "apply": {"model": "moveearth_addtional:block/coke_oven/formed_23", "y": 180}},
+    {"when": {"facing": "west", "part": "0"}, "apply": {"model": "moveearth_addtional:block/coke_oven_exhaust", "y": 270}},
+    {"when": {"facing": "west", "part": "23"}, "apply": {"model": "moveearth_addtional:block/coke_oven/formed_23", "y": 270}}
+  ]
+}

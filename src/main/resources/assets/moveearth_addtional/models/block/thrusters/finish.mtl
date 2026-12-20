@@ -1,0 +1,77 @@
+newmtl carbon
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/carbon
+
+newmtl cast_iron
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/cast_iron
+
+newmtl steel
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/steel
+
+newmtl titanium
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/titanium
+
+newmtl ceramic
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/ceramic
+
+newmtl brass
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/brass
+
+newmtl gunmetal_bronze
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/gunmetal_bronze
+
+newmtl copper
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/copper
+
+newmtl oxide
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/oxide
+
+newmtl ion
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/ion
+
+newmtl heat
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/heat
+
+newmtl cobalt
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/cobalt
+
+newmtl coil
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/coil

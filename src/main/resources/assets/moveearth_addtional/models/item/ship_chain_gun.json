@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "moveearth_addtional:item/ship_chain_gun"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "moveearth_addtional:has_cannon_design": 1
+      },
+      "model": "moveearth_addtional:item/ship_cannon_configured"
+    }
+  ]
+}

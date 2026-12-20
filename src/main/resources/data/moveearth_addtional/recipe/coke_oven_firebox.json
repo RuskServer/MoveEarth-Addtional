@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "moveearth_addtional:coke_oven_casing"
+    },
+    {
+      "item": "minecraft:iron_trapdoor"
+    }
+  ],
+  "result": {
+    "id": "moveearth_addtional:coke_oven_firebox",
+    "count": 1
+  }
+}

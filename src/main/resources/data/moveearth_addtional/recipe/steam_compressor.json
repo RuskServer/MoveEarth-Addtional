@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MTB",
+    "PIP",
+    "BTB"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:piston"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_ingot"
+    },
+    "P": {
+      "item": "moveearth_addtional:steam_pipe"
+    },
+    "M": {
+      "item": "moveearth_addtional:steam_machine_frame"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_compressor",
+    "count": 1
+  }
+}

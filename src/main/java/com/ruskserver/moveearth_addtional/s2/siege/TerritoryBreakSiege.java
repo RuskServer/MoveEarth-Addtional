@@ -53,6 +53,7 @@ public final class TerritoryBreakSiege {
                 || !(event.getPlayer() instanceof ServerPlayer player)) return;
         if (player.isCreative() || player.isSpectator() || RealPlayers.real(player) == null) return;
         BlockPos pos = event.getPos();
+        if(com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.guestRailBreak(player,level,pos,event.getState()))return;
         if(com.ruskserver.moveearth_addtional.plant.PlantService.at(level,pos)!=null)return;
         // Reinforced blocks are already a Siege attack; ReinforcementEvents handles them, and may have dropped
         // the record of a lapsed one by now.
@@ -74,11 +75,6 @@ public final class TerritoryBreakSiege {
             player.displayClientMessage(Component.translatable("message.moveearth_addtional.siege.settlement_truce"), true);
             return;
         }
-        if (breakerNation != null && underOwnRecoveryProtection(level, breakerNation)) {
-            event.setCanceled(true);
-            player.displayClientMessage(Component.translatable("message.moveearth_addtional.siege.break_recovery_protected"), true);
-            return;
-        }
         Component blocked = SiegeService.breakBlockReason(player, level, pos);
         if (blocked != null) {
             event.setCanceled(true);
@@ -89,16 +85,5 @@ public final class TerritoryBreakSiege {
         if (result.status() == SiegeSavedData.AttemptStatus.START_WINDOW_CLOSED) {
             event.setCanceled(true);
         }
-        if (result.status() == SiegeSavedData.AttemptStatus.RECOVERY_PROTECTED) {
-            event.setCanceled(true);
-            player.displayClientMessage(Component.translatable("message.moveearth_addtional.siege.break_recovery_protected"), true);
-        }
-    }
-
-    private static boolean underOwnRecoveryProtection(ServerLevel level, UUID nationId) {
-        var recoveries = com.ruskserver.moveearth_addtional.s2.recovery.NationRecoverySavedData.get(level.getServer());
-        return recoveries.eligibleForNation(nationId,
-                        com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(level.getServer()))
-                .filter(episode -> !recoveries.protectionWaived(episode.id())).isPresent();
     }
 }

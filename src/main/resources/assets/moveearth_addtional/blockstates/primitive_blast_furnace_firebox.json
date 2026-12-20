@@ -1,0 +1,129 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "part": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace_firebox"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "11",
+        "glow": "false"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace/formed_11"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "11",
+        "glow": "true"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace/formed_11_lit"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace_firebox",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "11",
+        "glow": "false"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace/formed_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "11",
+        "glow": "true"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace/formed_11_lit",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace_firebox",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "11",
+        "glow": "false"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace/formed_11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "11",
+        "glow": "true"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace/formed_11_lit",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace_firebox",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "11",
+        "glow": "false"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace/formed_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "11",
+        "glow": "true"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/primitive_blast_furnace/formed_11_lit",
+        "y": 270
+      }
+    }
+  ]
+}

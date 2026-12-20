@@ -24,12 +24,6 @@ public final class PeaceTerritoryShieldPolicy {
     public static boolean rangedType(boolean projectileTag, boolean explosionTag, boolean projectileEntity,
                                      boolean gunTag, String namespace, String path) {
         if (projectileTag || explosionTag || projectileEntity || gunTag) return true;
-        if ("cbc_more_content".equals(namespace)) return true;
-        if ("mekanism".equals(namespace) && ("laser".equals(path) || "flamethrower".equals(path))) return true;
-        return "createbigcannons".equals(namespace) && switch (path) {
-            case "cannon_projectile", "big_cannon_projectile", "machine_gun_fire", "machine_gun_fire_in_water",
-                    "shrapnel", "grapeshot", "flak" -> true;
-            default -> false;
-        };
+        return "mekanism".equals(namespace) && ("laser".equals(path) || "flamethrower".equals(path));
     }
 }

@@ -48,8 +48,8 @@ public final class WarehouseEncounterService {
     private static final String REGION_TAG = "MoveEarthWarehouseRegion";
     private static final String CYCLE_TAG = "MoveEarthWarehouseCycle";
     private static final String BOSS_TAG = "MoveEarthWarehouseBoss";
-    private static final int BOSS_HEALTH = 360;
-    private static final int GUARD_HEALTH = 72;
+    private static final int BOSS_HEALTH = 180;
+    private static final int GUARD_HEALTH = 36;
     private static final int INITIAL_GUARDS = 4;
     private static final int REINFORCEMENT_GUARDS = 2;
     private static final Map<Integer, ServerBossEvent> BARS = new HashMap<>();
@@ -126,9 +126,7 @@ public final class WarehouseEncounterService {
                         candidate.min().getZ(), pos.getX(), pos.getY(), pos.getZ()))
                 .findFirst().orElse(null);
         if (site == null) return false;
-        var blockId = BuiltInRegistries.BLOCK.getKey(player.serverLevel().getBlockState(pos).getBlock());
-        if (blockId == null || !blockId.getNamespace().equals("createdeco")
-                || !blockId.getPath().contains("shipping_container")) return false;
+        if (!player.serverLevel().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.BARREL)) return false;
         var loot = WarehouseEncounterState.get(player.server).loot(site.regionId());
         if (loot == null) return false;
         player.openMenu(new SimpleMenuProvider(
@@ -146,6 +144,9 @@ public final class WarehouseEncounterService {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onIncomingDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (event.getSource().getEntity() instanceof WarehouseRaiderEntity) {
+            event.setAmount(event.getAmount() * 0.5F);
+        }
         if (!(event.getEntity() instanceof WarehouseRaiderEntity raider) || taggedRegion(raider) <= 0
                 || !(raider.level() instanceof ServerLevel level)) return;
         Entity attacker = event.getSource().getEntity();

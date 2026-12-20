@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "moveearth_addtional:models/block/utility/power_port.obj",
+  "automatic_culling": false,
+  "flip_v": false,
+  "render_type": "minecraft:solid",
+  "textures": {
+    "particle": "moveearth_addtional:block/utility/iron"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        24,
+        215,
+        0
+      ],
+      "scale": [
+        0.66,
+        0.66,
+        0.66
+      ]
+    }
+  }
+}

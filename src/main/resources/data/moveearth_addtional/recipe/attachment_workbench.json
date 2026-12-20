@@ -6,7 +6,7 @@
       "item": "minecraft:chest"
     },
     "E": {
-      "item": "create:electron_tube"
+      "item": "minecraft:redstone_torch"
     },
     "G": {
       "tag": "c:glass_blocks"
@@ -15,7 +15,7 @@
       "tag": "c:ingots/iron"
     },
     "P": {
-      "item": "create:precision_mechanism"
+      "item": "minecraft:comparator"
     }
   },
   "pattern": [

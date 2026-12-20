@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.client.ui;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -12,16 +13,17 @@ import net.minecraft.network.chat.Component;
  * control vocabulary.</p>
  */
 public final class MoveEarthUi {
-    public static final int TEXT = 0xFFE8EDF3;
-    public static final int MUTED = 0xFF8F9AA8;
-    public static final int PANEL = 0xF012161D;
-    public static final int CARD = 0xFF1B222C;
-    public static final int CARD_HOVER = 0xFF242E3B;
-    public static final int CARD_SELECTED = 0xFF263542;
-    public static final int BORDER = 0xFF354150;
-    public static final int BORDER_HOVER = 0xFF536173;
-    public static final int DISABLED = 0xFF4A515B;
-    public static final int TRACK = 0xFF202832;
+    public static final int TEXT = 0xFFF0F5FB;
+    public static final int MUTED = 0xFFABB8C8;
+    public static final int SIDEBAR = 0xFF101720;
+    public static final int PANEL = 0xFF141A23;
+    public static final int CARD = 0xFF1B2430;
+    public static final int CARD_HOVER = 0xFF283543;
+    public static final int CARD_SELECTED = 0xFF263C51;
+    public static final int BORDER = 0xFF46566A;
+    public static final int BORDER_HOVER = 0xFF647B93;
+    public static final int DISABLED = 0xFF77869A;
+    public static final int TRACK = 0xFF232D3A;
     public static final int BAR_BACKGROUND = 0xFF0C1015;
 
     public static final int ACCENT = 0xFF5DCBFF;
@@ -29,8 +31,15 @@ public final class MoveEarthUi {
     public static final int DANGER = 0xFFFF6577;
     public static final int GOLD = 0xFFFFB454;
 
-    private static final int BACKGROUND_TOP = 0xD0080B10;
-    private static final int BACKGROUND_BOTTOM = 0xE010151D;
+    private static final int WORLD_BACKDROP = 0x70090D13;
+    private static final int BACKGROUND_TOP = 0xFF090D13;
+    private static final int BACKGROUND_BOTTOM = 0xFF101721;
+
+    public static Rect centeredPanel(int width, int height, int maxWidth, int maxHeight) {
+        int w = MoveEarthUiMath.panelExtent(width, maxWidth);
+        int h = MoveEarthUiMath.panelExtent(height, maxHeight);
+        return new Rect((width - w) / 2, (height - h) / 2, w, h);
+    }
 
     private MoveEarthUi() {
     }
@@ -53,7 +62,7 @@ public final class MoveEarthUi {
                 String count = badge > 99 ? "99+" : Integer.toString(badge);
                 graphics.fill(bounds.right() - 24, bounds.y() + (bounds.height() - 14) / 2,
                         bounds.right() - 3, bounds.y() + (bounds.height() + 14) / 2, 0xFF463125);
-                graphics.drawCenteredString(font, count, bounds.right() - 13, bounds.y() + (bounds.height() - 8) / 2, GOLD);
+                drawCenteredText(graphics, font, count, bounds.right() - 13, bounds.y() + (bounds.height() - 8) / 2, GOLD);
             }
         } else if (badge > 0) graphics.fill(bounds.right() - 5, bounds.y() + 3, bounds.right() - 2, bounds.y() + 6, GOLD);
     }
@@ -61,7 +70,7 @@ public final class MoveEarthUi {
     public static void drawIconButton(GuiGraphics graphics, Font font, Rect bounds, MoveEarthIcon icon,
                                       Component label, int accent, boolean hovered, boolean enabled) {
         drawButton(graphics, font, bounds, Component.empty(), accent, hovered, enabled);
-        drawIconLabel(graphics, font, bounds, icon, label, enabled ? accent : MUTED);
+        drawIconLabel(graphics, font, bounds, icon, label, buttonTextColor(accent, enabled));
     }
 
     public static void drawIconTab(GuiGraphics graphics, Font font, Rect bounds, MoveEarthIcon icon,
@@ -78,7 +87,26 @@ public final class MoveEarthUi {
         graphics.drawString(font, text, left + 18, bounds.y() + (bounds.height() - 8) / 2, color, false);
     }
 
+    /** Centered UI labels share the same shadow-free rendering as left-aligned body text. */
+    public static void drawCenteredText(GuiGraphics graphics, Font font, Component label, int x, int y, int color) {
+        var text = label.getVisualOrderText();
+        graphics.drawString(font, text, x - font.width(text) / 2, y, color, false);
+    }
+
+    private static void drawCenteredText(GuiGraphics graphics, Font font, String label, int x, int y, int color) {
+        graphics.drawString(font, label, x - font.width(label) / 2, y, color, false);
+    }
+
+    /** Keep the world visible around an in-game screen's content panel. */
     public static void drawBackground(GuiGraphics graphics, int width, int height) {
+        if (Minecraft.getInstance().level != null) {
+            graphics.fill(0, 0, width, height, WORLD_BACKDROP);
+        } else {
+            drawOpaqueBackground(graphics, width, height);
+        }
+    }
+
+    public static void drawOpaqueBackground(GuiGraphics graphics, int width, int height) {
         graphics.fillGradient(0, 0, width, height, BACKGROUND_TOP, BACKGROUND_BOTTOM);
     }
 
@@ -104,10 +132,15 @@ public final class MoveEarthUi {
                 hovered && enabled ? CARD_HOVER : CARD);
         graphics.fill(bounds.x(), bounds.y(), bounds.x() + 3, bounds.bottom(),
                 enabled ? accent : DISABLED);
-        drawBorder(graphics, bounds, hovered && enabled ? accent : BORDER);
+        drawBorder(graphics, bounds, enabled && (hovered || accent == DANGER) ? accent : BORDER);
         int textY = bounds.y() + Math.max(1, (bounds.height() - 8) / 2);
-        graphics.drawCenteredString(font, label, bounds.x() + bounds.width() / 2, textY,
-                enabled ? accent : MUTED);
+        drawCenteredText(graphics, font, label, bounds.x() + bounds.width() / 2, textY,
+                buttonTextColor(accent, enabled));
+    }
+
+    private static int buttonTextColor(int accent, boolean enabled) {
+        if (!enabled) return MUTED;
+        return accent == DANGER ? DANGER : TEXT;
     }
 
     /**
@@ -123,7 +156,7 @@ public final class MoveEarthUi {
         drawBorder(graphics, bounds, selected ? (enabled ? accent : BORDER_HOVER) : active ? BORDER_HOVER : BORDER);
         int textY = bounds.y() + Math.max(1, (bounds.height() - 8) / 2);
         int color = !enabled ? (selected ? MUTED : DISABLED) : selected ? accent : TEXT;
-        graphics.drawCenteredString(font, label, bounds.x() + bounds.width() / 2, textY, color);
+        drawCenteredText(graphics, font, label, bounds.x() + bounds.width() / 2, textY, color);
     }
 
     /** Equal-width slot {@code index} of {@code count} across {@code row}, separated by {@code gap} pixels. */
@@ -154,17 +187,17 @@ public final class MoveEarthUi {
                                boolean selected, boolean hovered) {
         if (hovered && !selected) UiSounds.hoveredControl(bounds);
         graphics.fill(bounds.x(), bounds.y(), bounds.right(), bounds.bottom(),
-                selected ? 0xFF26394A : hovered ? CARD_HOVER : CARD);
+                selected ? CARD_SELECTED : hovered ? CARD_HOVER : CARD);
         graphics.fill(bounds.x(), bounds.bottom() - 3, bounds.right(), bounds.bottom(),
                 selected ? ACCENT : BORDER);
         int textY = bounds.y() + Math.max(1, (bounds.height() - 8) / 2);
-        graphics.drawCenteredString(font, label, bounds.x() + bounds.width() / 2, textY,
+        drawCenteredText(graphics, font, label, bounds.x() + bounds.width() / 2, textY,
                 selected ? ACCENT : TEXT);
     }
 
     public static void drawClose(GuiGraphics graphics, Font font, Rect bounds, boolean hovered) {
         if (hovered) UiSounds.hoveredControl(bounds);
-        graphics.drawCenteredString(font, "×", bounds.x() + bounds.width() / 2,
+        drawCenteredText(graphics, font, "×", bounds.x() + bounds.width() / 2,
                 bounds.y() + Math.max(1, (bounds.height() - 8) / 2), hovered ? DANGER : MUTED);
     }
 
@@ -179,7 +212,7 @@ public final class MoveEarthUi {
         graphics.fill(bounds.x(), bounds.y(), bounds.right(), bounds.bottom(), PANEL);
         graphics.fill(bounds.x(), bounds.y(), bounds.x() + 3, bounds.bottom(), accent);
         drawBorder(graphics, bounds, accent);
-        graphics.drawCenteredString(font, message, bounds.x() + bounds.width() / 2, bounds.y() + 9, TEXT);
+        drawCenteredText(graphics, font, message, bounds.x() + bounds.width() / 2, bounds.y() + 9, TEXT);
     }
 
     public static void drawScrollbar(GuiGraphics graphics, Rect track, int viewportHeight,

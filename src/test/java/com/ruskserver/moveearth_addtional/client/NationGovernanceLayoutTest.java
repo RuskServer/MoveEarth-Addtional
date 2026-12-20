@@ -21,12 +21,20 @@ class NationGovernanceLayoutTest {
         }
     }
     @Test
-    void ownerShortcutsShareSeparateHitAndDrawBoundsEvenOnCompactHome() {
-        for (Rect content : new Rect[]{new Rect(10, 20, 264, 82), new Rect(10, 20, 500, 250)}) {
-            var actions = NationGovernanceLayout.homeActions(content);
-            assertTrue(actions[0].right() < actions[1].x());
-            assertTrue(actions[0].y() >= content.y());
-            assertEquals(content.bottom(), actions[1].bottom());
+    void successionStaysClearOfRoleAndKickButtons() {
+        for (int width : new int[]{230,320,399,400,520,900}) {
+            Rect content = new Rect(10,20,width,120);
+            if (NationGovernanceLayout.compactSuccession(content)) {
+                Rect footer = NationGovernanceLayout.successionFooter(content);
+                assertEquals(content.bottom(),footer.bottom());
+                assertTrue(footer.y() > content.y()+30);
+            } else {
+                Rect row = new Rect(content.x(),content.y()+30,width-8,38);
+                Rect action = NationGovernanceLayout.successionRow(row);
+                assertTrue(action.x() >= row.x()+150);
+                assertTrue(action.right() < row.right()-132);
+                assertTrue(action.bottom() <= row.bottom());
+            }
         }
     }
 }

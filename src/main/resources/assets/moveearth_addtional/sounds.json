@@ -1,4 +1,112 @@
 {
+  "capital_transit": {
+    "subtitle": "subtitles.moveearth_addtional.capital_transit",
+    "sounds": ["moveearth_addtional:capital_transit"]
+  },
+  "flight_engine": {
+    "subtitle": "subtitles.moveearth_addtional.flight_engine",
+    "sounds": [
+      {
+        "name": "moveearth_addtional:flight/flight_engine",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "flight_wind": {
+    "subtitle": "subtitles.moveearth_addtional.flight_wind",
+    "sounds": [
+      {
+        "name": "moveearth_addtional:flight/flight_wind",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "flight_buffet": {
+    "subtitle": "subtitles.moveearth_addtional.flight_buffet",
+    "sounds": [
+      {
+        "name": "moveearth_addtional:flight/flight_buffet",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "chain_gun_fire": {
+    "subtitle": "subtitles.moveearth_addtional.chain_gun_fire",
+    "sounds": [
+      { "name": "moveearth_addtional:flight/chain_gun_1", "attenuation_distance": 112 },
+      { "name": "moveearth_addtional:flight/chain_gun_2", "attenuation_distance": 112 },
+      { "name": "moveearth_addtional:flight/chain_gun_3", "attenuation_distance": 112 }
+    ]
+  },
+  "cannon_fire": {
+    "subtitle": "subtitles.moveearth_addtional.cannon_fire",
+    "sounds": [
+      { "name": "moveearth_addtional:flight/cannon_1", "attenuation_distance": 98 },
+      { "name": "moveearth_addtional:flight/cannon_2", "attenuation_distance": 98 }
+    ]
+  },
+  "heavy_cannon_fire": {
+    "subtitle": "subtitles.moveearth_addtional.cannon_fire",
+    "sounds": [
+      { "name": "moveearth_addtional:flight/heavy_cannon_1", "attenuation_distance": 120 },
+      { "name": "moveearth_addtional:flight/heavy_cannon_2", "attenuation_distance": 120 }
+    ]
+  },
+  "siege_cannon_fire": {
+    "subtitle": "subtitles.moveearth_addtional.cannon_fire",
+    "sounds": [
+      { "name": "moveearth_addtional:flight/siege_cannon_1", "attenuation_distance": 120 },
+      { "name": "moveearth_addtional:flight/siege_cannon_2", "attenuation_distance": 120 }
+    ]
+  },
+  "cannon_report_020": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/020_1", "attenuation_distance": 112}, {"name": "moveearth_addtional:flight/reports/020_2", "attenuation_distance": 112}]},
+  "cannon_report_030": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/030_1", "attenuation_distance": 112}, {"name": "moveearth_addtional:flight/reports/030_2", "attenuation_distance": 112}]},
+  "cannon_report_040": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/040_1", "attenuation_distance": 112}, {"name": "moveearth_addtional:flight/reports/040_2", "attenuation_distance": 112}]},
+  "cannon_report_050": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/050_1", "attenuation_distance": 113}, {"name": "moveearth_addtional:flight/reports/050_2", "attenuation_distance": 113}]},
+  "cannon_report_060": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/060_1", "attenuation_distance": 113}, {"name": "moveearth_addtional:flight/reports/060_2", "attenuation_distance": 113}]},
+  "cannon_report_070": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/070_1", "attenuation_distance": 113}, {"name": "moveearth_addtional:flight/reports/070_2", "attenuation_distance": 113}]},
+  "cannon_report_075": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/075_1", "attenuation_distance": 113}, {"name": "moveearth_addtional:flight/reports/075_2", "attenuation_distance": 113}]},
+  "cannon_report_080": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/080_1", "attenuation_distance": 113}, {"name": "moveearth_addtional:flight/reports/080_2", "attenuation_distance": 113}]},
+  "cannon_report_090": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/090_1", "attenuation_distance": 113}, {"name": "moveearth_addtional:flight/reports/090_2", "attenuation_distance": 113}]},
+  "cannon_report_100": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/100_1", "attenuation_distance": 113}, {"name": "moveearth_addtional:flight/reports/100_2", "attenuation_distance": 113}]},
+  "cannon_report_110": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/110_1", "attenuation_distance": 114}, {"name": "moveearth_addtional:flight/reports/110_2", "attenuation_distance": 114}]},
+  "cannon_report_120": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/120_1", "attenuation_distance": 114}, {"name": "moveearth_addtional:flight/reports/120_2", "attenuation_distance": 114}]},
+  "cannon_report_130": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/130_1", "attenuation_distance": 114}, {"name": "moveearth_addtional:flight/reports/130_2", "attenuation_distance": 114}]},
+  "cannon_report_140": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/140_1", "attenuation_distance": 114}, {"name": "moveearth_addtional:flight/reports/140_2", "attenuation_distance": 114}]},
+  "cannon_report_150": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/150_1", "attenuation_distance": 114}, {"name": "moveearth_addtional:flight/reports/150_2", "attenuation_distance": 114}]},
+  "cannon_report_160": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/160_1", "attenuation_distance": 115}, {"name": "moveearth_addtional:flight/reports/160_2", "attenuation_distance": 115}]},
+  "cannon_report_170": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/170_1", "attenuation_distance": 115}, {"name": "moveearth_addtional:flight/reports/170_2", "attenuation_distance": 115}]},
+  "cannon_report_180": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/180_1", "attenuation_distance": 115}, {"name": "moveearth_addtional:flight/reports/180_2", "attenuation_distance": 115}]},
+  "cannon_report_190": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/190_1", "attenuation_distance": 115}, {"name": "moveearth_addtional:flight/reports/190_2", "attenuation_distance": 115}]},
+  "cannon_report_200": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/200_1", "attenuation_distance": 115}, {"name": "moveearth_addtional:flight/reports/200_2", "attenuation_distance": 115}]},
+  "cannon_report_210": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/210_1", "attenuation_distance": 115}, {"name": "moveearth_addtional:flight/reports/210_2", "attenuation_distance": 115}]},
+  "cannon_report_220": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/220_1", "attenuation_distance": 116}, {"name": "moveearth_addtional:flight/reports/220_2", "attenuation_distance": 116}]},
+  "cannon_report_230": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/230_1", "attenuation_distance": 116}, {"name": "moveearth_addtional:flight/reports/230_2", "attenuation_distance": 116}]},
+  "cannon_report_240": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/240_1", "attenuation_distance": 116}, {"name": "moveearth_addtional:flight/reports/240_2", "attenuation_distance": 116}]},
+  "cannon_report_250": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/250_1", "attenuation_distance": 116}, {"name": "moveearth_addtional:flight/reports/250_2", "attenuation_distance": 116}]},
+  "cannon_report_260": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/260_1", "attenuation_distance": 116}, {"name": "moveearth_addtional:flight/reports/260_2", "attenuation_distance": 116}]},
+  "cannon_report_270": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/270_1", "attenuation_distance": 117}, {"name": "moveearth_addtional:flight/reports/270_2", "attenuation_distance": 117}]},
+  "cannon_report_280": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/280_1", "attenuation_distance": 117}, {"name": "moveearth_addtional:flight/reports/280_2", "attenuation_distance": 117}]},
+  "cannon_report_290": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/290_1", "attenuation_distance": 117}, {"name": "moveearth_addtional:flight/reports/290_2", "attenuation_distance": 117}]},
+  "cannon_report_300": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/300_1", "attenuation_distance": 117}, {"name": "moveearth_addtional:flight/reports/300_2", "attenuation_distance": 117}]},
+  "cannon_report_310": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/310_1", "attenuation_distance": 117}, {"name": "moveearth_addtional:flight/reports/310_2", "attenuation_distance": 117}]},
+  "cannon_report_320": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/320_1", "attenuation_distance": 117}, {"name": "moveearth_addtional:flight/reports/320_2", "attenuation_distance": 117}]},
+  "cannon_report_330": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/330_1", "attenuation_distance": 118}, {"name": "moveearth_addtional:flight/reports/330_2", "attenuation_distance": 118}]},
+  "cannon_report_340": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/340_1", "attenuation_distance": 118}, {"name": "moveearth_addtional:flight/reports/340_2", "attenuation_distance": 118}]},
+  "cannon_report_350": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/350_1", "attenuation_distance": 118}, {"name": "moveearth_addtional:flight/reports/350_2", "attenuation_distance": 118}]},
+  "cannon_report_360": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/360_1", "attenuation_distance": 118}, {"name": "moveearth_addtional:flight/reports/360_2", "attenuation_distance": 118}]},
+  "cannon_report_370": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/370_1", "attenuation_distance": 118}, {"name": "moveearth_addtional:flight/reports/370_2", "attenuation_distance": 118}]},
+  "cannon_report_380": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/380_1", "attenuation_distance": 119}, {"name": "moveearth_addtional:flight/reports/380_2", "attenuation_distance": 119}]},
+  "cannon_report_390": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/390_1", "attenuation_distance": 119}, {"name": "moveearth_addtional:flight/reports/390_2", "attenuation_distance": 119}]},
+  "cannon_report_400": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/400_1", "attenuation_distance": 119}, {"name": "moveearth_addtional:flight/reports/400_2", "attenuation_distance": 119}]},
+  "cannon_report_410": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/410_1", "attenuation_distance": 119}, {"name": "moveearth_addtional:flight/reports/410_2", "attenuation_distance": 119}]},
+  "cannon_report_420": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/420_1", "attenuation_distance": 119}, {"name": "moveearth_addtional:flight/reports/420_2", "attenuation_distance": 119}]},
+  "cannon_report_430": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/430_1", "attenuation_distance": 119}, {"name": "moveearth_addtional:flight/reports/430_2", "attenuation_distance": 119}]},
+  "cannon_report_440": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/440_1", "attenuation_distance": 120}, {"name": "moveearth_addtional:flight/reports/440_2", "attenuation_distance": 120}]},
+  "cannon_report_450": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/450_1", "attenuation_distance": 120}, {"name": "moveearth_addtional:flight/reports/450_2", "attenuation_distance": 120}]},
+  "track_running": {
+    "sounds": [{ "name": "moveearth_addtional:tracks/running", "attenuation_distance": 24 }]
+  },
   "server_notice": {
     "category": "master",
     "sounds": ["moveearth_addtional:notice"]
@@ -38,5 +146,145 @@
   "filter_warning": { "sounds": [{ "name": "minecraft:block.note_block.bass", "type": "event" }] },
   "heartbeat_low_oxygen": { "sounds": [{ "name": "minecraft:entity.warden.heartbeat", "type": "event" }] },
   "torch_extinguish": { "sounds": [{ "name": "minecraft:block.fire.extinguish", "type": "event" }] },
-  "ui.hover": { "sounds": ["moveearth_addtional:ui/hover"] }
+  "ui.hover": { "sounds": ["moveearth_addtional:ui/hover"] },
+  "workshop_boiler": {
+    "sounds": [
+      "moveearth_addtional:workshop/boiler"
+    ]
+  },
+  "workshop_crusher": {
+    "sounds": [
+      "moveearth_addtional:workshop/crusher"
+    ]
+  },
+  "workshop_washer": {
+    "sounds": [
+      "moveearth_addtional:workshop/washer"
+    ]
+  },
+  "workshop_mixer": {
+    "sounds": [
+      "moveearth_addtional:workshop/mixer"
+    ]
+  },
+  "workshop_compressor": {
+    "sounds": [
+      "moveearth_addtional:workshop/compressor"
+    ]
+  },
+  "workshop_alloy_smelter": {
+    "sounds": [
+      "moveearth_addtional:workshop/alloy_smelter"
+    ]
+  },
+  "workshop_fuel_filler": {
+    "sounds": [
+      "moveearth_addtional:workshop/fuel_filler"
+    ]
+  },
+  "workshop_turbine_generator": {
+    "sounds": [
+      "moveearth_addtional:workshop/turbine_generator"
+    ]
+  },
+  "workshop_mill": {
+    "sounds": [
+      "moveearth_addtional:workshop/mill"
+    ]
+  },
+  "workshop_roll": {
+    "sounds": [
+      "moveearth_addtional:workshop/roll"
+    ]
+  },
+  "workshop_wire": {
+    "sounds": [
+      "moveearth_addtional:workshop/wire"
+    ]
+  },
+  "workshop_extract": {
+    "sounds": [
+      "moveearth_addtional:workshop/extract"
+    ]
+  },
+  "workshop_separate": {
+    "sounds": [
+      "moveearth_addtional:workshop/separate"
+    ]
+  },
+  "workshop_alloy": {
+    "sounds": [
+      "moveearth_addtional:workshop/alloy"
+    ]
+  },
+  "workshop_press": {
+    "sounds": [
+      "moveearth_addtional:workshop/press"
+    ]
+  },
+  "workshop_lathe": {
+    "sounds": [
+      "moveearth_addtional:workshop/lathe"
+    ]
+  },
+  "workshop_blast": {
+    "sounds": [
+      "moveearth_addtional:workshop/blast"
+    ]
+  },
+  "workshop_coke": {
+    "sounds": [
+      "moveearth_addtional:workshop/coke"
+    ]
+  },
+  "workshop_forge": {
+    "sounds": [
+      "moveearth_addtional:workshop/forge"
+    ]
+  },
+  "workshop_shell": {
+    "sounds": [
+      "moveearth_addtional:workshop/shell"
+    ]
+  },
+  "workshop_engage": {
+    "sounds": [
+      "moveearth_addtional:workshop/engage"
+    ]
+  },
+  "workshop_release": {
+    "sounds": [
+      "moveearth_addtional:workshop/release"
+    ]
+  },
+  "workshop_vent": {
+    "sounds": [
+      "moveearth_addtional:workshop/vent"
+    ]
+  },
+  "workshop_field": {
+    "sounds": [
+      "moveearth_addtional:workshop/field"
+    ]
+  },
+  "workshop_rebuild": {
+    "sounds": [
+      "moveearth_addtional:workshop/rebuild"
+    ]
+  },
+  "workshop_unbuild": {
+    "sounds": [
+      "moveearth_addtional:workshop/unbuild"
+    ]
+  },
+  "workshop_restore": {
+    "sounds": [
+      "moveearth_addtional:workshop/restore"
+    ]
+  },
+  "workshop_jam": {
+    "sounds": [
+      "moveearth_addtional:workshop/jam"
+    ]
+  }
 }

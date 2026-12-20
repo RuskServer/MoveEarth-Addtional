@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AXA",
+    "BYB",
+    "AXA"
+  ],
+  "key": {
+    "A": {
+      "item": "moveearth_addtional:steel_gear"
+    },
+    "X": {
+      "item": "moveearth_addtional:heavy_steel_plate"
+    },
+    "B": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "Y": {
+      "item": "moveearth_addtional:drive_shaft"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:drive_module",
+    "count": 1
+  }
+}

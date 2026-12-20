@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "IHI",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "item": "moveearth_addtional:steel_plate"
+    },
+    "C": {
+      "item": "moveearth_addtional:copper_plate"
+    },
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "H": {
+      "item": "moveearth_addtional:early_circuit"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:breech_unit",
+    "count": 1
+  }
+}

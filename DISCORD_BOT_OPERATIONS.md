@@ -1,12 +1,14 @@
 # MoveEarth Discord Bot 運用手順
 
-Botは専用サーバー起動時に `config/moveearth/server/discord.toml` を自動生成します。`enabled = true` と
-`botToken` を設定し、サーバーを再起動してください。このファイルはリポジトリへコミットせず、OS上では
-サーバープロセスの実行ユーザーだけが読める権限にします。
+1. 専用サーバーを起動します。Botが `config/moveearth/server/discord.toml` を自動で作成します。
+2. OSのファイル権限を変更し、サーバープロセスの実行ユーザーだけがこのファイルを読めるようにします。
+3. `enabled = true` と `botToken` を設定し、サーバーを再起動します。
+
+**このファイルはリポジトリにコミットしないでください。**
 
 ## 初期連携
 
-通常はDiscordで `/moveearth setup` を実行し、ephemeralのセットアップ画面に従います。
+通常はDiscordで `/moveearth setup` を実行し、自分だけに表示されるセットアップ画面（ephemeral）の案内に従います。
 
 1. 「個人本人確認」で発行したコードを、ゲーム内の国家Hub → 通知 → Discord連携 → 個人本人確認へ入力する。
    この操作は一般メンバーでも利用でき、国家管理権限を要求しない。

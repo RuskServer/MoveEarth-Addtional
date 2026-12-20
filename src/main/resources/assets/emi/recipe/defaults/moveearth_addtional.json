@@ -1,0 +1,38 @@
+{
+  "added": [
+    "moveearth_addtional:/stone_age/coke",
+    "moveearth_addtional:/stone_age/wash_gravel",
+    "moveearth_addtional:/steam/boiler/coke",
+    "moveearth_addtional:/steam/iron_crushing",
+    "moveearth_addtional:/steam/copper_crushing",
+    "moveearth_addtional:/steam/tin_crushing",
+    "moveearth_addtional:/steam/iron_washing",
+    "moveearth_addtional:/steam/gold_crushing",
+    "moveearth_addtional:/steam/gold_washing",
+    "moveearth_addtional:/steam/bauxite_crushing",
+    "moveearth_addtional:/steam/bauxite_washing",
+    "moveearth_addtional:/steam/lead_crushing",
+    "moveearth_addtional:/steam/lead_washing",
+    "moveearth_addtional:/steam/zinc_crushing",
+    "moveearth_addtional:/steam/zinc_washing",
+    "moveearth_addtional:/steam/nickel_crushing",
+    "moveearth_addtional:/steam/nickel_washing",
+    "moveearth_addtional:/steam/chromite_crushing",
+    "moveearth_addtional:/steam/chromite_washing",
+    "moveearth_addtional:/steam/tungsten_crushing",
+    "moveearth_addtional:/steam/tungsten_washing",
+    "moveearth_addtional:/steam/phosphate_crushing",
+    "moveearth_addtional:/steam/phosphate_washing",
+    "moveearth_addtional:/steam/iron_compressing",
+    "moveearth_addtional:/steam/copper_compressing",
+    "moveearth_addtional:/steam/bronze_compressing",
+    "moveearth_addtional:bronze_dust",
+    "moveearth_addtional:bronze_ingot",
+    "moveearth_addtional:/nether/gate"
+  ],
+  "resolutions": {
+    "moveearth_addtional:/warehouse/reward": [
+      "item:moveearth_addtional:precision_firing_assembly"
+    ]
+  }
+}

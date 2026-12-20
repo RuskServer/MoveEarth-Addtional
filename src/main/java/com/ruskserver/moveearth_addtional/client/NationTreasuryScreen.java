@@ -283,7 +283,7 @@ public final class NationTreasuryScreen extends Screen implements SuppressesChat
         }
     }
 
-    private Component formatReason(String reasonKey) {
+    static Component formatReason(String reasonKey) {
         if (reasonKey == null || reasonKey.isBlank()) return Component.empty();
         String langKey = "screen.moveearth_addtional.treasury.reason." + reasonKey;
         if (I18n.exists(langKey)) {

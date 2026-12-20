@@ -17,10 +17,13 @@ import java.util.UUID;
 
 /** Server-authoritative identities for nation-owned vehicle cores. */
 public final class VehicleSavedData extends SavedData {
+    public static final int MAX_NAME = 40;
     private final Map<UUID, VehicleRecord> vehicles = new LinkedHashMap<>();
     private final Map<UUID, VehicleRepairPolicy.State> repairs = new LinkedHashMap<>();
     /** Core positions of {@link #vehicles}; kept in step by every method that adds, moves or drops one. */
     private final VehiclePositionIndex positions = new VehiclePositionIndex();
+    private final Map<UUID, java.util.Set<UUID>> bodyCores = new java.util.HashMap<>();
+
 
     public void recordHit(UUID id, long now) {
         if (!vehicles.containsKey(id)) return;
@@ -45,7 +48,7 @@ public final class VehicleSavedData extends SavedData {
                 S2TerritoryConfig.vehicleNormalRepairTicks());
         if (result.gain() > 0) {
             vehicles.put(id, new VehicleRecord(before.id(), before.nationId(), before.placedBy(), before.dimension(),
-                    before.corePos(), before.subLevelId(), before.health() + result.gain(), before.maximumHealth()));
+                    before.corePos(), before.subLevelId(), before.health() + result.gain(), before.maximumHealth(), before.name()));
             repairs.put(id, result.state());
             setDirty();
         }
@@ -64,6 +67,26 @@ public final class VehicleSavedData extends SavedData {
 
     public Optional<VehicleRecord> vehicle(UUID id) {
         return Optional.ofNullable(id == null ? null : vehicles.get(id));
+    }
+
+    public boolean hasCoreOnBody(ResourceLocation dimension, UUID body) {
+        return bodyCores.getOrDefault(body, java.util.Set.of()).stream()
+                .map(vehicles::get).filter(java.util.Objects::nonNull)
+                .anyMatch(record -> dimension.equals(record.dimension()));
+    }
+
+    /** The unique registered core of this body in the given dimension. */
+    public Optional<VehicleRecord> onBody(ResourceLocation dimension, UUID body) {
+        var ids = bodyCores.get(body);
+        if (ids == null) return Optional.empty();
+        VehicleRecord match = null;
+        for (UUID id : ids) {
+            VehicleRecord record = vehicles.get(id);
+            if (record == null || !dimension.equals(record.dimension())) continue;
+            if (match != null) return Optional.empty();
+            match = record;
+        }
+        return Optional.ofNullable(match);
     }
 
     public Optional<VehicleRecord> at(ResourceLocation dimension, BlockPos pos) {
@@ -119,7 +142,7 @@ public final class VehicleSavedData extends SavedData {
         VehicleRecord before = vehicles.get(id);
         if (before == null) return null;
         VehicleRecord after = new VehicleRecord(before.id(), before.nationId(), before.placedBy(), dimension,
-                corePos.immutable(), subLevelId, before.health(), before.maximumHealth());
+                corePos.immutable(), subLevelId, before.health(), before.maximumHealth(), before.name());
         vehicles.put(id, after);
         unindex(before);
         index(after);
@@ -132,10 +155,24 @@ public final class VehicleSavedData extends SavedData {
         if (before == null || amount <= 0 || before.health() <= 0) return before;
         VehicleRecord after = new VehicleRecord(before.id(), before.nationId(), before.placedBy(),
                 before.dimension(), before.corePos(), before.subLevelId(),
-                VehicleCoreHealthPolicy.damage(before.health(), amount), before.maximumHealth());
+                VehicleCoreHealthPolicy.damage(before.health(), amount), before.maximumHealth(), before.name());
         vehicles.put(id, after);
         setDirty();
         return after;
+    }
+
+    public boolean rename(UUID id, String name) {
+        String cleaned = name.strip();
+        if (cleaned.length() > MAX_NAME || cleaned.codePoints().anyMatch(cp ->
+                Character.isISOControl(cp) || Character.getType(cp) == Character.FORMAT || cp == '§')) return false;
+        var before = vehicles.get(id);
+        if (before == null) return false;
+        if (!cleaned.equals(before.name())) {
+            vehicles.put(id, new VehicleRecord(before.id(), before.nationId(), before.placedBy(), before.dimension(),
+                    before.corePos(), before.subLevelId(), before.health(), before.maximumHealth(), cleaned));
+            setDirty();
+        }
+        return true;
     }
 
     public void remove(UUID id) {
@@ -157,14 +194,22 @@ public final class VehicleSavedData extends SavedData {
 
     private void index(VehicleRecord record) {
         positions.add(record.dimension(), record.corePos().asLong(), record.id());
+        if (record.subLevelId() != null) {
+            bodyCores.computeIfAbsent(record.subLevelId(), unused -> new java.util.HashSet<>()).add(record.id());
+        }
     }
 
     private void unindex(VehicleRecord record) {
         positions.remove(record.dimension(), record.corePos().asLong(), record.id());
+        if (record.subLevelId() != null) {
+            var ids = bodyCores.get(record.subLevelId());
+            if (ids != null && ids.remove(record.id()) && ids.isEmpty()) bodyCores.remove(record.subLevelId());
+        }
     }
 
     private void reindex() {
         positions.clear();
+        bodyCores.clear();
         for (VehicleRecord record : vehicles.values()) index(record);
     }
 
@@ -179,6 +224,7 @@ public final class VehicleSavedData extends SavedData {
             value.putString("Dimension", record.dimension().toString());
             value.putLong("CorePos", record.corePos().asLong());
             if (record.subLevelId() != null) value.putUUID("SubLevel", record.subLevelId());
+            if (!record.name().isEmpty()) value.putString("Name", record.name());
             value.putInt("Health", record.health());
             value.putInt("MaximumHealth", record.maximumHealth());
             var repair = repairs.getOrDefault(record.id(), VehicleRepairPolicy.State.EMPTY);
@@ -202,7 +248,7 @@ public final class VehicleSavedData extends SavedData {
             VehicleRecord record = new VehicleRecord(value.getUUID("Id"), value.getUUID("Nation"),
                     value.getUUID("PlacedBy"), dimension, BlockPos.of(value.getLong("CorePos")),
                     value.hasUUID("SubLevel") ? value.getUUID("SubLevel") : null,
-                    Math.max(0, Math.min(maximum, value.getInt("Health"))), maximum);
+                    Math.max(0, Math.min(maximum, value.getInt("Health"))), maximum, value.getString("Name"));
             data.vehicles.put(record.id(), record);
             data.index(record);
             data.repairs.put(record.id(), new VehicleRepairPolicy.State(
@@ -218,5 +264,14 @@ public final class VehicleSavedData extends SavedData {
     }
 
     public record VehicleRecord(UUID id, UUID nationId, UUID placedBy, ResourceLocation dimension,
-                                BlockPos corePos, UUID subLevelId, int health, int maximumHealth) { }
+                                BlockPos corePos, UUID subLevelId, int health, int maximumHealth, String name) {
+        public VehicleRecord {
+            if (name == null || name.length() > MAX_NAME) name = "";
+        }
+
+        public VehicleRecord(UUID id, UUID nationId, UUID placedBy, ResourceLocation dimension,
+                             BlockPos corePos, UUID subLevelId, int health, int maximumHealth) {
+            this(id, nationId, placedBy, dimension, corePos, subLevelId, health, maximumHealth, "");
+        }
+    }
 }

@@ -42,7 +42,7 @@ import java.util.UUID;
  *
  * <p>Every five minutes the ownership records are compared with the land. A chest found outside it is marked, and
  * its nation is told how many it has out there and when they open; one found back inside is cleared. Storage on
- * a vehicle lies in Sable's plot grid, which no territory covers, and is never counted: it answers to the vehicle.
+ * a vehicle lies in the vehicle storage area, which no territory covers, and is never counted: it answers to the vehicle.
  */
 @EventBusSubscriber(modid = Moveearth_addtional.MODID)
 public final class AbandonedStorageService {
@@ -116,13 +116,9 @@ public final class AbandonedStorageService {
                 OpenTimeService.now(player.server));
     }
 
-    /** Whether {@code pos} lies in Sable's plot grid, where vehicles keep their blocks, loaded or not. */
+    /** Whether {@code pos} lies in the vehicle storage area, where vehicles keep their blocks, loaded or not. */
     private static boolean onVehicle(ServerLevel level, BlockPos pos) {
-        try {
-            return dev.ryanhcode.sable.Sable.HELPER.isInPlotGrid(level, pos.getX() >> 4, pos.getZ() >> 4);
-        } catch (LinkageError unavailable) {
-            return false;
-        }
+        return com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace.isBackingChunk(level, pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     /** {@code player} opens an abandoned chest: what opens next is take-only. */

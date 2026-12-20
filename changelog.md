@@ -1,3 +1,1946 @@
+# v4.0 provisional changelog (through 4.0.0-dev.436-spawn-cleanup)
+
+Updated: 2026-12-21. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
+
+
+## 4.0.0-dev.436-spawn-cleanup
+
+- Remove the old capital/outpost swap, its cooldown and unused UI packets. Capital island transfers remain separate.
+- Retire random spawn searches, spawn pools and /spawnpool. Keep nation onboarding, valid bed respawns and capital fallback. Old pool files are unused and can remain on disk.
+- Remove five unused vehicle and raid policies and their tests. Update both builds. No manual save migration is required.
+
+## 4.0.0-dev.435-hub-cleanup
+
+- Remove the S2 Hub Stats tab, /stats command and dedicated profile payload. Vanilla statistics and existing saves are unchanged. Update both server and player builds.
+
+## 4.0.0-dev.434-worldmap-zoom-burst
+
+- World-map terrain tiles now load in bursts instead of one tile every four ticks. The client sends up to three requests every two ticks (two on integrated servers) with at most eight in flight, prioritising never-loaded tiles and then distance from the screen center, so a fresh zoom level fills several times faster than before.
+- While the current zoom level is complete, dedicated-server clients spend idle bandwidth warming the neighbouring zoom levels (one tile per level per call, only while the texture cache has headroom and half the in-flight slots stay free), so wheel zooms frequently hit already-cached tiles. Integrated servers skip the warmup because their sampling runs on the main server thread.
+- The server replaces the fixed three-tick cooldown on terrain requests with a per-player token bucket (capacity eight, refill two per tick) and lets a dedicated server hold up to eight in-flight tile requests per player instead of one, so bursts are answered instead of silently dropped. Clients offer below the refill rate, so requests are not dropped into the retry timeout.
+- No world migration is needed; update both jars.
+
+## 4.0.0-dev.433-sky-only
+
+- Remove the continental terrain tile loader, river generation, regional ore filters, fixed warehouse placement and Python terrain pipeline. New worlds keep the amplified sky island preset.
+- Use sky regions for manual warehouse registration and manually started mining events. Automatic events remain harvest festivals.
+- Update both server and player builds. Worlds and data packs referencing the removed map_field density type require migration before loading.
+
+## 4.0.0-dev.432-main-cleanup
+
+- Register Mekanism handlers and balance settings only for relevant installations. Skip clean-water tracking without Mekanism. Existing configuration files and saved data are retained.
+- Removed unused assembly, joint, region, track display and random-spawn helpers. Manual spawn mapping remains available.
+
+## 4.0.0-dev.431-lunar-contracts
+
+- Integrated replacement implementations for piston boundary checks, ship pose serialization and fluid rendering queries. The frame format and ship save keys are unchanged.
+
+## 4.0.0-dev.430-lunar-hooks
+
+- Removed the obsolete cross-dimension entity accessor and legacy slot lookup. Consolidated storage tick hooks and avoided redundant lookups during block updates, entity spawning and explosion synchronization. No save migration required.
+
+## 4.0.0-dev.429-lunar-id
+
+- Renamed the bundled Lunar mod and its network and resource namespaces from `moveearth_physics_probe` to `lunar`. Update server and clients together. Ship saves still use `lunar_ship`. The legacy test dimension is now `lunar:shipyard`. Its old directory is not migrated automatically.
+
+## 4.0.0-dev.428-lunar-cleanup
+
+- Removed obsolete Lunar demo ships, test circuits and unused block-change counting. Active ships use same-world storage. Existing ship saves and packet formats are unchanged.
+
+## 4.0.0-dev.427-contact-stats
+
+- Added profiling counters to the Lunar physics contact path, readable with -Dlunar.stats=true: full manifold searches per step, cached-patch refresh successes and failures (failure reasons split into lost contact, flipped normal, and depth drift), SAT contact tests, buried-face recovery loops, and bounding-sphere rejection candidates. The counters sit behind a static final switch that the JIT folds away when the property is off, so normal play is unchanged.
+- The buried-face recovery loop in the SAT contact test no longer recomputes per-axis separations and overlaps. The first axis loop stores them in the shared axis workspace and the recovery loop reads them back. Verified bit-identical against the previous build on sliding, resting, spinning, and stepped-terrain scenarios; the measured gain is about one percent, within noise.
+- No world migration is needed; update both jars.
+
+## 4.0.0-dev.426-lunar-terms
+
+- Corrected the track assembly prompt and track configuration descriptions for Lunar vehicles. Removed an unused movement warning.
+
+## 4.0.0-dev.425-slim-braces
+
+- Slimmed wooden and steel braces and reduced their mounting plates from 9 to 6 pixels. Existing braces and placement previews share the new appearance. Attachment points, mass and structural strength are unchanged.
+
+## 4.0.0-dev.424-framedblocks-compat
+
+- Optional FramedBlocks integration, active only when FramedBlocks is installed. Framed blocks on Lunar hulls now take their mass from the camo (inner) block instead of the flat modded default, and their drag projection area follows the collision shape silhouette instead of a full cell face, so slopes and panels no longer count as full cubes in air resistance.
+- Camo edits invalidate the hull mass cache through a new backing content revision forwarded from block updates, so physics and air resistance reflect camo changes even though the block state itself does not change.
+- The integration adds a mass override hook to the Lunar block mass API. Hulls without framed blocks are unaffected. FramedBlocks is a compile-only dependency and is never bundled; without it nothing changes.
+- No world migration is needed; update both jars.
+
+## 4.0.0-dev.423-lunarship-clipboard
+
+- New admin command /lunarship (permission level 2) with subcommands copy, paste, export, import, list, and clear. copy captures the looked-at hull, including block entity data, into a per-player clipboard. paste places it as a new stationary ship centered on the looked-at block (or on given coordinates) after a terrain, entity, and hull clearance check. export and import move the clipboard to and from .nbt files in the world's lunar_exports folder.
+- Pasted ships receive a fresh identity and backing slot. Block entity data is restored, with embedded backing addresses rebased the same way as fracture transfers. Entities riding a hull, such as minecarts, are not copied.
+- No world migration is needed; update both jars.
+
+## 4.0.0-dev.422-ship-glass-depth
+
+- Fixed ships occasionally turning invisible when viewed through another ship's glass (for example tinted glass). Hulls are now drawn in two passes: the opaque parts of every ship first, then the translucent parts (glass and fluids) of every ship. Previously one ship's glass could write depth before another ship's hull was drawn, and the depth test then rejected that hull. The order no longer depends on ship load order or hash iteration order.
+- No world migration is needed; update both jars.
+
+## 4.0.0-dev.421-mooring-any-speed
+
+- The approach speed limit for mooring is removed. Auto-dock now catches a hull at any speed, as long as the spin is under 0.5 rad/s and the ports are within 8 blocks and about 20 degrees of alignment.
+- Locking still stops the hull instantly and can reposition it by up to 9 blocks, so the connector also works as an emergency brake. Approach with that in mind.
+- The action-bar hint now asks only for less spin instead of less speed. No world migration is needed; update both jars.
+
+## 4.0.0-dev.420-mooring-assist
+
+- Mooring is easier to trigger. Connectors accept about 20 degrees of misalignment on every axis instead of 10, up to 0.5 rad/s of spin instead of 0.25, and ground ports up to 8 blocks away instead of 6. Approach speed is still limited to 6 blocks/s.
+- Auto-dock now explains itself. While armed, the ship connector lamp and an action-bar hint show whether the port is out of range, the alignment is off, the ship is too fast, or the landing space is blocked, and a successful lock is announced.
+- A blocked landing space now reports that the area must be cleared instead of asking for better alignment. Hints are informative rather than errors and repeat at most every two seconds.
+- No world migration is needed. Update both the server and the player jar.
+
+## 4.0.0-dev.419-progress-celebrations
+
+- Job level ups and completed technology quests now raise a title with the job or quest name, a short particle burst around the player, and a second layered sound instead of a single action-bar line.
+- Level ups and quest completions are written to the chat log as well, so the achievement stays readable after the action bar fades. The new lines are translated in Japanese and English.
+- Rapid level ups fall back to the action bar so titles do not stack, and players who are riding, using an item, flying, or recently hit keep the quieter notice.
+- This dev build also carries the ship physics rework. Resting ships use almost no CPU and sliding is cheaper, but hull handling can differ from dev.418. Please report odd sliding, stepping, or hull contact.
+- No world migration is needed. Update both the server and the player jar for the new messages.
+
+## 4.0.0-dev.418-starter-frame
+
+- New starter ships use solid side supports and under-deck reinforcement to carry engine loads. Existing hulls are left untouched.
+- Steam machines and coke ovens now check menu reach at their moving world positions, using the same range as turbines.
+
+## 4.0.0-dev.417-starter-guns
+
+- The starter ship carries two forward-facing 20 × 100 mm cannons with 32 standard tracer rounds in each feed chest.
+
+## 4.0.0-dev.416-starter-ship
+
+- New sky nations start with a registered steam cargo ship near their capital, with water, fuel and steam for the first trip.
+
+
+## 4.0.0-dev.415-stone-rewards
+
+- The first player in each nation to wash gravel, smelt bronze or fire bricks receives 2 tin dust, 4 bronze ingots or 4 firebricks respectively. Bonuses appear in the technology tree and do not repeat or apply retroactively.
+
+## 4.0.0-dev.414-hull-interior
+
+- Structural fatigue now spares blocks screened by the hull along all six local directions. Interior mass still loads the hull. Opening a sightline exposes the block again.
+
+## 4.0.0-dev.413-brace-through
+
+- Fixed brace placement between outward-facing surfaces. Shafts can pass through their mounting blocks as well as intervening blocks.
+
+## 4.0.0-dev.412-boost-trails
+
+- Braces can pass through intervening blocks. Endpoints still require valid faces, spans and access.
+- Active thrusters and burning solid boosters leave short luminous trails during boost, scaled by particle settings.
+
+## 4.0.0-dev.411-mooring-range
+
+- Increased ground connector capture range from 3 to 6 blocks. Preserved approach speed, alignment and clearance checks.
+
+## 4.0.0-dev.410-main-thrust
+
+- Increased medium and large thruster lift and drive for steam and standard engines. Kept spool times, attitude targets, maximum steam draw and the fuel conversion rate unchanged.
+
+## 4.0.0-dev.409-flight-speed
+
+- Added speed-responsive flight camera motion, peripheral color separation, radial blur and streaks. Booster ignition briefly narrows then opens the view. Adjust Flight speed effects in client settings.
+
+## 4.0.0-dev.408-jobs-exp-hud
+
+- Replaced the Jobs boss bar on supported clients with a lower-center EXP counter, profession symbols and up to three recent actions. Repeated gains roll into the total.
+
+## 4.0.0-dev.407-progression-fireworks
+
+- Jobs levels and technology completions now use vanilla Minecraft notifications and sounds. SP milestones, maximum job levels and national age unlocks launch viewer-only vanilla rockets without server-side explosions.
+- Nearby achievements share a five-tick celebration window. Age unlocks take priority and earned SP remains visible in Jobs chat.
+
+## 4.0.0-dev.406-magnetic-docking
+
+- Arm automatic docking from the flight wheel or a ship connector. Aligned ground ports snap into place within three blocks at up to six blocks per second. Switching off cancels capture or releases the ship.
+
+## 4.0.0-dev.405-wing-inertia
+
+- Fixed main wings generate 50% more lift up to 24 blocks/s and keep gaining lift up to 48 blocks/s. Stall warnings follow the new curve. Control surfaces and structural lift loads retain their previous calibration.
+- Airships coast with 20% of the previous automatic forward braking and 30% lateral correction. Explicit reverse thrust remains available at full strength.
+
+## 4.0.0-dev.404-flight-cannon
+
+- Doubled the airship horizontal speed target to 26 blocks/s. Aircraft gain horizontal cruise thrust at the center of mass without extra engine torque.
+- Doubled hull recoil and tripled muzzle flash, smoke, tracer and impact effect sizes. Damage and terrain destruction are unchanged.
+
+## 4.0.0-dev.403-island-claims
+
+- Claim a whole sky island by placing one outpost core. Secure every mining plant first. Held islands suspend standalone plant contests. Releasing an outpost removes the whole holding.
+- Existing uncontested active claims expand on load. Conflicting claims remain intact and are reported in the server log. Back up the world before upgrading.
+- New capitals generate terrain within 10×10 chunks and reserve 16×16. Existing capital footprints stay intact. The map previews island boundaries and per-island upkeep while districts retain chunk selection.
+
+## 4.0.0-dev.355-vault-map
+
+- Sky worlds now prepare neutral subspace vaults one site at a time before players arrive. Set prepareSkyVaults to false to keep on-visit generation.
+
+## 4.0.0-dev.402-emi-tooltips
+
+- EMI recipe hovers use the machine tooltip layout for processing times, steam, water, fabrication chances and operating conditions.
+
+## 4.0.0-dev.401-brace-sharing
+
+- Braces now share loads simultaneously across each hull section. Doubled timber capacity, tripled steel capacity and softened the compression penalty for long spans. Crossings also provide limited joint reinforcement even with poor leverage.
+
+## 4.0.0-dev.400-wing-loads
+
+- Reduced wing and aileron stress from their own lift and drag. Flight forces, payload mass, engine loads and joint strengths are unchanged.
+
+## 4.0.0-dev.399-wing-spars
+
+- Wing and aileron drag now follows panel orientation. Reinforced spanwise joints in both hull sections and cantilever supports.
+- Restored the previous title menu controls and logo while retaining the new meteor effects.
+
+## 4.0.0-dev.398-menu-light
+
+- Added animated title menu outlines, a subtle logo sheen and pixel flares on the existing meteor shower. Reduced motion keeps the menu static and skips the click flash.
+
+## 4.0.0-dev.397-wing-braces
+
+- Calibrated wing and aileron structural loads to 20% without changing flight forces or control torque.
+- Switching items cancels brace selection. Sneak-right-click either mount with a matching brace or maintenance wrench to detach it.
+
+## 4.0.0-dev.396-assembly-viewer
+
+- Reworked EMI assembly guides with a full-width model view, compact material counts, timed captions and a draggable playback timeline.
+
+## 4.0.0-dev.395-compact-terminal
+
+- Removed the wide base from machine power terminals. Updated wire anchors, selection bounds and the inventory model for the shorter insulator.
+
+## 4.0.0-dev.394-machine-ports
+
+- All eight steam complexes now accept steam through a rear brass inlet. The separator has a separate water inlet. EMI shows the connections. Reconnect existing pipes at these inlets.
+- Machine terminals now support three overhead wires. Both wire previews and installed wires are thinner.
+
+## 4.0.0-dev.393-assembly-facing
+
+- Steam complexes now respect the primary machine facing. Assembly guides keep zoom stable when rotating and preserve manual camera angles during playback.
+
+## 4.0.0-dev.392-assembly-guide
+
+- Added searchable EMI assembly recipes and interactive 3D guides for industrial and shipbuilding equipment. Rotate, zoom, step through layers and inspect connections. Adjustable examples recalculate material counts in the guide.
+- Split the eight steam complexes into separate processing categories. Recipes link back to their assembled equipment, including the ovens and ordnance machines. Guide entries are virtual and cannot be placed.
+
+## 4.0.0-dev.391-shared-systems
+
+- Unified ship render transforms and attachment checks for flight effects, braces, hoses and tractor beams. Kept interpolated poses separate from the pose used to draw the hull.
+- Shared designer table interaction and packet registration, ordnance machine visibility and reinforcement brush geometry.
+- Consolidated time window parsing and asynchronous analytics queries while preserving cache policies and per-query filters.
+
+## 4.0.0-dev.390-common-core
+
+- Shared request tracking across nation invitations and role management to ignore delayed replies after switching screens. Unified panel sizing and confirmation dialogs.
+- Consolidated siege persistence, peace action checks, nation applications, player data access, Discord authorization, TaCZ restrictions and PvP loadout encoding. Existing save keys and packet layouts are unchanged.
+
+## 4.0.0-dev.389-brace-lighting
+
+- Timber and steel braces now use the Minecraft lightmap along the span and shade their faces as the ship rotates. Nearby light-emitting blocks on the same hull contribute approximate local lighting. Placement guides retain their green and red tint.
+
+## 4.0.0-dev.388-braces
+
+- Added timber and steel braces. Select two surfaces to reinforce a hull. Braces add mass at both anchors, resist loads along their axes and buckle more easily under compression at longer spans. Assembling a connected hull preserves its braces.
+
+## 4.0.0-dev.387-machine-core
+
+- Unified machine territory checks, linked input tracking, automated insertion tracking, production steps, thermal exchange and port cache updates. Existing machine inventories, save keys and menu data ordering are unchanged.
+
+## 4.0.0-dev.386-mid-monument
+
+- Added the floating black and green MID monument in place of the central island in newly generated sky terrain, with spawn on the east arm. Its solid blocks populate loaded chunks without replacing existing builds.
+
+## 4.0.0-dev.385-flush-coke-oven
+
+- Removed the protruding shutter from assembled coke ovens. The firebox glow and blast furnace shutters remain unchanged.
+
+## 4.0.0-dev.384-retire-vault-chunks
+
+- Retired national vault chunks, including legacy claim reservations and siege loot exemptions. Personal subspace storage and treasury balances are unchanged.
+
+## 4.0.0-dev.383-flexible-assembly
+
+- Steam complexes accept any arrangement around a primary machine in a top corner. Use the wrench on any member. Machine counts, empty inventories and build permissions are still checked.
+
+## 4.0.0-dev.382-machine-links
+
+- Fixed linked steam machine menus falling back to a single machine when hotbar slot six was occupied. Leftover byproducts can be collected directly from each linked row.
+- Enabled power terminals on side walls, floors and ceilings. Electrical equipment accepts mounted terminals on any exposed face of the connection block.
+
+## 4.0.0-dev.381-overhead-only
+
+- Removed fixed power cables and their bundle lane. Use overhead terminals for stationary power and cable reels for mobile connections. Updated power port and reel recipes, and switched electric turrets to terminal input.
+
+## 4.0.0-dev.380-overhead-lines
+
+- Added machine terminals, three fixed-height poles and two-click overhead power lines using bare copper wire. The placement guide shows wire cost and the server span limit (24 blocks by default).
+
+## 4.0.0-dev.379-founding-ui
+
+- Founding a nation no longer opens the territory core screen automatically. Right-click the core to open it when needed.
+
+## 4.0.0-dev.378-pixel-flight
+
+- Added pixel-stepped exhaust, drifting white trails, amber muzzle smoke and shared eight-point flares with circular bloom for jets, structural sparks and cannon fire.
+
+## 4.0.0-dev.377-field-resonance
+
+- Replaced the rapid assembly clicks with a quieter resonant field and a continuous directional sweep. Reduced the opening clank and steam hiss while keeping the final latch at full volume.
+
+## 4.0.0-dev.376-reconstruction-audio
+
+- Steam complexes play distinct spatial sound sequences during formation and dismantling. The scan cue follows the server-side midpoint.
+
+## 4.0.0-dev.375-reconstruction
+
+- Steam complexes now rebuild inside an amber block grid. A stepped scan reveals the finished machine and reverses on wrench dismantling.
+
+## 4.0.0-dev.374-assembly-motion
+
+- Matching steam machines now share a casing seam, shaft collars and an upper brace while retaining independent processing.
+- All eight steam complexes assemble and disassemble in two seconds with moving housings, workshop sounds and steam. Block damage still releases the structure immediately.
+
+## 4.0.0-dev.373-workshop-audio
+
+- Replaced the synthetic workshop sounds with 20 eight-second machine loops and four event sounds mixed from CC0 recordings. Nearby machines of the same type share a voice. Loops fade when production stops or the machine unloads.
+
+## 4.0.0-dev.372-workshop-sharing
+
+- Stabilizers support adjacent drives. Drive stages touching across their shafts generate additional heat. Check module tooltips for interference and shared support.
+- Processors can share a motor through its side faces. Machines touching a radiator's sides split its cooling capacity with the host.
+- Sneak and use a maintenance wrench on a steam machine to cycle its direct feed direction. The selected cell sends up to eight accepted items every ten ticks. Inventories and steam connections stay independent.
+
+## 4.0.0-dev.371-steam-workshop
+
+- Open up to three adjacent, equally oriented steam machines of the same type in one screen. Each lane retains its own inventory, module panel, heat and production state.
+- Connect conveyors and steam pipes to the exterior of assembled machines. Ore separators accept water at exterior ports. Mount drives on the sides, motors at the rear and recovery or cooling units on top.
+- Added optional Cold Sweat ambient temperature sampling and radiator exposure readouts. The fallback is 20 °C.
+- Added ten workshop materials, five module crafting recipes, animated machinery, furnace shutters and localized working sounds. Update both client and server.
+
+## 4.0.0-dev.370-machine-hover
+
+- Unified machine hover details using vanilla tooltip frames, measured mouse button labels, color-coded readouts and fill meters. Client-only visual change.
+
+## 4.0.0-dev.369-overclock
+
+- Continuous production raises speed after 1, 3 and 7 working minutes on steam processors, individual crusher lanes, compound machines, ovens and ordnance lines. The maximum speed is 150%. Powered machines consume more steam or FE and active drive modules generate more heat.
+- Hover the progress arrow for details. Left/right click to lower/raise the machine's cap. Idle decay begins after 30 seconds. Changing the recipe or weapon design drops a tier. Update both client and server.
+
+## 4.0.0-dev.368-steam-complex
+
+- Added eight wrench-assembled Steam Age machines, enclosed models and batch processing. Fine milling and ore separation provide secondary dust outputs. Keep the upper front-left machine accessible for steam, water and conveyors.
+- Update both client and server for the new block states and steam menu slots.
+
+## 4.0.0-dev.367-core-panel
+
+- Replaced the radius wizard on chunk-claim worlds with a compact core status panel, enclosure diagnostics and a centered world map link. Removed the obsolete Hub preview and right-click command tip. Update both client and server.
+
+## 4.0.0-dev.366-succession
+
+- Moved royal succession to the member roster and removed manual capital swaps from the hub and network registration. Capital island transfers remain separate.
+
+## 4.0.0-dev.365-claim-preview
+
+- Use the original world map for claim selection and show server-calculated upkeep before and after expansion in the confirmation menu.
+
+## 4.0.0-dev.364-hub-panels
+
+- Rebuilt the territory and treasury pages around an interactive map, claim review, upkeep breakdown and recent ledger entries. Update both client and server for the expanded hub snapshot.
+
+## 4.0.0-dev.363-sky-terrain
+
+- Soften dry biome borders, taper facility clearings and vary ridge heights above the amplified sky islands. Existing chunks and the strategic island atlas are unchanged.
+
+## 4.0.0-dev.362-bed-respawn
+
+- Respect usable beds inside valid territory on death. Fall back to the capital island if the bed is absent, obstructed or outside territory.
+
+## 4.0.0-dev.361-capital-respawn
+
+- Resolve death respawns on the nation’s capital island before the player is recreated. Search the saved island footprint even if the core is missing and check the destination again after respawn.
+
+## 4.0.0-dev.360-postwar
+
+- Removed post-defeat recovery objectives, aid, rival designation and the separate recovery menu. The existing settlement truce now controls capital protection and prevents new offensive sieges while it lasts.
+- Moved independent dispatch contracts and war history under War. Nations pay upkeep and dispatch escrow from their treasuries.
+- Update both client and server together for the revised dispatch packets and notification categories.
+
+## 4.0.0-dev.359-hub-sections
+
+- Grouped the nation sidebar under Domestic affairs, Foreign affairs and Other. Home stays at the top, and compact layouts use dividers.
+
+## 4.0.0-dev.358-hub-navigation
+
+- Removed the duplicate technology tree button from the nation home page. The sidebar remains the entry point, leaving the full header width for the nation name.
+
+## 4.0.0-dev.357-nation-hub
+
+- Added a live territory map and direct links to members, role permissions and governance on the nation dashboard. The territory page opens the existing world map in claim mode and returns to the Hub on close.
+- Members of democracies can submit new domestic laws for a vote. Constitutional changes, amendments, repeals and treaty proposals retain their existing permissions.
+
+## 4.0.0-dev.356-workshop
+
+- Reworked the steam cannon fabricator and ammunition press with cast iron housings, copper trim and brass fittings. Frame layouts and moving parts are unchanged.
+- Added directional models and matching shapes for both design tables, with blueprints and distinct samples on the worktops.
+- Added an independent vault layer with lock icons and coordinates for confirmed facilities. No locker contents are shared.
+
+## 4.0.0-dev.354-steam-progress
+
+- Removed the full recipe list shown when hovering over steam machine progress arrows. Recipes remain available in EMI.
+
+## 4.0.0-dev.353-crusher-tabs
+
+- Restored the module tab for linked and upgraded crushers. Select a row's gear to inspect that machine. Gauges show steam or power only.
+
+## 4.0.0-dev.352-steam-palette
+
+- Matched the steam machines, frame and five module sets to the high-pressure steam thruster's metal palette. Darker housings and softer copper shadows keep pipes and trim distinct.
+
+## 4.0.0-dev.351-module-tab
+
+- Added a collapsible module panel to steam machines and turbine generators. Gauge tooltips now show supply only.
+- Turbine screens now include the player inventory and support shift-click transfers between inventory and hotbar. Update both client and server together.
+
+## 4.0.0-dev.350-machine-modules
+
+- Extended drive, stabilizer, radiator and heat recovery modules to steam processors, boilers and turbine generators. Electric motors only power processors. Shafts share speed with matching machines facing the same direction.
+- Hover over the machine gauge for heat and module readings. Boosted boilers spend extra fuel and boosted turbines consume extra steam.
+
+## 4.0.0-dev.349-steam-art
+
+- Matched the boiler, washer, mixer, compressor, alloy smelter, solid fuel filler, turbine generator and machine frame to the Steam Age crusher. Placed blocks and inventory items share the new models. Operating machines show their active state.
+
+## 4.0.0-dev.348-fixed-lanes
+
+- Routed bundled utility lines on fixed tracks and extended sight glasses and insulation to elbows and junctions. Single pipes adapt to the bundle at their own ends.
+
+## 4.0.0-dev.347-full-width-lines
+
+- Kept bundled pipes and cables at their full three-pixel body width through bends and junctions. Only lanes that cross shift apart.
+
+## 4.0.0-dev.346-cable-bends
+
+- Removed oversized junction housings. Power cable stripes now follow corners and branches, and bundled lines pass through turns on separate tracks while keeping their existing face connections.
+
+## 4.0.0-dev.345-crusher-mounts
+
+- Removed the placement hint from the crusher screen. Adjacent crushers facing the same direction still share a menu.
+- Added fitted collars to the installed modules and widened the joint between crushers. The housing unfolds from the seated end of its mount.
+
+## 4.0.0-dev.344-jobs-navigation
+
+- Removed the separate Shared tab from Jobs. The overview now compares personal and shared machine bonuses only for active jobs. The radial tree retains full sharing details for each skill.
+
+## 4.0.0-dev.343-jobs-dashboard
+
+- Added illustrated job cards, XP and available skill points, a career browser and a comparison of personal and shared machine bonuses.
+- Kept the radial skill tree and discovery rules. Job shortcuts zoom to the selected branch, with a control to restore the full tree.
+- Client UI update only. Job progression, income, permissions and packet formats are unchanged.
+
+## 4.0.0-dev.342-cable-joints
+
+- Added a dedicated power cable fitting for corners and branches. Straight cable runs retain their green stripe.
+- Routed bundled utilities through separate sockets at turns and intersections. Single pipes exit junctions at the center of the face. Straight bundles taper only near the boundary.
+
+## 4.0.0-dev.341-sta-art
+
+- Rebuilt the steam crusher and all five module models with blue iron frames, copper trim and subtle baked ambient occlusion. The roller teeth, side wheel and module deployment remain animated.
+- Updated the packed module items and adjusted module outlines to match the installed equipment.
+
+## 4.0.0-dev.340-shafts
+
+- Crushers accept two drive stages per side and a motor at the end of a shaft. Speed bonuses travel down aligned rows at 100%, 75% and 50%. Each crusher pays its own power cost.
+- Steam drive speed caps at 3× and electric at 4× before skills. Each stage has its own stabilizers. Additional speed increases heat and energy costs.
+- Adjacent crushers exchange heat across all six faces. Air gaps, cold biomes and high open-air sites improve cooling. Recovery units can use heat from adjacent machines.
+- Added effective acceleration, stabilizer count and running heat balance to each crusher lane's tooltip.
+
+## 4.0.0-dev.339-recovery
+
+- Restored individual gauges and added failure chances below crusher outputs. Failed batches consume ingredients and leave existing output untouched.
+- Added stabilizers and water-fed heat recovery for boosted crushers and operating steam turbines.
+
+## 4.0.0-dev.338-crusher
+
+- Prototyped animated steam crushers with linked controls for three independent machines. Creative test modules unfold from portable cases and add rear electric drive, side acceleration or top cooling.
+
+## 4.0.0-dev.337-creative-studio
+
+- Restricted the experimental gun design table, model export and custom handling to Creative mode while development is on hold.
+
+## 4.0.0-dev.336-docking
+
+- Draw unit outlines in vanilla black using the current render pose. Increased mooring capture to three blocks.
+- Turrets can precharge before mounting a gun. Routing from the rear targets the matching supply socket.
+- Centered steam pipe fittings on even-width accumulator backs.
+
+## 4.0.0-dev.335-pipe-ends
+
+- Aligned disconnected pipe and cable ends within bundles. Only compatible lines extend to a machine face.
+
+## 4.0.0-dev.334-pipe-connections
+
+- Bundles now draw each pipe independently, including on ships. Removed the shared plates and junction boxes. Routes check the channel and face of each machine port.
+- Updated steam insulation and the inspection windows on water and chemical lines.
+
+## 4.0.0-dev.333-utility-models
+
+- Rebuilt the fluid and power ports and reels from their preview meshes. Added raised inspection windows, pipe flanges and stepped hose couplings.
+
+## 4.0.0-dev.332-utilities
+
+- Added water pipes, chemical fluid pipes and green power cables. All four utility lines can share a block and use the existing steam routing controls.
+- Added manual hose and cable reels with rear connections, fluid and power ports, and a 24-block tether that follows moving ships. Use a wrench to change the port direction or switch a hose between steam and liquid.
+
+## 4.0.0-dev.331-wrench
+
+- Added a reusable maintenance wrench for removing individual multiblock parts. Hold it in the offhand while mining. The stone hammer is reserved for crushing again.
+
+## 4.0.0-dev.330-units
+
+- Mining a formed connector, tractor beam, medium or large thruster, empty steam accumulator or ground turret recovers the assembly. Hold a stone hammer in the offhand to remove individual physical parts. Turrets return a single base item.
+- Added whole-machine outlines for these units, both furnaces and ordnance machines. Preview a 3×3 connector or beam when placing its final block. Furnaces and ordnance frames still dismantle individually.
+- Damage to a turret shell disables firing until the base is recovered and redeployed. Explosions and structural damage do not trigger bulk recovery. Shared thruster casing stays with the adjacent engine.
+
+## 4.0.0-dev.329-arrays
+
+- Nine matching connectors or tractor beams facing the same way in a flat 3×3 square now form a single large device. Use any cell or the cockpit menu. Removing one block restores individual devices. Large connectors can dock with a single port at the center.
+
+## 4.0.0-dev.328-assets
+
+- Removed obsolete nozzle and chain gun meshes and their exclusive materials. Kept the particle texture for custom cannons and retained legacy plant and vault models.
+- Losslessly compressed the main menu background.
+
+## 4.0.0-dev.327-view
+
+- Moved the focused display model halfway back toward its original position while keeping the same field of view and motion damping.
+
+## 4.0.0-dev.326-motion
+
+- Lowered long display models during the running animation, softened airborne and focused hand motion, and removed the attack cooldown dip. The focused pose now sits farther from the camera.
+- Paired studio decorations now have separate position controls. Front details follow the top edge of the handguard. Existing designs start with zero front offsets.
+
+## 4.0.0-dev.325-focus
+
+- Hold Use in first person to center the display model with a slight zoom. The normal view returns on release. Use bypasses containers while holding the model, with an exception for editing at the Gun Design Table.
+
+## 4.0.0-dev.324-pairs
+
+- Updated six Voxel Studio decorations with paired low-poly artwork and 16px surface details. Halo now has a stepped silhouette. Existing presets keep their IDs and colors.
+
+## 4.0.0-dev.323-trim
+
+- Removed Rivet, Bastion and Prism after the first-person visibility review. Existing items and presets load as Foundry, Slate and Pulse respectively, retaining colors, transforms and visibility.
+
+## 4.0.0-dev.322-crests
+
+- Added nine cosmetic sight styles to Sights & trim, with three per era. Existing designs retain their original trim. EA styles can be previewed, saved and exported in Creative.
+
+## 4.0.0-dev.321-carry
+
+- Shifted long voxel props farther down and across the first-person view during sprints. Short props and third-person poses are unchanged.
+
+## 4.0.0-dev.320-sprint
+
+- Added stride-synced sprint poses for voxel props in both views. Short designs lift and long designs swing down across the body, with mirrored poses for left-handed players.
+
+## 4.0.0-dev.319-view
+
+- Reframed first-person voxel props so the supporting arm enters from the lower side and the held model stays clear of the centre of the screen.
+
+## 4.0.0-dev.318-arms
+
+- Replaced segmented voxel poses with straight first-person arms and the vanilla third-person player arms. Hand positions still follow each design.
+
+## 4.0.0-dev.317-wrist
+
+- Gave voxel props separate hand and forearm rendering with independent wrist rotation, fuller sleeves and a wider elbow stance.
+
+## 4.0.0-dev.316-hands
+
+- Slimmed the rendered forearms and moved the supporting hand below the held voxel model in both camera views.
+
+## 4.0.0-dev.315-facing
+
+- Aligned the held voxel model with the camera in first person and the player head in third person. Arm swing now moves the hands without twisting the model sideways.
+
+## 4.0.0-dev.314-ik
+
+- Added procedural player poses for main-hand voxel props. First-person and third-person views use the visible geometry to locate the hands, including when parts are hidden or resized.
+- Support for classic and slim skins, either dominant hand, sleeve visibility and occupied offhands. Third-person chest armor keeps the standard straight arms.
+
+## 4.0.0-dev.313-studio
+
+- Added per-part projected contact percentages, four magazine orientations and patterned material finishes to the voxel studio.
+- Body settings now include cosmetic action and mode labels. Through EEA, only bolt action with single shot can be exported. Other combinations are local drafts.
+- Updated voxel studio networking to v4. Both sides need the new build. Earlier presets and props default to the lower orientation and bolt action.
+
+## 4.0.0-dev.312-layout
+
+- Added a visual layout score with per-part deductions on hover. The score does not block export.
+- Extended the grip and magazine artwork to fill vertical gaps. Magazines stay centered on the body, and drum styling is now manual only.
+- Reduced the classic handle artwork and set the default rail height to 88%.
+
+## 4.0.0-dev.311-classic
+
+- Rounded the classic voxel body's silver top detail with stepped shading and a narrower highlight.
+
+## 4.0.0-dev.310-classic
+
+- Lowered the classic voxel body's dark upper panel to expose the silver artwork. The small top accent now follows the raised front section.
+
+## 4.0.0-dev.309-classic
+
+- Aligned the classic voxel body's silver side detail with the barrel silhouette and removed the raised top strip.
+
+## 4.0.0-dev.308-classic
+
+- Updated the classic voxel body with a straight side silhouette, a rounded pixel-art knob and contrasting steel highlights in the studio, inventory and hand views.
+
+## 4.0.0-dev.307-magazine
+
+- Added cosmetic caliber × case length and round count inputs to the voxel studio. Auto changes the magazine silhouette with count, including a drum at 50. Box, drum, pan, plate and belt link are also selectable.
+- Updated voxel studio networking to v3. Install matching client and server builds. Old props and presets default to 40 mm case length and 24 rounds.
+
+## 4.0.0-dev.306-muzzle
+
+- The voxel studio now offers three named muzzle styles inspired by the XVIII preview. Removing the part leaves the tip bare. Existing designs retain their tier, colors, adjustments and visibility.
+
+## 4.0.0-dev.305-studio
+
+- Removed era and view buttons from the voxel studio. Orbit keeps a constant zoom, and selecting a movable part always exposes its handles.
+- Remove and restore optional parts from the sidebar. The barrel mesh follows the body, with independent sizing. The classic body has a separate visual layer for future animation.
+
+## 4.0.0-dev.304-gizmo
+
+- Select the visible part directly in the 3D studio. Drag the center square or the selected part in the most face-on plane, or use the X, Y and Z handles. Each drag is a single undo step.
+- Right-drag to pan, right-click to reset, hold Shift for fine movement and press Escape to cancel a drag. G toggles Move.
+
+## 4.0.0-dev.303-studio
+
+- Rework the display model editor with a part sidebar, a rotatable preview, variant thumbnails and saved design thumbnails.
+- Mix Steam and Early Electrical parts. Preview any finish and check the highest visible part tier against national progress at export. Creative players have access to all styles.
+- Add 54 total shape choices, separate accent finishes, adjustable proportions and offsets, visibility and a cosmetic caliber label. Preserve dev.302 models and presets.
+
+## 4.0.0-dev.302-voxel
+
+- Add a creative-tab Gun Design Table with two starting styles, eight editable sections, twelve finishes, isolated previews and local preset storage.
+- Export a non-firing display item and use it at the table to edit a copy. The editor and held item share their geometry.
+
+## 4.0.0-dev.301-pacts
+
+- Add treaties and federations for up to eight nations. Every signatory ratifies the same terms. Individual exits preserve applicable clauses for the remaining members. Nation profiles show the latest twelve unilateral exits.
+- Allow both representatives to adjust recurring bilateral deliveries inside an agreed interval range. Preserve funded orders and require full ratification for other amendments.
+- Add treasury-funded bounties with target selection, payout caps, expiry and refunds. Qualifying players in partner nations receive TC on confirmed kills.
+- Notify mutual defense partners when a Siege starts. Representatives can volunteer from treaty details for entry to the affected territory while the Siege is active. Existing PvP protections remain in force.
+- Update both client and server for the governance and nation profile network changes.
+
+## 4.0.0-dev.300-treaty-trade
+
+- Add trade terms to bilateral treaties. Pick a commodity, quantity, price, open-day interval, delivery responsibility and optional renewal. The importing treasury funds each cycle in advance.
+- Deliver held goods at the agreed market station. Partial deliveries pay the exporter’s treasury. Treasury managers collect goods at that station through the national warehouse. Remaining deposits return to the buyer when the order expires.
+- Support mutual repeal, negotiated withdrawal notice and minimum terms, and immediate withdrawal for a treasury fee. Only the selected agreement ends. Outstanding funded orders remain deliverable through their deadline.
+- Update both client and server for governance v8 and market snapshots v2.
+
+## 4.0.0-dev.299-treaty-districts
+
+- Add district passage, shared construction, equipment and storage clauses. Right-click a single party to narrow personal actions to a role or member. District passage overrides a broader entry ban. Ties favor denial.
+- Set national or local caps for ground turrets and vehicle cores. Suspend excess turrets and show removal estimates in the Hub. Preserve existing hulls and cargo. Legacy installations enter the register when first loaded.
+- Update both client and server for governance channel v7.
+
+## 4.0.0-dev.298-office-timing
+
+- Adjust leadership durations per nation under Government → Durations. Monarchs set the succession delay directly. Democracies vote on presidential terms and the absence threshold for by-elections. A majority of all eligible voters is required.
+- Apply approved changes to the incumbent, counting from the original inauguration and last presence. Open elections retain their deadlines. Each government retains its own settings through reforms and restarts.
+- Default to seven open days in office and three days of absence. One open day is four open hours. Update both client and server for governance channel v6.
+
+## 4.0.0-dev.297-map-overlays
+
+- Keep mining plant resource icons behind the world map's layer panel, player list, toolbars and context menus, including while the drawers slide open.
+
+## 4.0.0-dev.296-reform
+
+- Compare monarchy and democracy at founding. The Government tab shows who leads, succession or term details, and the next available action. Member lists appear when choosing a person or voting.
+- Propose a change in the Government tab. Royal approval or a referendum starts a 12-open-hour transition. Elect the first president during the final four hours, or nominate the future monarch before the referendum.
+- Keep laws and treaties in force. Siege locks pause transitions and inaugural elections. Announce the start and completion server-wide and wait 28 open hours before another proposal.
+- Update both sides for the new governance channel. Pending government changes from dev.295 expire and must be proposed again.
+
+## 4.0.0-dev.295-governance
+
+- Choose monarchy or democracy at founding. Existing nations retain their government. Change it through the domestic approval process.
+- Open Leadership in the governance panel to name or revoke an heir, vote, or resign as president. Elections last four open hours. Presidents serve 28 open hours, including the final four hours of voting.
+- Twelve open hours of absence trigger inheritance with a named heir or a presidential by-election. Siege locks delay handovers. Votes and terms persist through restarts.
+- Update both client and server. Founding, nation snapshots and governance packets have new channel versions.
+
+## 4.0.0-dev.294-sky-monsters
+
+- Reduce natural monster spawning in sky island overworlds. Only 35% of valid placement attempts pass the initial check. Stop new spawns at three nearby monsters (16 blocks) or eight in the surrounding area (48 blocks). Configure these thresholds in `moveearth/sky-monsters.toml`.
+- Leave existing mobs, animals, spawners, raids and other dimensions untouched.
+
+## 4.0.0-dev.293-island-transfer
+
+- Add an opt-in server API for sky capital transfers, including hull groups, moorings, riders, entities, block entity contents, claims and reinforcement. No automatic transfer triggers.
+
+## 4.0.0-dev.292-capital-transit
+
+- Retire disbanded sky capitals after two opening days (eight open hours). Reserve and clear only the recorded capital map footprint, including builds within it, in bounded batches.
+- Add a shared departure and arrival effect with portal audio and private operator previews via `/capitaltransit preview [arrival]`.
+
+## 4.0.0-dev.291-crude-fuel
+
+- Steam fuel fillers now consume one empty case and one Minecraft gunpowder per crude solid fuel block. Existing cases, charged blocks and burn times are preserved. Incomplete coke batches reset without consuming their inputs.
+- Add optional Steam Age goals for crafting the filler and completing the first refill. Update the EMI process and item instructions in both languages.
+
+## 4.0.0-dev.290-fuel-filler
+
+- Replace loose booster cartridges with reusable solid fuel blocks. The steam fuel filler processes one spent case and two coke in 20 seconds. Recover spent cases with a pickaxe. Yellow bands mark charged blocks.
+- Add conveyor input, EMI recipes and bilingual tooltips. Existing cases remain usable. The mixer now accepts coke in the former cartridge recipe.
+
+## 4.0.0-dev.289-atmosphere
+
+- Sample air density at each aircraft's center of mass. Thinner air reduces hull drag, wing lift, control surface forces and their structural loads. Stall warnings use the same density. Engine thrust is unchanged.
+- Display altitude band and relative air density below the cockpit altimeter. The cloud band is a height reference, independent of weather.
+
+## 4.0.0-dev.288-block-wear
+
+- Shared world collision resolution between ground and hull mounts. Block damage now accumulates for ten seconds and varies by design and ammunition. Burst impacts can affect four adjacent surface cells after a successful break, subject to separate protection checks.
+
+## 4.0.0-dev.287-cannon-events
+
+- Shared shot and impact events, ammunition compatibility and cooldown calculation between hull and ground mounts. Ground mounts now use the cannon shaders, sound bank and Lunar surface effects. Added visual kickback and timed impact sounds.
+
+## 4.0.0-dev.286-turret-motion
+
+- Added side conveyor inputs for both ground turret variants. Split the stationary foundation from the rotating housing and smoothed horizontal and vertical display motion.
+
+## 4.0.0-dev.285-turret
+
+- Added craftable ground turrets, removable equipment, rear steam and FE inputs, hostile nation and mob encounters, and advance warnings. Blueprint previews stay inert. The owner must be online in the same dimension.
+
+## 4.0.0-dev.284-turret-display
+
+- Added two creative-only ground turret displays with steam and electric shells, a placement preview and persistent blueprint visuals. Both are decorative.
+
+## 4.0.0-dev.283-design-ui
+
+- Updated both design editors with a larger interactive viewport, grouped controls, visible preset status and a dedicated materials bar. Added direct number entry, dropdowns and camera reset to the cannon editor.
+
+## 4.0.0-dev.282-capital-claims
+
+- Newly founded sky nations automatically claim the entire generated capital island within its mapped boundary. Empty sky, existing claims and outpost rules remain unchanged.
+
+## 4.0.0-dev.281-conveyor-links
+
+- Flat conveyor sides can now serve as routing endpoints. Connect existing lines, merge deliveries and split batches across accepting destinations in rotation.
+
+## 4.0.0-dev.280-design-presets
+
+- Added separate local preset libraries to both design tables. Save named drafts, reload designs and confirm replacements or deletions.
+- Both editors now offer to save before exporting a blueprint or leaving with Escape. Cancel returns to the draft.
+
+## 4.0.0-dev.279-context-wheel
+
+- The cockpit wheel now divides the circle equally among available actions. Cargo capture and docking depend on nearby targets. A layout change clears the selection.
+- Removed automatic leveling from the wheel. Individual pitch and roll settings remain available at the cockpit.
+- Prevented the prisoner screen from opening when the same key toggles cockpit power.
+
+## 4.0.0-dev.278-flight-wheel
+
+- Hold G while piloting to select engine, cruise, cargo, mooring, flight mode or automatic leveling. Release in the center to cancel.
+- Removed the standalone cargo and mooring key bindings. Both blocks still support direct interaction.
+
+## 4.0.0-dev.277-handling
+
+- Added cargo tractor beams with exclusive plant cargo pickup, payload mass and synchronized tether effects.
+- Added persistent ship-to-ground moorings with alignment indicators and suspended physics while locked. Both devices support local and cockpit controls.
+
+## 4.0.0-dev.276-flight-audio
+
+- Added a spatial engine loop per nearby Lunar aircraft. Cockpit engine pitch and volume follow thrust and booster use, independent of camera zoom.
+- Added wind noise based on airspeed and low-frequency airframe buffeting during high-angle flight and stalls. All three use the Blocks sound slider and existing flight packets.
+
+## 4.0.0-dev.275-cockpit
+
+- Shift-right-click a cockpit with empty hands to configure its flight mode, roll return, pitch leveling, pitch inversion, steering assistance and mouse sensitivity. Existing cockpits retain airship controls.
+- Aircraft mode uses persistent throttle, forward engines and aerodynamic controls without hover assistance. Added banked turning, air braking, free look, airspeed, angle of attack and a stall warning. Update both client and server for the new flight protocol.
+
+## 4.0.0-dev.274-wings
+
+- Added modular steam and electric wings. Forward motion generates lift even without a pilot. Sneak to place vertical fins.
+- Added animated trailing-edge ailerons. The cockpit distributes roll, pitch and yaw corrections by mounting position and accounts for aerodynamic loads when allocating thrust.
+
+## 4.0.0-dev.273-sky-routes
+
+- Added 160 small and medium islands in gaps of at least 300 blocks while preserving the central airspace, corridors and capital reservations.
+- Added two copper, two tin, one iron and one coal site in each province. Existing resource sites remain in place. The 116-site layout retains the 384-block minimum separation and the three-site limit within a 512-block radius.
+
+## 4.0.0-dev.272-plant-spacing
+
+- Spread 86 sky mining sites across the same resource provinces. New layouts keep sites at least 384 blocks apart and allow at most three in any 512-block radius. Existing drills retain their locations, ownership and stock and suppress their replacement sites.
+
+## 4.0.0-dev.271-sky-plants
+
+- Sky worlds now prepare unvisited mining sites one at a time within the world border. Temporary terrain tickets expire automatically. Automatic sky placement uses normal chunk saving instead of forcing a full world flush per drill. Set prepareSkyPlants to false for loaded-only generation.
+
+## 4.0.0-dev.270-plants
+
+- Sky mining plants now check loaded 3×3 sites without requiring a nearby player. Partial chunk loads no longer start a one-minute cooldown. Animals outside the drill footprint no longer block automatic placement. Land use, claim and structure checks remain in place.
+
+## 4.0.0-dev.269-wheel
+
+- Hold the TaCZ reload key for 300 ms to see standard and AP ammunition, move the mouse left or right, then release to select the next grade. Tap to reload as usual. Changing grade requires an empty magazine and chamber.
+
+## 4.0.0-dev.268-volume
+
+- Steam and electric plumes use analytic view-ray intersections to keep their cores visible at oblique and end-on angles. Ground wash and rocket booster effects are preserved.
+
+## 4.0.0-dev.267-thrust
+
+- Steam and electric thrusters have wider, denser plumes and a more visible core at low power. Electric exhaust has a broader glow. Thrust, fuel use and rocket booster visuals are unchanged.
+
+## 4.0.0-dev.266-recovery
+
+- Flight control progressively prioritizes pitch and roll recovery over altitude hold when the hull departs from its commanded attitude. Heading-only turns and commanded bank are preserved.
+- Recovery braking accounts for angular speed and thruster response. Following a major upset the controller acquires a new hover altitude as the descent stops.
+
+## 4.0.0-dev.265-plume
+
+- Electric and steam thrusters now emit cylindrical plumes that flare into a rounded, radially flowing wake on contact with the ground.
+
+## 4.0.0-dev.264-downwash
+
+- Reworked electric and steam thruster visuals. A steady, nozzle-sized core follows the interpolated hull pose, with fast-moving streaks and softer edges.
+- Downward exhaust spreads at nearby surface contacts and lifts drifting dust, grit, snow or spray. The wake stays behind as the ship moves. Particle settings and distance limit the effect.
+- All terrain probes and visual effects run on the client. Flight forces, fuel use and network payloads are unchanged.
+
+## 4.0.0-dev.263-combat-engineer
+
+- Engineers can now chip the directly hit reinforcement during their nation's active siege of a hostile core. Splash damage does not spread this perk. Existing protection rules and offline defense still apply.
+- Replaced Quick Fix with Combat Engineer. Existing ranks carry over and increase reinforcement damage at the cost of greater maximum durability wear per kit. Kit recovery on this path returns to 400. Long Service remains available.
+- Added a hit readout showing actual reinforcement HP lost and remaining HP.
+
+## 4.0.0-dev.262-specialties
+
+- Added two optional, mutually exclusive three-step paths to each Soldier role. The Jobs panel compares both the gain and the cost before spending SP. Rejoining restores the original path in order.
+- Infantry trades equipment wear against reserve supply. Support specializes in one distance band outside dedicated PvP matches. Medics trade alert radius against refresh time or patient count. Engineers choose between kit recovery and maximum durability retention.
+- Kept existing node IDs and saved roles intact. Added coverage for all eight paths, including level gates, opposing choices, rejoining and effect boundaries.
+
+## 4.0.0-dev.261-soldier
+
+- Enabled personal Soldier progression in Jobs. Active service in home territory during open hours earns XP. Four training nodes lead to a choice of Infantry, Support, Medic or Engineer at level 29.
+- Added a loadout check before selection, inventory warnings and server-side use restrictions. Carrying and trading remain available. Leaving suspends the role, returning preserves its path, and resetting Soldier clears the choice.
+- Added initial role perks for equipment retention, reserve supply, nearby rescue alerts and kit efficiency. Advanced specializations remain locked.
+
+## 4.0.0-dev.260-administration
+
+- Enabled 20 Bureaucrat skills. The stronger of the current leader's personal skill and the nation's adopted value applies independently to each branch. Existing citizens, territory and agreements survive changes of leadership.
+- Population ranges from 5 to 20, sky islands including the capital from 2 to 10, outposts from 1 to 9 and treaties from 3 to 15. Only additions require free capacity. Hover over the member or territory card in the nation hub to check usage.
+- Finance reduces upkeep by up to 15%. Industry increases the adoption rate of new production skill contributions by up to 20%. Active Bureaucrats earn up to 100 XP per minute in home territory during opening hours under normal Jobs eligibility rules.
+- The nation dashboard now sends additional capacity data. Update both client and server.
+
+## 4.0.0-dev.259-jobs-eight
+
+- Added Soldier and Bureaucrat to the two-slot Jobs system. All eight jobs fit on the list. Existing job IDs, learned skills, XP and income records are unchanged.
+- Reserved 40 skill nodes for the two new professions. Their entry nodes are visible in the tree. Enrollment and returning work, but skill purchases and gameplay XP sources for these professions are pending.
+- Separated skill purchases from job reset codes and updated the skill synchronization channel. Update client and server together.
+
+## 4.0.0-dev.258-fleet-hud
+
+- Added cockpit contact brackets for the nearest 128 national, allied and hostile ships within 300 blocks. Friendly contacts show their registered names when available. Hostile names stay server-side.
+- The server samples active and suspended Lunar hull centers five times per second without loading extra chunks. Markers beyond render distance show positions only.
+
+## 4.0.0-dev.257-flight-hud
+
+- The cockpit HUD now shows cached side silhouettes from installed designs, a numbered selection strip with a sliding highlight, and loaded and reserve counts. Identical designs share a slot. Press 1–9 to select a group or 0 to restore all groups. Y cycles when more than nine designs are installed.
+- J toggles forward cruise without locking steering or altitude. Reverse, engine shutdown, leaving the seat, opening a screen or losing focus cancels cruise. Cruise and overflow cycling can be rebound.
+- Update both client and server together for the revised flight telemetry and weapon group packets.
+
+## 4.0.0-dev.256-thruster-models
+
+- Replaced all six thruster visuals with static 3D models at eight texels per block. Steam units use copper pipework and amber cores, while electric units use light panels and cyan rings. Inventory items show the complete assembly.
+- Medium and large thrusters form a single model when complete. Removing a required part restores individual block visuals. Exhaust now starts at the new nozzle rim. Flight tuning and assembly recipes are unchanged.
+
+## 4.0.0-dev.255-map-layers
+
+- Added completed node counts, percentages and progress bars for the selected age and the entire technology tree. Undiscovered nodes count toward the totals while their contents stay hidden.
+- Hover over the upper-right tab below the map coordinates to toggle twelve map layers. Preferences persist locally. Editing temporarily restores essential layers without changing those preferences.
+
+## 4.0.0-dev.254-hull-fatigue
+
+- Raised base airframe strength by 50% to give ordinary builds more margin during short maneuvers.
+- Structural fatigue now accumulates with overload severity. A fresh joint lasts 15 seconds at 110% load and at least half a second at extreme loads. Staying at or below capacity clears fatigue within three seconds at 20 TPS.
+- Warning sparks become more frequent as structural load rises.
+
+## 4.0.0-dev.253-flight-response
+
+- Separated hover support from maneuvering power so lifting a heavy hull no longer gives it the acceleration of a light craft. Small, medium and large thrusters ramp over 3, 6 and 10 ticks respectively. Steam and conventional thrusters can share a hull.
+- Slowed turns around axes with widely distributed mass. Nozzle placement still determines the torque available. The cockpit now waits for sustained control shortfalls before warning during spool-up.
+
+## 4.0.0-dev.252-combat-assists
+
+- Suppression assists now show an action bar message only. Removed the payout and its cooldown. Assist recognition also works in matches with rewards disabled.
+
+## 4.0.0-dev.251-combat-assists
+
+- Added optional Bullet Magnetism for small near misses against visible opposing players. The server checks the original aim once before TaCZ applies spread. Camera movement and suppression penalties are unchanged.
+- Award one PvP point to the strongest eligible teammate assisting a confirmed elimination through suppression. Revives cancel pending credit. Repeat assists against the same player have a five-minute cooldown.
+
+## 4.0.0-dev.250-suppression-hud
+
+- Removed the suppression label and meter below the crosshair. The existing screen effects convey intensity without covering the view.
+
+## 4.0.0-dev.249-suppression
+
+- Added server-side suppression from nearby non-explosive TaCZ projectile passes. Friendly players and players covered by the peaceful territory shield are exempt. Suppression increases spread above 25% intensity and fades after contact stops.
+- Added a pre-HUD tunnel effect with desaturation, chromatic aberration and subtle motion. The two visual intensity sliders do not change gameplay. The indicator clears on recovery, downing or death.
+
+## 4.0.0-dev.248-standard-cost
+
+- Halved material counts for the 23 standard TaCZ ammo recipes with AP counterparts, rounding each input up. Batch sizes, AP recipes and explosives are unchanged.
+
+## 4.0.0-dev.247-lore
+
+- Display the TaCZ ammo damage multiplier in a compact MoveEarth lore panel.
+- Show the base weight of a single vanilla block in the same panel, using Lunar's mass calculation and stored block state properties.
+
+## 4.0.0-dev.246-ammo-info
+
+- Show the base damage multiplier for standard and AP ammo in item tooltips and the ammo workbench preview. Other workbench outputs retain their original pack information.
+
+## 4.0.0-dev.245-ammo-bench
+
+- Craft 23 AP variants directly at the TaCZ ammo workbench. Each uses the standard batch plus steel and copper plates. Search for AP in the workbench to distinguish the variants.
+- Removed the AP upgrade kit from crafting and the creative tab. Existing kits still work.
+- Redrew the field repair kit as a leather tool pouch with a wrench.
+
+## 4.0.0-dev.244-field-kit
+
+- Added per-item TaCZ wear, a repair kit with a before/after preview and gradual penalties below 30% condition.
+- Added an AP upgrade kit and a red inventory stripe for AP stacks. Drag matching ammo onto an empty supported item to select its grade for the next reload.
+- On respawn, retain half of matching physical ammo per grade and fill missing capacity with personal standard ammo. Shared reserves target three magazines per ammo ID. Confirmed PvP kills can restore up to one magazine.
+
+## 4.0.0-dev.243-recovery
+
+- Protect downed players from player-attributed follow-up damage in PlayerRevive and restore full current maximum health on rescue. Server config files remain unchanged.
+- Exclude tagged personal equipment from normal drops and YIGD graves, then restore it to its original slots on respawn. Death costs 5% of maximum durability rounded up, leaving at least one point on working items.
+- Keep transported materials and standard container contents in the death loot. The keepInventory game rule still takes precedence. Custom TaCZ durability and ammunition resupply are deferred.
+
+## 4.0.0-dev.242-compat
+
+- Align development builds with NeoForge 21.1.268 and TaCZ 1.2.0-hotfix2 for Minecraft 1.21.1.
+- Fix picture-in-picture rendering for standard optics without a per-lens scope flag. Hybrid optics still use their own lens selection. The debug overlay now distinguishes selection, capture and composition.
+- Add regression checks for lens selection and the TaCZ block trace used by Lunar.
+
+## 4.0.0-dev.241-treaty-editor
+
+- Rework the law and treaty editor with a clickable parts palette, clause list, contextual help and live sentence preview. Combined construction rules expand into separate placement and removal checks for review and submission.
+
+## 4.0.0-dev.240-round-model
+
+- Display the designed ammunition model in inventory cards, containers, the hotbar and hands. The designer and items share the same geometry and tracer colors.
+
+## 4.0.0-dev.239-accumulator
+
+- Rebuilt the steam accumulator around one craftable block. Fill a square from 1×1 to 4×4 and extend it up to 16 blocks deep. Incomplete and rectangular builds keep separate tanks.
+- Added an octagonal pressure vessel with a central gauge and a rear steam connection. Even sizes accept pipes on the four central rear blocks. Each block stores 1,600 units independently.
+- Update both sides. The old shell and port IDs have been retired. Existing three-part assemblies require rebuilding. Empty old storage before upgrading.
+
+## 4.0.0-dev.238-jobs-only
+
+- Removed the separate industry overview from the nation hub. Inspect national sharing in the Jobs skill tree.
+
+## 4.0.0-dev.237-jobs-tree
+
+- Integrated the personal skill tree as a Jobs tab with per-job SP and selection tracking. The nation hub now opens a read-only industry overview.
+
+## 4.0.0-dev.236-tech-goals
+
+- Show the final milestone of each unlocked technology age with a gold outline and a shortcut when it is off screen. Keep its recipe, prerequisites and incoming paths hidden until the milestone is ready.
+
+## 4.0.0-dev.235-tree-discovery
+
+- Reveal completed nodes and the next available step in both trees. Hidden paths stay out of tooltips, prerequisite lists and the industry overview.
+
+## 4.0.0-dev.234-skill-sp
+
+- Fit remaining skill points inside the central hexagon and use compact labels in narrow panels.
+
+## 4.0.0-dev.233-jobs-skills
+
+- Replaced the two simulated builds with server-owned Jobs progression, permanent passive choices, half-progress returns and per-job resets. Existing job IDs and income history are retained.
+- National skills now use the strongest two contributions per effect, including offline citizens. Adoption and decay follow the opening clock. Machine batches snapshot their owner and manual input skills.
+- Added skill effects to gathering, deliveries, farming, reinforcement and industrial processing. Reserved nodes are disabled until their underlying systems exist.
+
+## 4.0.0-dev.232-skill-tree-ui
+
+- Combined personal and shared effects in one skill tree. Restored the radial dial, job badges, focus markers and branch breakdown. The adoption bar previews the effect of elapsed opening hours on the two planned builds.
+
+## 4.0.0-dev.231-skill-planner
+
+- Added a client-side skill planner to Jobs and the nation hub. Explore 120 Stone and Steam Age nodes, compare two builds and preview national bonuses at full adoption. Planning does not change jobs, XP or production.
+
+
+## 4.0.0-dev.230-technology-node-labels
+
+- Removed the truncated captions below Technology Tree nodes. Full names remain available when hovering over or selecting a node.
+
+## 4.0.0-dev.229-technology-node-background
+
+- Technology Tree items and blocks sit directly on the continuous board grid inside their node outlines.
+
+## 4.0.0-dev.228-technology-tree-flow
+
+- Technology Tree milestones use round nodes and hexagonal age gates. Thicker connections show the direction of prerequisites with flowing chevrons, which stay still when reduced motion is enabled.
+
+## 4.0.0-dev.227-technology-node-frames
+
+- Technology Tree nodes have uniform outlines and smaller status badges, with status color concentrated in the badge icon.
+
+## 4.0.0-dev.226-technology-node-status
+
+- Technology Tree nodes show distinct badges for available, locked, and completed milestones. Tooltips and the details panel indicate missing prerequisites.
+
+## 4.0.0-dev.225-technology-age-status
+
+- Technology Tree ages show a check mark when unlocked and a padlock when locked. The expanded list also labels both states in text, independently of which age is selected.
+
+## 4.0.0-dev.224-compact-technology-rail
+
+- The Technology Tree age list uses a compact rail that expands on hover and can be pinned open. Age names have more padding, and expanding the list keeps the tree in place.
+
+## 4.0.0-dev.223-technology-screen
+
+- Moved the Technology Tree into its own screen. Ages appear in a scrollable sidebar, and the back button returns to the previous Nation page.
+
+## 4.0.0-dev.222-technology-tree
+
+- Added the Technology Tree to S2 Hub → Nation, with shared national milestones for Stone Age and Steam Age.
+- Crafting the first steam boiler unlocks Steam Age. Generating electricity with a steam turbine unlocks the Early Electrical Age tab.
+- Unlock announcements open the relevant age in the Technology Tree.
+
+## 4.0.0-dev.221-slower-steelmaking
+
+- The primitive blast furnace now takes five minutes to produce four steel ingots from twelve iron ingots and eight coke.
+
+## 4.0.0-dev.220-industrial-production
+
+- Primitive steelmaking now uses twelve iron ingots and eight coke to make four steel ingots. Steel armor and larger thrusters inherit the increased steel cost.
+- Steelmaking, steel pressing, ordnance material processing, and cannon and ammunition fabrication take 20% longer. Ammo batches consume twice the shell blanks and charges, and cannons consume twice the reinforcing collars.
+
+## 4.0.0-dev.219-steam-industry-balance
+
+- Primitive steelmaking uses six iron ingots and four coke per batch of four steel ingots. Steel armor, ordnance frames, and larger thrusters increase demand for steel plate.
+- Steam ammunition uses more materials per batch. Larger calibers and longer cases reduce batch yield, and piercing and burst rounds use additional materials.
+- Cannon fabrication scales its bill of materials with caliber, barrel length, case length, breech action, and reinforcement. The design screens, machine stock display, and EMI use the same production costs.
+
+## 4.0.0-dev.218-emi-recipe-tree
+
+- EMI now fills missing default recipe tree branches from the registered MoveEarth recipes, including steel production and armor. Existing defaults and player selections keep priority.
+- Added recipe tree entries for the initial cannon and ammunition designs using the fabrication machines’ actual material costs.
+
+## 4.0.0-dev.217-steel-armor-recipes
+
+- Four steel plates now craft two steel armor blocks. Apply yellow or green dye to a standard block to craft the desert or forest finish.
+
+## 4.0.0-dev.216-machine-chunk-safety
+
+- Steam accumulators preserve stored steam when part of the tank is unloaded. Cannon fabricators suspend production until they can verify the full length.
+- Conveyors recover in-flight cargo when an endpoint is removed or a loaded belt breaks, even if the far end of the route is unloaded.
+
+## 4.0.0-dev.215-steam-press
+
+- Retextured both assembled steam fabrication machines. During ammunition production the press cycles every three seconds, with a moving pressure gauge, a work light and a puff of steam on release. The mechanism pauses when production stalls.
+
+## 4.0.0-dev.214-machine-lighting
+
+- Machine mechanisms and track wheels use directional lighting. Assembled steam vessels, fabrication bays and moving tooling sample light near their visible parts.
+
+## 4.0.0-dev.213-accumulator-layout
+
+- Steam accumulators recognize shell columns on either side of the controller and rows above or below it. The assembled vessel and centered gauge now cover the full cross-section.
+
+## 4.0.0-dev.212-lunar-ccd
+
+- Large hulls skip distant groups of blocks during continuous collision detection when only a narrow part of their path overlaps terrain. Broad ground contacts retain the direct cell scan.
+
+## 4.0.0-dev.211-conveyor-fittings
+
+- Conveyor ends show a hood at the pickup side and a tapered chute at the delivery side when they connect to a chest or machine face without a dedicated port. Existing lines gain fittings automatically, so the transfer direction is visible at both ends.
+
+## 4.0.0-dev.210-conveyor-graph
+
+- Conveyor lines cache their assembled paths and recheck affected lines when belt blocks or chunks change. Cargo waits for its arrival tick, and empty or blocked lines retry less frequently. Ownership and storage restrictions are checked before items move.
+
+## 4.0.0-dev.209-ordnance-steam-socket
+
+- The copper socket on an assembled ordnance machine's rear now connects to steam pipes. The original side connection is also visible on the assembled model.
+
+## 4.0.0-dev.208-steam-conveyor
+
+- Added timber-slat steam-age conveyors. Select an inventory's output face and then another inventory's input face to preview and place a directional line. Lines can turn and rise or descend, and cargo travels visibly between the endpoints.
+
+## 4.0.0-dev.207-machine-interactions
+
+- Large steam accumulators center their gauge on the front face. Interacting with the front panel displays the vessel's pressure.
+- Assembled steam ordnance machines open their menu across the entire model. The workspace rejects block placement to prevent accidental disassembly, and any machine block can accept automation inputs for all required materials.
+
+## 4.0.0-dev.206-large-steam-vessel
+
+- Large steam accumulators scale up the original rounded vessel and support frame into one tank matching the assembled width and height. The gauge and pipe fitting stay at their physical connection blocks.
+
+## 4.0.0-dev.205-ordnance-formed
+
+- Steam ordnance machines replace their controller and frame visuals with the assembled model when the structure forms. Parts keep their full-block collision and return to their block visuals when the machine comes apart.
+
+## 4.0.0-dev.204-ordnance-render
+
+- Seated the assembled ordnance mechanisms against the solid floor and rear wall so the old casing does not float in front of the new blocks. The mechanisms use light from the workspace, and cannon models are centered on their cradle throughout manufacturing.
+
+## 4.0.0-dev.203-ordnance-full-blocks
+
+- Steam ordnance controllers and frames now fill their block spaces, so the required floor and rear wall are easier to see and build. The controllers have a marked steam socket, and the animated mechanisms sit above the solid floor.
+
+## 4.0.0-dev.202-ordnance-frames
+
+- Steam ordnance machines now assemble from the controller and ordinary ordnance frames. The cannon fabricator measures its length from the front row. Connect steam and material automation directly to the controller. Existing machines can keep their original ports and end blocks.
+
+## 4.0.0-dev.201-ordnance-assembly
+
+- Steam ordnance machines now show the coordinates and reason when their structure does not form, including missing parts, misoriented ports, and blocked clearance.
+
+## 4.0.0-dev.200-armor-glints
+
+- Steel armor now has two more pronounced diagonal bands with finer highlights across all three finishes. They make the metal sheen visible at normal building distance.
+
+## 4.0.0-dev.199-armor-sheen
+
+- Steel armor in all three finishes has subtle diagonal highlights that carry across joined panels. The item textures use a smaller version of the same brushed-steel finish.
+
+## 4.0.0-dev.198-continuous-camo
+
+- Desert and forest armor camouflage now spans four-by-four panels on each surface with no repeated pattern at every block. On Lunar hulls it follows the hull's own grid, so motion and rotation keep the paint in place.
+
+## 4.0.0-dev.197-connected-armor
+
+- Added steel armor in standard, desert, and forest finishes to the shipbuilding tab. Adjacent steel armor blocks join their exposed panels on terrain and Lunar hulls so armor reads as a continuous surface.
+
+## 4.0.0-dev.196-flight-structure
+
+- Reorganized flight control, cannon ballistics and audiovisual effects, and hull load calculations so each can be maintained separately. Flight behavior and network packet formats are unchanged.
+
+## 4.0.0-dev.195-cannon-impacts
+
+- Shell impacts on terrain and Lunar hulls throw stone or material fragments and expanding dust. Caliber sets the size of the flash, while the force of the shot also affects debris and dust.
+- Solid surfaces keep a round impact mark with a chipped rim and dark center. Marks follow moving and rotating hulls and fade after 25 seconds.
+
+## 4.0.0-dev.194-cannon-mix
+
+- Retuned the lightest and mid-caliber cannon reports. The 20 mm report has a shorter, drier crack, while the 150 mm report emphasizes the recorded blast and fades sooner than the heavy cannon.
+
+## 4.0.0-dev.193-caliber-audio
+
+- Cannon reports now progress from 20 mm to 460 mm through blends of five reference sounds. Their aligned initial blast and gradually longer reflections replace the audible jumps between the old caliber classes. Each shot still uses one positional sound.
+
+## 4.0.0-dev.192-siege-report
+
+- Cannons of 400 mm and above have a stronger, distinct firing report. It combines a sharp close-range blast with recorded outdoor reflections to emphasize the scale of the largest guns.
+
+## 4.0.0-dev.191-recorded-cannon
+
+- Heavy cannon reports now use edited field recordings with their original reflections and a clear initial crack. The game keeps playback close to the recording speed so the report retains its impact and detail.
+
+## 4.0.0-dev.190-cannon-report
+
+- Heavy cannons have a sharper initial crack, a rougher low-end blast, and a more diffuse echo so the report sounds less like a drum hit.
+
+## 4.0.0-dev.189-cannon-effects
+
+- Steam pipes meet the rear steam inlet flush on both ordnance machines, making the attachment point visible and easier to target.
+- Large cannons have a stronger muzzle flash, heavier rolling smoke, and a deeper, longer firing report. Tracer width follows caliber, while the visible trail length also follows cartridge and barrel length.
+
+## 4.0.0-dev.188-cannon-hotbar
+
+- Equipped cannons span their occupied slots in the HUD. Any number key within that span selects the same cannon, and scrolling treats the span as one item so covered slots do not switch to an empty hand.
+
+## 4.0.0-dev.187-inventory-rarity
+
+- Multi-slot items use vanilla inventory gray with an outline colored by item rarity. Hovering brightens the outline so the selected item remains identifiable without tinting its background.
+
+## 4.0.0-dev.186-cannon-storage
+
+- Completed cannons use two inventory rows and scale from two to nine columns with barrel length. An equipped cannon also reserves space in the row above the hotbar so it can still be placed from the hand.
+
+## 4.0.0-dev.185-inventory-footprints
+
+- Bulky items display their original sprites or cannon model across the occupied inventory cells. Hovering or clicking anywhere on that item uses the same stack, so its full footprint is visible and interactive.
+
+## 4.0.0-dev.184-bulk-ordnance
+
+- Steam ordnance machines use five dedicated intermediate parts to give their production and transport separate costs. The fabricator’s third inlet takes reinforcing collars. Design tables and controllers show the new material requirements.
+- Cannon assemblies, ammunition stacks, and ordnance parts occupy multiple connected inventory cells. Player inventories and common storage show covered cells and require space for incoming stacks. Items stored before this update remain accessible.
+- Existing raw materials in ordnance machines can be recovered from the controller before filling the new inputs.
+
+## 4.0.0-dev.183-ordnance-ports
+
+- Steam ordnance machines receive steam through a rear steam inlet and materials through separate rear input blocks. The ammunition press has two material inlets and the cannon fabricator has three, including one reserved inlet. Existing structures need these blocks in the designated bottom rear positions.
+- The controller shows stock and blueprint requirements for each inlet so players can see shortages before starting a batch. Design tables also show the cost before export. The blueprint is the controller’s only manual input.
+
+## 4.0.0-dev.182-machine-activity
+
+- Added server-side machine attribution so integrations can identify who placed a controller and whose input started a production run. Machine events report starts, completions, failures, and cancellations, with separate sources for automated and unknown activity.
+
+## 4.0.0-dev.181-steam-fabrication-risk
+
+- Steam ammunition production takes three minutes per eight rounds. Steam cannon fabrication takes five minutes plus two minutes per barrel block, up to 45 minutes. A cannon fabrication attempt has a 50% chance to fail and consume the materials while keeping the blueprint. The machine displays the risk and reports failed attempts so players can plan their stocks and spares.
+
+## 4.0.0-dev.180-steam-production-time
+
+- Steam cannon fabrication takes two minutes plus 15 seconds per block of barrel length. The steam ammunition press takes 30 seconds per batch of eight. Slower production makes early manufacturing and ammunition stockpiling take more preparation.
+
+## 4.0.0-dev.179-steam-ordnance
+
+- Added a steam-powered ammunition press and a variable-length cannon fabricator. Both produce items from reusable blueprints. Each fabrication bay adds one block of supported barrel length.
+- The fabricator renders the current design as it builds the receiver and prints the barrel one bay at a time. Ammunition keeps its design data when loaded and recovered.
+
+## 4.0.0-dev.178-cannon-recoil
+
+- Quadrupled the recoil impulse that ship cannons transfer to the hull at the breech.
+
+## 4.0.0-dev.177-ammunition-designer
+
+- Added a craftable ammunition design table with a rotatable preview, independent caliber and case length controls, and a choice of ammunition type and tracer color. The table exports these settings as an ammunition blueprint.
+
+## 4.0.0-dev.176-cannon-blueprints
+
+- The cannon design table exports blueprint items that preserve the full design. The temporary cannon and ammunition manufacturing options have been removed.
+
+## 4.0.0-dev.175-booster-ignition
+
+- Downward-facing boosters can ignite close to the ground. Solid rocket ignition also registers short Shift presses and briefly waits for fuel storage to become available.
+
+## 4.0.0-dev.174-steam-turbine-gui
+
+- Open a steam turbine to see its steam gauge, generation rate, and stored power.
+- Steam accumulator vessels join across their width and height to form one casing. Controllers and pipe ends remain visible on the outside.
+
+## 4.0.0-dev.173-lunar-unloading
+
+- Lunar suspends distant ships and releases their backing chunk tickets. Approaching a ship loads its backing chunks and resumes its saved pose and motion. Ships connected by hinges suspend and resume together.
+- Ship snapshots and movement updates are sent only to nearby clients. Stored ships remain reserved when unloaded.
+
+## 4.0.0-dev.172-lunar-terrain-render
+
+- Reuse collision snapshots across nearby ship positions on static terrain. Terrain edits and chunk loading invalidate the snapshots, and water and dynamic shapes continue to be sampled for the current bounds.
+- Cull hidden faces between opaque ship blocks and cache the list of fluid cells per layout. This reduces vertex submission in the world and shadow passes.
+
+## 4.0.0-dev.171-recoil-airframe
+
+- Ship cannons apply a full recoil impulse at the breech. Recoil now changes hull velocity and angular velocity at the shot.
+- Reduced airframe work by reusing section moments, using compact voxel lookups for wind shadowing, and avoiding ray traversal for axis-aligned airflow.
+
+## 4.0.0-dev.170-first-steam-power
+
+- Implemented the primitive blast furnace, steel pressing, and the components needed to build the first steam turbine. The furnace assembles from a hollow 3×3×3 shell.
+- The steam turbine consumes steam from the existing pipe network, stores energy, and exposes an output-only energy capability on the machine body. Inspecting a turbine that has generated power awards the first steam power advancement.
+
+## 4.0.0-dev.169-furnace-textures
+
+- Added separate unassembled and formed textures for the planned 3×3×3 primitive blast furnace. The steam turbine generator now uses the same panel on the back and sides.
+
+## 4.0.0-dev.168-eea-art-refinement
+
+- Reworked the insulated copper wire and turbine rotor icons. The planned turbine generator uses a shared side panel and connects directly to steam piping.
+
+## 4.0.0-dev.167-eea-textures
+
+- Added 16×16 art for steel, resin, electrical and mechanical components, and all exterior faces of the planned primitive blast furnace and steam turbine generator. Both machines have an alternate running front.
+
+## 4.0.0-dev.166-ingot-profile
+
+- Refined the lower edge of the tin and bronze ingots to give their beveled sides a more consistent thickness.
+
+## 4.0.0-dev.165-ingot-textures
+
+- Redrew tin and bronze ingots to match the proportions and beveled shading of vanilla metal ingots. Tin keeps a cool silver finish, while bronze uses a muted warm finish distinct from copper and gold.
+
+## 4.0.0-dev.164-thruster-lift
+
+- Raised all steam and powered thruster outputs so small craft can lift on a practical number of engines and larger assemblies can carry heavier hulls. Multi-block thrusters distribute thrust across their reinforced mounting joints, and fuel use tracks the new output scale.
+
+## 4.0.0-dev.163-cannon-airframe
+
+- Ship cannons transmit structural loads as one assembly. Their internal barrel joints no longer trigger hull fractures, and drag uses the projected dimensions of each cannon segment instead of a full block face.
+
+## 4.0.0-dev.162-placement-preview
+
+- Holding a cannon, shipyard workbench, or medium or large thruster shows its dimensions, orientation, and occupied cells before placement, on terrain or a Lunar hull. Thrusters distinguish existing parts from missing parts and flag blocked exhaust outlets.
+
+## 4.0.0-dev.161-thruster-and-cannon-effects
+
+- Large thrusters check the full space in front of their projecting nozzle. Mixing thruster sizes works when each assembly and its outlet have sufficient clearance.
+- Cannon charge, caliber, firing mechanism and muzzle affect the muzzle flash, smoke, tracer and report. Long-range shots retain their effects beyond 100 blocks.
+
+## 4.0.0-dev.160-cannon-receiver-size
+
+- Cannon receivers take at least two blocks on new placements. The receiver also scales with caliber, case length, and action. Existing installations keep their footprint until picked up and placed again.
+
+## 4.0.0-dev.159-lunar-tick-wait
+
+- Normal server ticks continue through slow Lunar collision jobs. A busy hull keeps its last committed pose until the worker finishes, and linked hulls commit the same physics step together. Partial terrain collision shapes also use faster lookups on dense grids.
+
+## 4.0.0-dev.158-cannon-item-model
+
+- Manufactured cannons use their design's 3D model in the inventory, in hand, and as dropped items.
+
+## 4.0.0-dev.157-cannon-model-and-tick
+
+- The cannon designer and installed cannons now share the Web preview's textured receiver, barrel profiles, muzzle brakes, and rifling geometry.
+- Cannon shots check loaded terrain by chunk boundary. Ammunition totals are sampled at the cockpit display's update rate, reducing repeated inventory work during sustained fire.
+
+## 4.0.0-dev.156-cannon-designer-clarity
+
+- Fixed vanilla menu blur being drawn over the cannon designer and its 3D preview.
+
+## 4.0.0-dev.155-cannon-design-table
+
+- The Cannon Design Table opens the designer and produces finished cannons and matching ammunition directly. It replaces the legacy chain gun and generic ammunition recipes.
+
+## 4.0.0-dev.154-cannon-designer
+
+- Sneak-use a chain gun in the air to open the fixed cannon designer, configure the barrel and action in a rotating 3D view, and manufacture the cannon and matching ammunition with iron ingots.
+- Designed cannons attach directly to the hull and transfer recoil at their mounting point. Range and dispersion are learned by firing in the world. Restrictive bore designs can suffer a rare internal burst.
+
+## 4.0.0-dev.153-large-thruster-nozzle
+
+- Complete large thrusters now display a recessed, projecting nozzle across the front of the assembly. The exhaust effect starts at the outer lip, and the nozzle returns to its compact appearance if the assembly is dismantled.
+
+## 4.0.0-dev.152-thruster-multiblocks
+
+- Small thrusters use one block. Medium thrusters use a controller and nozzle in a 1×1×2 assembly, and large thrusters require two 3×3 layers with 16 casing blocks. Both steam and fixed variants use the same structure. Existing medium and large controllers require the new parts before they can provide thrust.
+- Exhaust effects and force originate at the nozzle. Incomplete assemblies, shared parts, and blocked outlets register as unavailable in the cockpit.
+
+## 4.0.0-dev.151-lunar-runtime-perf
+
+- Reused unchanged dry terrain captures and skipped redundant physics worker jobs for settled ships. Terrain edits and chunk changes invalidate the reuse.
+- Reduced collision broad-phase allocations and reused dense water samples across physics substeps.
+
+## 4.0.0-dev.150-lunar-contact-perf
+
+- Reduced Lunar collision CPU time on terrain made of partial blocks by reusing projections for matching shapes and tightening rotating collision sweeps. Collision-free decorations contribute mass without triggering partial-shape collision checks.
+
+## 4.0.0-dev.149-industry-mass
+
+- Steam production machines and coke oven parts now add more Lunar hull mass, increasing the lift required for mobile factories. Existing item tooltips show the new weights.
+
+## 4.0.0-dev.148-lunar-mass-contact
+
+- Lunar now assigns ship mass to vanilla blocks by material and form, including collision-free decorations.
+- Lunar hulls slide more smoothly across connected terrain, including slab seams, with reduced friction on ground supports.
+
+## 4.0.0-dev.147-thruster-sizes
+
+- Added small, medium, and large steam and fixed thrusters with size-specific thrust and consumption.
+- Steam accumulators now support cross-sections up to 4×4 and up to 16 storage layers.
+- Aligned upright player collision with ship yaw inside Lunar hulls, and kept terrain support stable when hulls touch the ground.
+
+## 4.0.0-dev.146-steam-flight
+
+- Added bare copper wire, tin solder, and a hand-assembled early circuit for Steam Age controls.
+- Reworked the cockpit and ship assembler recipes around early circuits and steam-worked metal plates.
+- Added a high-pressure steam thruster with a rear pipe intake and a local steam buffer. The cockpit allocates thrust to steam and fixed thrusters according to each engine's available power.
+
+## 4.0.0-dev.145-industry-conduits
+
+- Extracted conduit routing, previews, and protected batch placement for reuse by later industrial systems.
+- Steam now uses the shared topology cache and directional ports. Boiler output, storage, and consumption are still handled by the steam machines.
+
+## 4.0.0-dev.144-steam-pipe-routing
+
+- Right-click two points with steam pipes to preview and lay a route with up to 32 positions. The guide shows the bends, connections, and number of new pipes needed.
+- Sneak-right-click places one pipe. Route placement checks materials and placement permissions before committing the batch.
+
+## 4.0.0-dev.143-steam-pipe-item
+
+- Improved the steam pipe inventory model with a wider silhouette and open flanges that make the item easier to recognise.
+
+## 4.0.0-dev.142-accumulator-frame
+
+- Gave steam accumulator modules an open, block-sized frame around the central vessel, with collision matching the vessel and frame.
+
+## 4.0.0-dev.141-steam-accumulator
+
+- Added a Steam Age accumulator with a controller, a pipe end, and 1–16 vessel sections. Extra sections add steam capacity.
+- Accumulators bank surplus boiler steam for spikes in demand. The controller has an analog gauge and displays the stored amount when used.
+
+## 4.0.0-dev.140-item-tooltips
+
+- Applied the shared technology, weight, and flavour layout to every MoveEarth item, including ore-processing materials, steam machinery, track parts, and admin tools.
+- Moved item controls into the Shift section and kept changing values such as gas mask filter life visible by default.
+
+## 4.0.0-dev.139-translucent-ui
+
+- The S2 Hub, mining plants, and other in-world interfaces now dim the world around their panels so the surroundings stay visible. Content panels remain opaque for readability.
+
+## 4.0.0-dev.138-plant-overview
+
+- Redesigned the mining plant overview around the produced item, owner, stock, and production rate.
+- The main button shows the available shipment size or the current occupation action. Transport instructions and defence settings have their own pages.
+
+## 4.0.0-dev.137-ore-processing
+
+- Added clean and dirty dust for gold, bauxite, lead, zinc, nickel, chromite, tungsten, and phosphate ore. All supported raw ores now yield two dirty dust in the steam crusher, and the steam washer converts each dirty dust into one clean dust.
+- Iron, copper, and gold dust can now be refined into ingots in both furnaces and blast furnaces. EMI shows the new crushing, washing, and smelting routes.
+
+## 4.0.0-dev.136-steam-balance
+
+- Raised steam use to 4 units/tick for crushers, 2 for washers, 5 for mixers, and 7 for compressors and alloy smelters. A boiler supplies 10 units/tick, enough for two crushers and a washer at full load. EMI shows the updated steam costs.
+
+## 4.0.0-dev.135-plant-resource-map
+
+- Mining plant markers on the world map now show the item each plant produces. Hover over a marker to see the plant name and its resource.
+- Refined the 16×16 sprites for iron, copper, tin, and bronze dust. Dirty dust has coarser grains and darker impurities to distinguish it from clean dust.
+
+## 4.0.0-dev.134-emi-recipes
+
+- Added the Steam Age boiler, crusher, washer, mixer, compressor, and alloy smelter. Connected steam machines through pipe networks and added pressure gauges to their screens.
+- Moved MoveEarth recipe viewing and item-to-wiki shortcuts to EMI. Recipe trees include the stone-age washing pan and coke oven, steam production and processing, warehouse rewards, mining plant deliveries, and Nether gate and blaze rod processing.
+- EMI previews for the coke oven and steam machines share the live machine panels, slot positions, and indicators. Ingredient and output slots stay interactive in recipe view and in the recipe tree.
+- Added all five sky provinces to Region Info, with the current province first and planned mining plant counts by resource.
+- New sky claims require island terrain. Territory upkeep is charged per distinct controlled island, and the world map outlines generated capital island footprints.
+
+## 4.0.0-dev.133-stone-age-start
+
+- Added a Flint Axe made from vanilla flint and a stick in the inventory crafting grid. Survival players need an axe to recover logs, and manual plank recipes now give two planks per log or stem.
+- Added a reliable flint recipe from two gravel and guaranteed stick drops from dead bushes. New capital islands have a gravel patch, dead bushes, and a nearby oak to support the first crafting table.
+
+## 4.0.0-dev.132-tooltip-layout
+
+- Redesigned MoveEarth item lore inside the vanilla tooltip frame with two-column technology and weight stats, section dividers, and a Shift key badge for controls. Weight now displays as a number.
+
+## 4.0.0-dev.131-item-lore
+
+- Added technology levels, Lunar base weight, flavor text, and expandable controls to the vanilla tooltips for early industry items, flight equipment, and nation artifacts.
+- Restored the vanilla background and scrollbar on the MoveEarth creative tab while keeping the illustrated category cards.
+
+## 4.0.0-dev.130-welding-durability
+
+- Doubled the Reinforcement Welder's durability from 512 to 1,024 so it lasts longer during large reinforcement jobs.
+
+## 4.0.0-dev.129-creative-cards
+
+- Grouped the MoveEarth creative inventory into five categories with illustrated full-row headings. Creative search still returns individual items and the shipyard still filters by its configured palette.
+- Simplified the Stone Hammer sprite to a squared stone head on a longer wooden handle.
+
+## 4.0.0-dev.128-stone-age
+
+- Added a stone hammer for crushing stone into gravel and copper ingots or raw tin into dust. Washing gravel with a wooden pan yields tin, so nations can make their first bronze before leaving their capital island.
+- Added bronze dust and a blast-furnace recipe for bronze ingots.
+- Added a hollow 3×3×3 coke oven with separate casing, firebox and exhaust blocks. Its assembled exterior lights up as the oven converts coal and charcoal into coke. Lunar cockpits accept coke as fuel.
+- Added a shallow pond, clay and sand, and guaranteed starter veins of iron, coal and copper to newly founded capital islands.
+
+## 4.0.0-dev.127-sky-island-shapes
+
+- Amplified islands now use relief-style shorelines and tapered undersides, with amplified peaks and cave generation farther inland.
+- Stopped Trial Chambers, Ancient Cities, and other underground ruins from generating in amplified sky worlds. Mineshafts and the stronghold portal route remain available.
+- Disabled both sea-level iceberg generators on amplified sky worlds so frozen-ocean climates no longer leave isolated ice islands in open air. Snow and natural freezing remain active.
+
+## 4.0.0-dev.126-amplified-sky-default
+
+- Adopted Amplified Sky Islands as the default terrain for new worlds. The earlier relief generator is still available as a named preset and saved worlds keep their selected generator.
+
+## 4.0.0-dev.125-amplified-sky-preview
+
+- Added an optional Amplified Sky Islands preset with vanilla terrain and biome noise, buildable shelves, caves inside thicker islands, local water and lava basins, and mineshafts anchored inside the rock.
+- The existing sky preset remains the default.
+
+## 4.0.0-dev.124-sky-relief-default
+
+- Restored the dev.122 terrain profiles as the default for new sky worlds, including its biome distribution and rock passages. Worlds created in dev.123 retain their saved generator settings.
+
+## 4.0.0-dev.123-sky-rock-masses
+
+- New sky worlds build natural islands from tilted three-dimensional rock masses at a wider range of elevations. Profiles include elongated ridges, thick tablelands, pinnacles, and shelves stacked at different heights.
+- The atlas continues to reserve air lanes and facility sites. Existing worlds retain their selected generator settings.
+
+## 4.0.0-dev.122-sky-passages
+
+- Some natural islands now have low passages and overhangs cut into the rock, producing open space beneath the upper surface while retaining facility pads and the atlas layout.
+
+## 4.0.0-dev.121-sky-biomes
+
+- Natural regions now transition between mixed forest, open meadows and rocky highlands. The rocky regions contain taller ridges, exposed stone and deep cuts in the terrain.
+- The resource atlas and dedicated facility clearings remain in use.
+
+## 4.0.0-dev.120-sky-crags
+
+- Refined natural sky-island shorelines with smaller ridges, steeper faces and irregular overhangs.
+- Added mixed forest to natural islands and starter trees to the outer slopes of newly founded capital islands. Founding terraces and facility clearings remain open.
+
+## 4.0.0-dev.119-hull-edits
+
+- Placement and mining on tilted ships tolerate small aim differences at block edges while still checking reach and obstructions.
+- Unbacked hulls check the actual rotated placement volume so empty corners of its enclosing box do not block placement.
+
+## 4.0.0-dev.118-booster-contact
+
+- Solid booster casings connect by their position behind the nozzle. Loaded but currently unavailable boosters now report that they still have fuel.
+- Stabilized player movement at grounded hull corners by retaining valid terrain movement and suppressing small competing hull corrections.
+
+## 4.0.0-dev.117-sky-relief
+
+- New sky worlds retain the atlas layout and landing zones while adding hills, exposed cliffs, and deeper tapered rock formations.
+- New capitals gain irregular coastlines, ridges and gullies around a level founding terrace.
+
+## 4.0.0-dev.116-amaranth-plates
+
+- Fixed Lunar pressure plate startup compatibility with CraftBukkit-based servers while preserving ship-local entity detection.
+
+## 4.0.0-dev.115-vault-supports
+
+- Enlarged the curved vortex supports and arranged them on all four sides of the vault roof.
+
+## 4.0.0-dev.114-vault-cradle
+
+- Replaced the small rooftop mounts with curved supports that follow the lower edges of the vortex.
+
+## 4.0.0-dev.113-vault-vortex
+
+- Enlarged the subspace vortex so its dark center spans more than the tower body.
+
+## 4.0.0-dev.112-vault-model
+
+- Vaults now use the mining tower body with compact roof supports and a smaller red vortex. Existing vault structures update when loaded, retaining their storage.
+
+## 4.0.0-dev.111-vault-ui
+
+- Vaults now show total personal storage use, mark slots held at other facilities, and display the withdrawal-only state in the inventory screen.
+
+## 4.0.0-dev.110-subspace-vault
+
+- Added one unclaimable subspace vault island in each sky province, with 27 personal slots shared across the network. Each stack must be retrieved from the facility where it was deposited.
+- Vaults switch to withdrawal-only during combat, shortly after a player kill, and during declared hostilities or a Siege.
+- Added the subspace rig model and an animated black hole shader.
+
+## 4.0.0-dev.109-drill-axis
+
+- Aligned the cutter, tower, and legs around the center of the mining plant chunk.
+
+## 4.0.0-dev.108-drill-mounts
+
+- New drill rigs use thicker legs and reinforced mounting housings at the chassis.
+
+## 4.0.0-dev.107-drill-hinges
+
+- Aligned the leg hinge axes to each leg's bend and trimmed the arms to remove visible intersections.
+
+## 4.0.0-dev.106-drill-controls
+
+- Open the mining plant controls by interacting with the rig itself. Newly generated towers omit the separate terminal.
+- Refined the leg hinges and extended the cutter to ground level.
+
+## 4.0.0-dev.105-drill-panels
+
+- Refined the mining tower with dark armor, service panels, and small emissive red indicators.
+
+## 4.0.0-dev.104-drill-palette
+
+- Updated the mining tower to use gray steel and red armor accents.
+
+## 4.0.0-dev.103-drill-tower
+
+- Replaced the horizontal mining rig design for new sites with a vertical armored tower. Collision follows the tower, outriggers, and cutting assembly.
+
+## 4.0.0-dev.102-long-drill
+
+- Lengthened the mining rig and slimmed its hull, legs, and drilling shaft. Newly generated rigs sit on natural terrain without a concrete apron.
+
+## 4.0.0-dev.101-mining-drill
+
+- Newly generated mining plants use a four-legged drilling rig with collision shapes derived from the model. The terminal and dispatch bay remain accessible under the rig.
+
+## 4.0.0-dev.100-nation-spawn
+
+- Found a nation directly at login or wait for membership approval to start at its capital. Death returns members to their current capital, including players with a bed or anchor.
+- Allocate new capitals to the least populated mineral province first. Spacing and resource access rank sites within equally populated provinces.
+
+## 4.0.0-dev.99-capital-placement
+
+- New default worlds use the sky archipelago. The continental overworld override is retired.
+- New capital locations favor spacing from other capitals, access to copper and tin plants, and comparable travel to the central platform.
+
+## 4.0.0-dev.98-sky-islands
+
+- Added the Sky Islands world preset, with a central landing platform, regional mining plant sites and 600 potential capital locations. Founding a nation creates a starter island with iron and coal and moves its founder there.
+- Added ten industrial resource items for mining plant shipments. Existing vanilla items supply the other solid resources.
+
+## 4.0.0-dev.97-unoccupied-hold
+
+- Keep the flight controller active after the empty seat entity is removed. Creative flight retains its fuel exemption until another pilot takes over.
+
+## 4.0.0-dev.96-flight-descent
+
+- Default the flight descent control to Left Ctrl.
+
+## 4.0.0-dev.95-flight-hold
+
+- Scroll fully in for a cockpit view. Toggle the engines with I. A fueled craft with its engines running continues attitude and altitude control after dismount.
+
+## 4.0.0-dev.94-cockpit-listener
+
+- Keep positional audio at the seated pilot’s ears and use their facing direction while the external flight camera zooms or moves.
+
+## 4.0.0-dev.93-chain-gun-audio
+
+- Give the chain gun three positional firing sounds and play each shot at its rendered muzzle during flight.
+
+## 4.0.0-dev.92-section-cache
+
+- Cache section bounds to skip groups of connections that cannot reach the highest stress.
+
+## 4.0.0-dev.91-airframe-loads
+
+- Sample windward faces along the local airflow and account for shielding during angled flight.
+- Evaluate directional bending at individual connections and retain balanced local loads when checking structural failure.
+
+## 4.0.0-dev.90-exhaust-anchor
+
+- Anchor thruster and booster plumes to the nozzle during camera turns and draw them in the same render stage as the hull.
+
+## 4.0.0-dev.89-hull-drag
+
+- Sample the windward hull profile and local velocity so stepped tapers reduce drag and rotation produces an opposing torque.
+
+## 4.0.0-dev.88-internal-supports
+
+- Model the flight loads carried by individual supports connecting hull sections and internal machinery. Sustained overload can fracture the mount.
+
+## 4.0.0-dev.87-structural-fracture
+
+- Split newly detached hull sections after structural failure in flight. Each section inherits the motion at its center of mass.
+
+## 4.0.0-dev.86-tall-hulls
+
+- Reserve 128 vertical cells for newly assembled ships, including 48 below the hull origin. Existing ships retain their original storage addresses.
+
+## 4.0.0-dev.85-terrain-friction
+
+- Apply terrain friction to grounded ships that can pitch and roll.
+
+## 4.0.0-dev.84-ground-contact
+
+- Make shallow-angle targeting at a grounded hull account for the angle of the terrain contact.
+
+## 4.0.0-dev.83-fsr-viewport
+
+- Fix incorrect world and entity outline scaling when FSR switches between reduced and native resolution targets.
+
+## 4.0.0-dev.82-map-heading
+
+- Show your position as a directional arrow on the world map and change the default map key to M. Existing key bindings are preserved.
+
+## 4.0.0-dev.81-remove-tacz-turrets
+
+- Remove the optional TACZ Turrets dependency and its Scrap Turret integration.
+
+## 4.0.0-dev.80-chain-gun-vfx
+
+- Give chain gun fire a brief muzzle bloom and a dark smoke plume that fades over three seconds.
+
+## 4.0.0-dev.79-map-player-drawer
+
+- Dock the visible-player list behind the right edge of the map. Hover over its grip to slide the list into view, and move away to tuck it back.
+
+## 4.0.0-dev.78-map-player-list
+
+- Hover over the player icon on the right edge of the world map to list visible players. Select a name to center the map on their current reported position.
+
+## 4.0.0-dev.77-live-map-markers
+
+- Show your own location on the world map, along with all players in the current dimension who have no blocks overhead.
+- Show exposed vehicle cores belonging to your nation, including moving Lunar ships. Members with reinforcement management permission can set or clear the vehicle name from its core screen.
+
+## 4.0.0-dev.76-chain-gun-effects
+
+- Give chain gun fire a barrel-mounted shader flash and a tracer that ends at the impact, so pilots can read their line of fire.
+- Let sustained, attributed chain gun fire break ordinary terrain and hull blocks through existing protection rules. Harder blocks take more hits, and cores retain their separate protection.
+
+## 4.0.0-dev.75-chain-gun-volley
+
+- Fire all loaded chain guns on the piloted hull together. The HUD totals loaded rounds and counts shared chest ammunition once.
+
+## 4.0.0-dev.74-chain-gun
+
+- Add the ship-mounted chain gun, direct and adjacent-chest ammunition feeds, automatic weapon selection, and a pilot HUD with weapon cycling and ammunition counts.
+
+## 4.0.0-dev.73-flight-hud-minimal
+
+- Replace flight panel backgrounds with open instruments and emphasized readings. Remove routine player vitals from the flight HUD and reduce the unarmed state to one line.
+
+## 4.0.0-dev.72-flight-instruments
+
+- Flank the flight reticle with speed and altitude tapes, put propulsion in the lower left, and move the frameless heading scale to the top edge. Reserve the lower right for the ship weapon selector.
+
+## 4.0.0-dev.71-flight-hud
+
+- Replace the vanilla hotbar and status bars while piloting with flight instruments, a heading scale, engine status, and a compact survival readout.
+
+## 4.0.0-dev.70-flight-shaders
+
+- Render structural sparks as glowing, tapered shader streaks with a flash at the point of fracture.
+- Attach thruster and booster exhaust to the displayed hull pose and discard jets from removed or replaced engines.
+
+## 4.0.0-dev.69-structure-sparks
+
+- Make hull strain throw visible hot sparks. Overload builds up to a wider burst when the block fractures.
+
+## 4.0.0-dev.68-airframe
+
+- Apply air resistance to aircraft according to speed, travel direction and projected hull area.
+- Show sparks and smoke at stressed joints in flight. Sustained overload breaks a hull block and scatters debris.
+
+## 4.0.0-dev.67-booster-ignition
+
+- Remove the cockpit chair and place the pilot standing behind the control console.
+- Ignite solid rocket boosters with one press of left Shift. The burn continues after key release and dismount and uses the charge available at ignition.
+
+## 4.0.0-dev.66-seat-sync
+
+- Anchor the pilot to the same interpolated Lunar transform used to draw the cockpit. A stalled flight-input stream no longer drops the pilot from the seat.
+
+## 4.0.0-dev.65-booster
+
+- Give booster fuel cases distinct end connectors and a steel side panel. Cases placed in line inherit the fuel connection axis.
+
+- Add solid rocket boosters and individually refillable fuel cases. Hold left Shift while piloting to fire and release to pause the burn. Boosters produce ten times the thrust of a standard thruster at the mounting point. Use U to leave the cockpit.
+- Add warm rocket exhaust and a cockpit status display for active boosters, availability, and remaining burn time.
+
+## 4.0.0-dev.64-soft-exhaust
+
+- Give the thruster plume softer color and density transitions and fade its tip as the exhaust disperses.
+
+## 4.0.0-dev.63-shaped-exhaust
+
+- Shape thruster exhaust so it expands after leaving the nozzle and gradually tapers to a point.
+
+## 4.0.0-dev.62-wide-exhaust
+
+- Widen the thruster plume, including its bright core and softer outer glow, so the exhaust reads more clearly in flight.
+
+## 4.0.0-dev.61-flight-vfx
+
+- Replace the cockpit cube with a 3D console, joystick, throttle and seat. Match its collision and riding position to the new model.
+- Render thruster exhaust with a dedicated animated shader. Plume length and glow follow the delivered thrust after fuel limits, and the effect follows the rendered ship as it turns.
+
+## 4.0.0-dev.60-tacz-impact
+
+- Restore TaCZ impact particles and sounds on Lunar hulls. Lunar reports where the impact occurred in the world and which backing block was struck, and particles now follow the ship surface normal.
+- Test the full projectile segment against Lunar hulls before comparing hit distances with the terrain, so a nearby terrain hit does not prematurely shorten the hull ray.
+
+## 4.0.0-dev.59-flight-camera
+
+- Aim the cockpit in yaw and pitch with the mouse. The HUD uses a ring for the commanded direction and a crosshair for the hull's current heading. W/S follows the nose while Space and X still command vertical movement.
+- Switch to a third-person view centered on the hull when seated, frame the full hull by default, and use the mouse wheel to zoom. Leaving the seat restores the previous camera mode.
+- Redraw the cockpit and thruster textures. Place thruster outlets and track wheels using the player's view direction. Shipboard blocks that select from candidate facing directions now try directions in view order.
+
+## 4.0.0-dev.58-ship-interaction
+
+- Cache terrain tiles across map visits during the current connection so reopening the map can display previously loaded terrain immediately.
+- Improve Lunar block targeting against terrain while the hull is grounded and keep player movement from getting caught on intersecting collision faces.
+- Give flight descent its own binding, X by default, to keep Ctrl available for sprint. Space still ascends.
+- Assemble a ship by placing the assembler against its hull and using it with an empty hand. It finds the face-connected structure automatically, so disconnect the hull from fixed supports before assembling.
+
+## 4.0.0-dev.57-flight
+
+- Add a Lunar flight cockpit and one-way thrusters. Move the mouse horizontally to set the heading, hold A/D to change the bank angle, use W/S for forward and reverse, and use jump/sprint for altitude. The cockpit holds the selected bank angle when A/D are released and keeps the pitch level. Hold the free-look key to look around without changing the heading.
+- Align thrust with the placed nozzle and calculate torque around the ship's center of mass. The cockpit spends coal or charcoal according to thrust use. The flight HUD shows speed, altitude, thrust limitations and fuel in the diagnostics view.
+
+## 4.0.0-dev.56-assembler
+
+- Add the Ship Assembler for moving a hand-built structure into a Lunar hull. Sneak-use the item to select two opposite corners, then place the assembler inside the selection and use it with an empty hand. Assembly requires one registered vehicle core and preserves its ownership, track data and reinforcement.
+
+## 4.0.0-dev.55-lunar
+
+- Bundle Lunar with MoveEarth on both sides. Lunar now handles shipyard construction, vehicle ownership and reinforcement, mining cargo and raid airships. This build targets fresh worlds.
+- Remove Create, Aeronautics, Create Big Cannons, Warnautics, Loconautics and their related integrations from the required stack. Remove their parts from the shipyard palette and replace warehouse decoration and required crafting materials with vanilla blocks and items.
+- Mekanism and Mekanism Generators are optional. Their guarded integration can still be used when installed.
+- Use redstone to drive track ends and power the Nether gate generator and blaze-rod refiner. The refiner uses adjacent lava for heat and still accepts item automation.
+- Use a lead on owned mining cargo, then on a nearby vehicle core from your nation, to tow it. The cargo can still be seized by another nation and pays out after crossing into the receiving nation's territory.
+
+## Installation and updates
+
+- Update both server and client to use the complete feature set, which includes new shipyard/mining-plant blocks, the built-in map, and law/treaty screens and networking. The font adjustments alone require only a client update.
+- Use the official TaCZ 1.2.0-hotfix for Minecraft 1.21.1 NeoForge. Remove the custom early-stencil initialization patch for first-person rendering with Veil following the upstream fix.
+- Replace JourneyMap with MoveEarth's built-in map to give players a shared map interface and information set. Remove JourneyMap from both server and client.
+- Replace Sentry Mechanical Arm integration with TACZ Turrets' Scrap Turret so fixed defences are available earlier in progression. Install the supported TACZ Turrets version and its dependencies on both sides.
+
+## Shipyards, design and construction
+
+- Add shipyards for designing vessels and building them with treasury TC. Frame pillars and a connecting ceiling define the construction volume; a two-block-wide workbench beside a pillar completes the facility. Show its bounds and explain invalid structures.
+- Enter a dedicated design plot from the workbench and edit using the creative inventory and hotbar. Support saving, reopening and returning while keeping normal inventory and game-mode restoration separate from design state. Prevent design-item exports and Jobs earnings during design.
+- Combine allowed-mod rules with individual block exclusions to make supported parts easier to use. Include approved vanilla, Create, CBC, CDG, Aeronautics and other parts; exclude storage, ammunition, creative-only items and progression rewards that require separate acquisition. Keep shipyard tabs out of ordinary creative mode.
+- Make costs predictable with structural, functional and expensive-material grades priced at 0.1/1/5 TC, rounding up once after summation. Confirm the quote, charge the treasury and construct a Sable body bound to its vehicle core. Respect existing configurations that explicitly disable paid construction.
+- Explain the requirement for exactly one vehicle core and a connected design, distinguishing missing cores, multiple cores and disconnected blocks. Fix vehicle-core placement in design mode and false obstruction checks against ships outside the construction volume. Report obstruction types and coordinates.
+- Expand reopened design plots to the shipyard's current interior so enlarging a facility also benefits existing drafts. Restore placement/break sounds and break particles, and preserve Super Glue and Super Honey Glue regions through saving, reopening and construction.
+- Persist transaction history and recovery designs to prevent duplicate payments or output. Keep interrupted or uncertain builds pending operator review rather than automatically regenerating or refunding them. Arbitrary block-entity settings and running-machine tests inside design plots remain unsupported.
+
+## Mining plants and physical cargo
+
+- Add fixed mining plants in unused resource regions and cargo containers carried by Sable bodies, making resource control and transport part of gameplay. Protect the plant itself and allow its owner to build defences in the surrounding one-chunk ring.
+- Provide a dashboard for ownership, production stock, dispatch and capture. Give new plants a mining-site appearance with drilling towers, processing machinery, pipes and tanks, and display the plant and outer-ring bounds. Existing plants are not automatically rebuilt.
+- Require physical delivery across the receiving nation's effective territory boundary before issuing resources. Non-allied nations can seize cargo in transit, and its former owner can recover it. Wait for an eligible recipient or inventory space instead of losing the reward.
+- Reserve production stock at dispatch and cap container capacity and concurrent shipments to prevent production inflation. Adjust rewards using boundary distance without rewarding waiting or detours. Long-distance and multiple-container profitability still needs playtesting.
+- Add defender-selected centre times, battle notice and capture cooldowns to reduce surprise attacks. Use the entire plant body as the capture area: other nations' members pause progress, and the initiator leaving the area cancels the attempt. Close the dashboard after a successful start and show remaining time and pause reasons on a boss bar.
+- Make single-player testing easier with manual generation on low dry terrain and loading of required chunks. When targeting the player's own chunk, try a position 48 blocks ahead instead. Report rejection reasons with coordinates without overwriting existing equipment or players.
+
+## Chunk claims and territory
+
+- Add core-bound chunk claims and unclaiming to make boundaries easier to manage on the map. Require edge connectivity to the base; prevent removal of core/vault chunks and chunks whose removal would split the base.
+- Reduce travel needed for expansion with map-based bulk claims: select up to 32 chunks per operation within eight chunks of the player on each horizontal axis. Validate connectivity and conflicts with foreign territory, reservations and protected facilities on the server.
+- Make outpost placement easier: `/claim outpost` highlights the current chunk and displays instructions; right-click the ground to place the core or left-click to cancel.
+- Add `/claimmigration preview` and `/claimmigration apply` so existing worlds can be inspected before migration. Abort on conflicts or disconnected results, and avoid duplicate claims on repeated application. Applying the migration to a production world remains a separate step.
+- Prevent wilderness respawn bases by checking effective territory when placing beds and registering bed respawn points. Check both bed halves during placement. Also reject nation founding while dead or spectating, or from dedicated design/PvP worlds.
+
+## Built-in world map and annotations
+
+- Add a built-in world map on J for viewing and managing territory, bases and mining plants. Switch between movement, territory, district and paint tools; right-drag to select territory/district ranges and open their action menu.
+- Render actual surface blocks and height so roads, buildings and water are visible while planning. Dedicated servers use saved-terrain premapping and incremental updates; single-player uses nearby loaded chunks.
+- Make premapping easier: `/worldmap terrain premap` without arguments processes saved chunks inside the current dimension's world border. Mapping does not generate new chunks or force-load them.
+- Add left-drag freehand drawing, straight lines, a stroke eraser, colours, line widths, undo/redo and automatic saving for transport routes and operational maps. Support pins/text and personal or national sharing; editing shared national annotations requires diplomacy-management permission.
+
+## Domestic laws and international treaties
+
+- Add submission, approval/voting, enactment, amendment and repeal proposals for laws, constitutions, government changes and treaties. Monarchies use royal ratification; democracies require a majority of the electorate fixed at submission. Deliberation lasts four cumulative opening hours.
+- Freeze submitted content to prevent changes after approval, and require all parties to approve the same version before enactment. Amendments and repeals also need approval; existing terms remain effective during deliberation. Allow unilateral notice to end an individual treaty after a provisional four cumulative opening hours.
+- Let players inspect enforceable terms with a Scratch-style Trigger → Condition → Action workspace. Drag separate event, condition and action blocks into typed sockets; right-click connected blocks to edit their parameters. Use panning, arrangement, deletion, undo/redo and a full review step before submission. Support pre-attack, pre-placement/replacement and pre-break events; acting nation, target nation, target type and location conditions; and denial or district railway-edit permissions. Free text is supplementary and is not automatically enforced.
+- Connect non-aggression to attacks on players, territory and vehicles, new Sieges and turret player targeting. Railway districts can grant another nation manual placement/removal of vanilla and Create tracks across up to 1,024 map-selected chunks, optionally prohibiting the owner's own track edits. Container, door and vehicle-assembly permissions are not included.
+- Make agreements easier to find with Domestic laws and International treaties tabs inside S2 Hub, status filters and compact list rows. Select an entry and open it with right-click, Details or Enter. Preserve drafts, filters and viewing positions per tab.
+- This is a partial implementation of the law/treaty system. Switching to democracy is supported, but representative elections, terms of office and government selection during nation founding are not implemented.
+
+## S2 Hub, typography and screen presentation
+
+- Make destinations easier to discover with a dark sidebar, pictograms, selection indicators, attention counts and home information cards linking to details. Separate War from Recovery and rename the ambiguous notification entry to Discord & alerts.
+- Clarify upkeep timing with today/tomorrow/date and JST time, plus opening-window context. Remove the repeated ruler name from home and give important actions such as kingship transfer confirmations that identify their target and consequences.
+- Improve contrast against bright backgrounds with opaque panels/dialogs and clearer text, secondary text and borders. Fix background blur and duplicate backgrounds in custom screens.
+- Improve Japanese text clarity and spacing with physical-pixel DotGothic16 rendering and solid edges instead of pale antialiased outlines. In dev.53, unify width measurement, truncation, wrapping and centring with the rendered face; adjust glyph size, baseline and shadow alignment as well.
+
+## Combat balance, compatibility and administration
+
+- Adjust standard TaCZ LMGs, sniper/marksman rifles and special-ammunition attachments to reduce ordinary/blaze-rod weapon disparities and distinguish heavy-weapon handling. Strengthen held/aiming/reloading movement penalties, especially for anti-materiel rifles. Adjust SCAR-H aiming time, movement and recoil while retaining damage, penetration and rate of fire. Exclude retired FMIC, CCRP and CIB packs from balancing.
+- Let Scrap Turrets target hostile nationals in range regardless of Siege state for peacetime defence. Restrict them to fixed placement in their own territory, a 32-block range and supported single-shot, non-explosive guns. Recheck diplomacy and existing peacetime territory protection at impact.
+- Halve warehouse captain/guard HP and guard damage to reduce warehouse assault difficulty.
+- Prevent missing bullet impacts with TaCZ Tweaks and Sable by disabling TaCZ's native Sable integration at runtime when both are present and using TaCZ Tweaks' integration instead.
+- Align scope PIP composition with TaCZ's rendering path and fix buffer initialization in the OpenGL 4.5 reinforcement renderer. Support old and new Immersive Paintings registration paths to prevent integration-Mixin startup failures.
+- Add the operator command `/moveeartheconomy cleardebt` for repeat upkeep testing. Clear overdue state and schedule the next normal charge without changing treasury balances.
+
+---
+
+# Detailed development-build history
+
+## 4.0.0-dev.54
+
+- Make law and treaty construction easier to understand without restricting it to predefined treaty templates: replace clause cards with a Scratch-style workspace inside S2 Hub. Drag events, condition blocks and actions into matching sockets; edit parameters with right-click, pan the canvas, arrange scripts and use undo/redo. Show connection feedback and a textual preview, followed by a full review step before submission.
+- Prevent incomplete or misleading rules from being submitted: require explicit conditions and an action, reject incompatible connections atomically and block submission while loose blocks remain. Existing clauses open as connected scripts and compile back to the same server terms. Continue using existing approval, district and enforcement checks; supported conditions are ANDed within each script. This editor does not add arbitrary nested OR/NOT operators or new enforcement capabilities.
+- Update the client to use the new editor. Server packet formats and enforcement behaviour are unchanged; an existing dev.53 server supports the resulting clauses.
+
+## 4.0.0-dev.53
+
+- 独自UIでは文字の形と字間が合わず、英数字が間延びし、上下の余白も不自然でした。字幅、折り返し、省略、中央揃えの計算には、描画に使うフォントと同じ寸法を使うようにしました。文字の見える部分が既存の行内に収まるよう大きさと基準線を調整し、句読点や下に伸びる英字も同じ基準で配置します。この表示変更の反映にはクライアント側MODの更新が必要です。
+
+## 4.0.0-dev.52
+
+- S2 Hubなどの文字の輪郭が薄くぼやけて見えるため、独自UIフォントのグレースケール平滑化を外し、画面の実ピクセルで輪郭を描くようにしました。文字の影も実ピクセルに揃えます。文字幅・操作領域は維持し、この表示変更の反映にはクライアント側MODの更新が必要です。
+
+## 4.0.0-dev.51
+
+- 国内の取り決めと国家間の合意を探しやすくするため、「統治・法・条約」を「国内法」「国家間条約」の主タブに分けました。憲法・統治制度の変更は国内法側にまとめ、各タブに承認待ち・有効・履歴の状態フィルターを設けました。
+- 多くの条約を見渡せるよう、国家間条約は条約名・相手国・状態の1行リストで表示します。左クリックで選択し、右クリックまたは詳細ボタンでその1件の内容を開けます。選択後のEnterでも詳細を開けます。
+- タブの切り替えで作業を失わないよう、状態フィルター・ページ・閲覧位置・編集中の内容をタブごとに保持します。新規作成は国内法タブでは国内の取り決め、国家間条約タブでは条約を選択した状態で始まります。一覧の分類と件数はサーバー側でページ分割前に判定するため、別タブの項目が一覧に混ざりません。新しい一覧にはサーバー・クライアント両方の更新が必要です。
+
+## 4.0.0-dev.50
+
+- 国家の操作場所を揃え、承認すべき内容を見つけやすくするため、「統治・法・条約」をS2 Hubの左メニューに組み込みました。承認待ち・有効な取り決め・履歴を分け、詳細では条項と国ごとの承認状況を表示します。投票・発効などは現在の状態で必要な操作だけを表示します。
+- 法や条約の実行内容を画面で確認できるよう、「いつ → 条件 → 実行」を組み合わせるブロックエディターを追加しました。ブロックの追加・削除・ドラッグによる並べ替え、条件の選択、地図での適用区画選択をS2 Hub内から行えます。補足文は任意で、実行内容は条項ブロックから決まります。
+- 初版のブロックは、攻撃前・ブロック設置／置換前・破壊前、行動する国・対象国・対象の種類・場所、操作拒否・区画内の線路編集許可に対応します。国内法・憲法は自国の行動に適用し、相手国の行動を含める場合は相手国の批准も必要な国家間条約として作ります。明示的な拒否は許可より優先します。線路の許可は手動の編集に限定し、砲撃の破壊許可にはなりません。
+- 以前の不可侵・鉄道区画条約は同じ効果のブロックとして読み込みます。旧版の法律・憲法の本文記録は保持し、自動執行する場合は改定でブロックを追加します。投票期限は開放時間の累計4時間を維持します。新しい画面・条項の通信にはサーバー・クライアント両方の更新が必要です。
+
+## 4.0.0-dev.49
+
+- 国内の取り決めと国家間の合意をゲーム内で確認できるよう、S2 Hubの外交に「統治・法・条約」を追加しました。法律・憲法・統治制度変更・不可侵条約・鉄道区画条約の提出、承認・投票、発効、改定、廃止案の提出を行えます。法律・憲法の自由記述は記録用で、本文に書いた禁止や税金は自動執行されません。
+- 承認前に一方的な変更が通らないよう、既存国家は君主制から始め、君主制は国王の批准、民主制は提案時の国民の過半数で可決します。制度変更も変更前の手順で決め、条約は全当事国が同じ内容を承認します。投票期限は開放時間の累計4時間です。改定・廃止案の審議中は元の内容が有効です。代表者選挙・任期と、残りの条約は後続実装です。
+- 批准した取り決めを実際の保護に反映するため、不可侵条約を国民・領土・車両への攻撃、新規Siegeとタレットの対人照準に接続しました。鉄道区画は地図から最大1,024チャンクを選び、相手国にバニラ・Createの線路の設置と撤去を許可できます。所有国の線路編集を禁止する指定も可能です。倉庫・ドア・車両組立などの権限は含みません。
+- 条約から抜け出せない状態を防ぐため、相手国の承認なしで個別条約の終了を予告できます。暫定で開放時間の累計4時間後に終了し、それまでは条約が有効です。新しい操作画面にはサーバー・クライアント両方の更新が必要です。従来の基礎通信形式は維持しています。
+
+## 4.0.0-dev.48
+
+- 作戦図や輸送ルートを手軽に描けるよう、地図のペイントを左ドラッグの自由描画に変更しました。ペン・直線・消しゴム、色・線幅、元に戻す・やり直すを使えます。右ドラッグで地図を動かせます。
+- 描くたびに保存画面を開く手間を減らすため、線はドラッグを離すと自動保存します。消しゴムは線単位で削除します。個人用と国内共有を選べ、国内共有の編集には外交管理権限が必要です。ピン・文字・既存注釈の編集もツール欄から使えます。サーバー・クライアント両方の更新が必要です。
+
+## 4.0.0-dev.47
+
+- 専用ワールドに領土が作られる問題を防ぐため、死亡・観戦中や造船用・PvP用ワールドからの建国をサーバー側で拒否するようにしました。建国が失敗した場合は、設置地点の草花などを復元します。
+- 拡大率や画面サイズによって地図が欠け続ける問題を防ぐため、表示する地形タイル数がキャッシュに収まるよう表示精度を調整します。地図表示の修正にはクライアント側の更新が必要です。
+
+## 4.0.0-dev.46
+
+- 倉庫攻略の難度を下げるため、警備隊長のHPを360から180、警備員のHPを72から36へ減らし、警備の与えるダメージを半分にしました。出現済みの警備も残りHPの割合を保って切り替わります。サーバー側の更新で反映されます。
+
+## 4.0.0-dev.45
+
+- 事前マッピングで半径を計算する手間を減らすため、引数なしの `/worldmap terrain premap` で現在のディメンションのワールドボーダー内にある保存済みチャンクを対象にしました。地図の操作にはdev.44のクライアントも使えます。
+
+## 4.0.0-dev.44
+
+- ワールドマップで道路・建物・植生・水辺を見分けられるよう、実際の表面ブロックと高さから色を描画します。ズーム時は1ブロックまで表示します。
+- 稼働中の負荷を抑えるため、専用サーバーでは保存済み地形の事前マッピングと、読み込み・変更のあったチャンクの差分更新を使います。シングルプレイでは周囲の読み込み済みチャンクを表示します。地形表示にはサーバー・クライアント両方の更新が必要です。
+
+## 4.0.0-dev.43
+
+- 採掘プラントの占領中に本体内で動けるよう、青枠の本体全体を占領範囲にしました。本体内に他国民が入ると進行が止まり、開始した人が本体から出ると中断します。
+- 占領開始の成否と残り時間が分かるよう、開始が通ると操作画面を閉じ、残り時間と停止理由をボスバーに表示します。開始できなかった場合は画面に理由が表示されます。サーバー・クライアント両方の更新が必要です。
+
+## 4.0.0-dev.42
+
+- 前哨基地コアの設置座標を調べる手間を減らすため、`/claim outpost` を実行すると現在地のチャンクに枠と設置案内が表示されるようにしました。枠内の地面を右クリックで確定し、左クリックでキャンセルできます。サーバー・クライアント両方の更新が必要です。
+
+## 4.0.0-dev.41
+
+- TaCZ TweaksとSableを併用すると弾が着弾しなくなる問題を防ぐため、両方が入っている環境ではTaCZ本体のSable対応を実行時に無効にします。動く機体への対応にはTaCZ Tweaks側のSable設定を使います。サーバー・クライアント両方の更新で反映されます。
+
+## 4.0.0-dev.40
+
+- 領土や区域を選ぶたびにメニューを辿る手間を減らすため、MoveEarth内蔵のワールドマップを追加しました。初期キーはJです。左ドラッグで移動、ホイールで拡大・縮小、領土・区域モードでは右ドラッグの終点で操作メニューを開きます。メニュー外を左クリックすると選択を解除します。
+- 地図で使える情報を全員で揃えるため、JourneyMapを禁止対象に戻しました。クライアントとサーバーの両方からJourneyMapを外し、MoveEarth-Addtionalを更新してください。MoveEarthに保存済みの領土・拠点・書き込みは内蔵地図に表示します。
+
+## 4.0.0-dev.39
+
+- 確認や入力の途中で画面がぼやけたり、背景が二重に描かれたりする問題を防ぐため、Discord・Wikiの外部リンク確認と地図の書き込み画面を共通の不透明な背景に揃えました。クライアント側MODの更新で反映されます。
+
+## 4.0.0-dev.38
+
+- 背景が明るい場面でもS2 Hubなどの文字と境界を見分けやすくするため、共通画面の背景とパネルを不透明にし、本文・補足・境界線の明度差を広げました。共通ボタンとタブの文字は影なしで表示します。クライアント側MODの更新で反映されます。
+
+## 4.0.0-dev.37
+
+- Immersive Paintings 0.8.0で登録処理が変わり、絵画アップロード制限の連携で起動に失敗する問題を修正しました。旧版・新版それぞれの登録処理で国家所属と日次上限を確認し、登録成功分だけを集計します。
+
+## 4.0.0-dev.36
+
+- 平時でも敵対関係にある国の接近を警戒できるよう、Scrap TurretはSiegeの有無を問わず射程内の敵対国民を標的にします。中立・同盟・無所属のプレイヤーは対象外です。着弾時も敵対関係を再確認し、既存の平時領土保護を適用します。
+
+## 4.0.0-dev.35
+
+- 序盤から拠点を守れるよう、Createの回転動力を使うSentry Mechanical ArmからTACZ TurretsのScrap Turretに切り替えました。鉄・銅・木材で作り、TaCZの銃と弾薬を補給して使います。
+- タレットを拠点防衛に限るため、自国領での固定設置、射程32ブロック、対応銃は単発・非爆発のセミオートに制限します。プレイヤーを攻撃できるのは、防衛中のSiegeの攻撃側が同じ拠点領土に入った場合です。クライアントとサーバーのModpackを揃えてください。
+
+## 4.0.0-dev.34
+
+- 拠点を広げるたびに各チャンクへ移動する手間を減らすため、JourneyMapの全画面地図から近くのチャンクを一括Claimできるようにしました。現在地のチャンクからX・Zそれぞれ8チャンク以内、1回32チャンクまでです。他国領・保護施設との重複や、辺で自国拠点につながらない範囲は一括で拒否します。サーバー・クライアント両方の更新が必要です。
+
+## 4.0.0-dev.33
+
+- 全員が同じ領土境界を確認できるよう、JourneyMapの全画面地図に国家の領土・首都・前哨基地・採掘プラントを表示します。地図からClaimと解除を行えます。変更するチャンクに立つ必要があり、権限や隣接の条件はチャットコマンドと共通です。JourneyMapのJキーと競合するため、捕虜・護送画面の初期キーはIに移しました。
+- 外交区画の検討や輸送経路の共有に使えるよう、地図上でDistrictの候補を選び、ピン・文字・線・範囲を書き込めます。書き込みは個人用か国内共有を選べます。サーバー・クライアント両方の更新とJourneyMapの導入が必要です。
+
 ## 4.0.0-dev.32
 
 - 設計段階で接着範囲も決められるよう、造船モードで超接着剤・超蜜着剤を使用できるようにしました。既存の範囲選択操作を使い、保存・再編集・建造した船にも接着範囲を引き継ぎます。区画外や他人の設計には接着できません。1設計の接着範囲は最大128件です。サーバー・クライアント両方の更新が必要です。
@@ -177,7 +2120,7 @@
 ## Paid shipyard construction and real vehicle operation
 
 - Enable paid construction for new configurations after isolated Sable payment/generation/save/restart and interruption checks. Existing explicit `paidConstructionEnabled = false` remains respected; enable it in `config/moveearth/shipyard.toml` to use construction.
-- Verified one quoted treasury payment and one owned/core-bound Sable body, including repeated confirmation and restart.
+- Verified one quoted treasury payment and one owned/core-bound Sable body, including repeated confirmation and restart. A generated CDG/Create/MoveEarth tracked vehicle consumed fuel, moved and turned under real server physics; steering-wheel input and redstone engine control responded.
 - Preserve recovery blueprints and incomplete status if the completion write fails. Persist the vehicle identity before assembly, retain generated-body identity for review, and keep notification failures outside the committed transaction.
 - Prevent the 1,024-job history cap from permanently disabling construction: prune only oldest terminal receipts as needed, never pending/review/unknown records. Inconsistent completion flags remain blocking.
 - Verified restart safety after forced process termination during partial placement and after an injected final-receipt failure following body serialization. Interrupted construction retains the payment and existing output for operator review; automatic refunds/replacements remain intentionally disabled to prevent duplication.
@@ -194,6 +2137,7 @@
 
 ## Shipyard usable parts, mod tabs and expandable drafts
 
+- Added all six MoveEarth track wheels at 1 TC each, including connected belt previews while design machinery remains stopped and builder attribution for generated tracks.
 - Replaced the per-block allow-list with an allowed-mod list and a block deny-list with exclusion reasons. MoveEarth, Minecraft, Create, CBC, CDG, Aeronautics and Simulated each have a searchable design tab. Newly introduced parts in approved mods do not require price-table entries to be usable.
 - Swivels, steering wheels, throttles, docking parts, Create bearings/pistons/circuits and other approved-mod parts are available. Storage, ammunition, creative-only parts, infrastructure and progression rewards remain excluded. Blaze burners (including their alternate block representation) and Nether wart cannot bypass warehouse/PvP acquisition through the shipyard.
 - Native block-item placement records paired doors, large-machine secondary parts and huge CDG engine shaft replacements. Bounds/rule/count failures or save failures roll back the complete edit. Paid placement callbacks cannot write cells or states outside the saved design; unfinished builds keep machinery stopped.

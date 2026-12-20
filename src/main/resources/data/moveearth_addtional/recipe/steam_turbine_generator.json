@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "RHP",
+    " S "
+  ],
+  "key": {
+    "C": {
+      "item": "moveearth_addtional:copper_coil"
+    },
+    "R": {
+      "item": "moveearth_addtional:turbine_rotor"
+    },
+    "H": {
+      "item": "moveearth_addtional:pressure_housing"
+    },
+    "P": {
+      "item": "moveearth_addtional:early_circuit"
+    },
+    "S": {
+      "item": "moveearth_addtional:steel_plate"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_turbine_generator",
+    "count": 1
+  }
+}

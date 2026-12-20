@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["ICI","PEP","ICI"],"key":{"C":{"item":"moveearth_addtional:copper_plate"},"I":{"item":"moveearth_addtional:iron_plate"},"P":{"item":"moveearth_addtional:insulated_copper_wire"},"E":{"item":"moveearth_addtional:power_port"}},"result":{"id":"moveearth_addtional:cable_reel","count":1}}

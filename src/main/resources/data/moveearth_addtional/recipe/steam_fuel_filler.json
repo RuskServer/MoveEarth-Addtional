@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BHB",
+    "PMP",
+    "BUB"
+  ],
+  "key": {
+    "H": {
+      "item": "minecraft:hopper"
+    },
+    "U": {
+      "item": "minecraft:piston"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_plate"
+    },
+    "P": {
+      "item": "moveearth_addtional:steam_pipe"
+    },
+    "M": {
+      "item": "moveearth_addtional:steam_machine_frame"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_fuel_filler",
+    "count": 1
+  }
+}

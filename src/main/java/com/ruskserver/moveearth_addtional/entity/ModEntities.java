@@ -25,6 +25,12 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(Moveearth_addtional.MODID + ":warehouse_raider"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<com.ruskserver.moveearth_addtional.flight.FlightSeat>> FLIGHT_SEAT =
+            ENTITY_TYPES.register("flight_seat", () -> EntityType.Builder
+                    .of(com.ruskserver.moveearth_addtional.flight.FlightSeat::new, MobCategory.MISC)
+                    .sized(0.1F, 0.1F).clientTrackingRange(10).updateInterval(1)
+                    .noSave().noSummon().build(Moveearth_addtional.MODID + ":flight_seat"));
+
     private ModEntities() {
     }
 }

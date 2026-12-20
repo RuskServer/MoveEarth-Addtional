@@ -1,13 +1,19 @@
 package com.ruskserver.moveearth_addtional.region;
 
-import com.ruskserver.moveearth_addtional.config.RegionResourceConfig;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_RegionSnapshotPacket;
+import com.ruskserver.moveearth_addtional.plant.PlantService;
+import com.ruskserver.moveearth_addtional.terrain.SkyIslandDensity;
+import com.ruskserver.moveearth_addtional.terrain.SkyPlantSites;
+import com.ruskserver.moveearth_addtional.terrain.SkyRegionAtlas;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.TreeMap;
 
 /** Describes the region a player is standing in, and sends it to them. */
 public final class RegionViewService {
@@ -15,31 +21,59 @@ public final class RegionViewService {
     private RegionViewService() { }
 
     public static void send(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new S2C_RegionSnapshotPacket(build(player)));
+        send(player, build(player));
+    }
+
+    static void send(ServerPlayer player, RegionSnapshot snapshot) {
+        if (!snapshot.provinces().isEmpty() && player.connection.hasChannel(S2C_RegionSnapshotPacket.SkyAtlas.TYPE)) {
+            PacketDistributor.sendToPlayer(player, new S2C_RegionSnapshotPacket.SkyAtlas(snapshot));
+        } else if (snapshot.plants() && player.connection.hasChannel(S2C_RegionSnapshotPacket.Sky.TYPE)) {
+            PacketDistributor.sendToPlayer(player, new S2C_RegionSnapshotPacket.Sky(snapshot));
+        } else if (player.connection.hasChannel(S2C_RegionSnapshotPacket.TYPE)) {
+            PacketDistributor.sendToPlayer(player, new S2C_RegionSnapshotPacket(snapshot));
+        }
     }
 
     public static RegionSnapshot build(ServerPlayer player) {
-        if (!RegionProfiles.ready() || !Level.OVERWORLD.equals(player.level().dimension())) {
-            return RegionSnapshot.none();
-        }
-        int region = RegionResolver.regionAt(player.getBlockX(), player.getBlockZ());
-        if (region == RegionGrid.NONE) {
-            return RegionSnapshot.none();
-        }
-        List<String> held = RegionProfiles.exclusivesOf(region);
-        // What the region lacks, without saying who has it. The lack is what
-        // makes a player go and find out; naming the owner here would answer
-        // that for them from a menu.
-        List<String> elsewhere = new ArrayList<>();
-        for (String material : RegionProfiles.exclusiveMaterials()) {
-            if (!held.contains(material)) {
-                elsewhere.add(material);
+        return build(player.serverLevel(), player.getBlockX(), player.getBlockZ());
+    }
+
+    static int regionAt(ServerLevel level, int x, int z) {
+        if (!Level.OVERWORLD.equals(level.dimension())) return 0;
+        if (SkyIslandDensity.isSky(level)) return SkyRegionAtlas.regionAt(x, z);
+        return 0;
+    }
+
+    public static RegionSnapshot build(ServerLevel level, int x, int z) {
+        int region = regionAt(level, x, z);
+        if (Level.OVERWORLD.equals(level.dimension()) && SkyIslandDensity.isSky(level)) return skyRegion(region);
+        return RegionSnapshot.none();
+    }
+
+    private static RegionSnapshot skyRegion(int region) {
+        var resources = PlantService.resourceItems();
+        var counts = new TreeMap<String, int[]>();
+        for (var pad : SkyPlantSites.ALL) {
+            if (!resources.containsKey(pad.material())) continue;
+            int province = SkyRegionAtlas.regionAtChunk(pad.x(), pad.z());
+            if (province != 0) {
+                counts.computeIfAbsent(pad.material(), ignored -> new int[SkyRegionAtlas.REGION_COUNT])[province - 1]++;
             }
         }
-        var assignment = RegionProfiles.assignment(region).orElse(null);
-        return new RegionSnapshot(region, held, elsewhere,
-                assignment == null ? "" : assignment.specialty(),
-                assignment == null ? "" : assignment.shortage(),
-                RegionResourceConfig.exclusiveOutsideShare());
+        var provinces = new ArrayList<RegionSnapshot.PlantProvince>();
+        for (int index = 0; index < SkyRegionAtlas.REGION_COUNT; index++) {
+            var supplies = new ArrayList<RegionSnapshot.PlantSupply>();
+            for (var material : counts.entrySet()) {
+                int[] sites = material.getValue();
+                if (sites[index] > 0) {
+                    supplies.add(new RegionSnapshot.PlantSupply(material.getKey(), sites[index],
+                            Arrays.stream(sites).allMatch(count -> count > 0)));
+                }
+            }
+            supplies.sort(Comparator.comparingInt(RegionSnapshot.PlantSupply::sites).reversed()
+                    .thenComparing(RegionSnapshot.PlantSupply::material));
+            provinces.add(new RegionSnapshot.PlantProvince(index + 1, supplies));
+        }
+        return RegionSnapshot.skyAtlas(region, provinces);
     }
 }

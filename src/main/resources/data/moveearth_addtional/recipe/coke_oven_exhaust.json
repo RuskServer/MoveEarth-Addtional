@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "moveearth_addtional:coke_oven_casing"
+    },
+    {
+      "item": "moveearth_addtional:exhaust_pipe"
+    }
+  ],
+  "result": {
+    "id": "moveearth_addtional:coke_oven_exhaust",
+    "count": 1
+  }
+}

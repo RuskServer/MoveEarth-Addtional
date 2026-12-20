@@ -19,7 +19,7 @@ public record ShipBlueprint(UUID id, UUID nation, String name, int width, int he
             throw new IllegalArgumentException("Invalid blueprint limits");
         Map<BlockPos,BlockState> copy=new LinkedHashMap<>();
         blocks.forEach((p,s)->{if(p.getX()<0 || p.getY()<0 || p.getZ()<0 || p.getX()>=width
-                || p.getY()>=height || p.getZ()>=depth || !ShipyardPalette.allowed(s))
+                || p.getY()>=height || p.getZ()>=depth || s.isAir())
             throw new IllegalArgumentException("Invalid blueprint block"); copy.put(p.immutable(),s);});
         blocks=Collections.unmodifiableMap(copy);
         glue=List.copyOf(glue);
@@ -41,6 +41,9 @@ public record ShipBlueprint(UUID id, UUID nation, String name, int width, int he
             for(var d:net.minecraft.core.Direction.values()){
             BlockPos n=p.relative(d);if(blocks.containsKey(n)&&!seen.contains(n))q.add(n);}}
         return seen.size()==blocks.size();
+    }
+    public boolean hasExcludedParts(ShipyardPaletteSettings palette) {
+        return blocks.values().stream().anyMatch(state -> !ShipyardPalette.allowed(state, palette));
     }
     public ShipyardPrice.Breakdown price() {
         int structural=0,functional=0,expensive=0;

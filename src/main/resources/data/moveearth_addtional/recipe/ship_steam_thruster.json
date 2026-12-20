@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BIB",
+    "PSP",
+    "BIB"
+  ],
+  "key": {
+    "B": {
+      "item": "moveearth_addtional:steel_plate"
+    },
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "P": {
+      "item": "moveearth_addtional:steam_pipe"
+    },
+    "S": {
+      "item": "moveearth_addtional:steam_machine_frame"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:ship_steam_thruster",
+    "count": 1
+  }
+}

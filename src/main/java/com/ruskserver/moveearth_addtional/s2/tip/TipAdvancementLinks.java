@@ -9,12 +9,7 @@ import java.util.Map;
  */
 public final class TipAdvancementLinks {
     /** MoveEarth advancement path to the tip that explains what comes after it. */
-    static final Map<String, String> NEXT_TIP = Map.of(
-            "industry/andesite_alloy", "industry_water_wheel",
-            "industry/rotation", "industry_brass",
-            "industry/iron_sheet", "industry_steam",
-            "industry/brass", "industry_electricity",
-            "industry/electricity", "industry_mekanism");
+    static final Map<String, String> NEXT_TIP = Map.of();
 
     private TipAdvancementLinks() { }
 

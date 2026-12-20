@@ -67,13 +67,23 @@ public record C2S_RequestTerritoryMapPacket(ResourceLocation dimension) implemen
                                     core.dimension().toString())
                             .thenComparingInt(core -> core.pos().getX())
                             .thenComparingInt(core -> core.pos().getZ()))
-                    .limit(MAX_CORES)
-                    .map(core -> new S2C_TerritoryMapPacket.CoreEntry(
+                    .flatMap(core -> {
+                        if (!territories.usesChunkClaims()) return java.util.stream.Stream.of(new S2C_TerritoryMapPacket.CoreEntry(
                             core.nationId(), core.dimension(), core.pos().getX() >> 4,
                             core.pos().getZ() >> 4, NationUpkeepService.effectiveTerritoryRadius(
                                     player.server, core.nationId(), core.radius()),
                             S2C_TerritoryMapPacket.CoreState.valueOf(core.state().name()),
-                            core.type() == TerritorySavedData.CoreType.CAPITAL))
+                            core.type() == TerritorySavedData.CoreType.CAPITAL));
+                        var anchor = new net.minecraft.world.level.ChunkPos(core.pos());
+                        var state = S2C_TerritoryMapPacket.CoreState.valueOf(core.state().name());
+                        return territories.claimedChunks(core).stream()
+                                .filter(chunk -> territories.coreControlsChunk(player.server, core, chunk))
+                                .sorted(Comparator.comparingLong(chunk -> chunk.toLong()))
+                                .map(chunk -> new S2C_TerritoryMapPacket.CoreEntry(core.nationId(), core.dimension(),
+                                        chunk.x, chunk.z, 0, state,
+                                        chunk.equals(anchor) && core.type() == TerritorySavedData.CoreType.CAPITAL));
+                    })
+                    .limit(MAX_CORES)
                     .toList();
             LinkedHashSet<UUID> referencedNations = new LinkedHashSet<>();
             for (S2C_TerritoryMapPacket.CoreEntry core : candidateCores) {

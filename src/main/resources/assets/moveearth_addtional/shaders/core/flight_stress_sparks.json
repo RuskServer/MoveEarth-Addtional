@@ -1,0 +1,9 @@
+{
+  "vertex": "moveearth_addtional:flight_stress_sparks",
+  "fragment": "moveearth_addtional:flight_stress_sparks",
+  "samplers": [],
+  "uniforms": [
+    { "name": "SparkView", "type": "matrix4x4", "count": 16, "values": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1] },
+    { "name": "SparkProjection", "type": "matrix4x4", "count": 16, "values": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1] }
+  ]
+}

@@ -1,8 +1,9 @@
 package com.ruskserver.moveearth_addtional.s2.territory;
 
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import static com.ruskserver.moveearth_addtional.analytics.provenance.MutationRejectionAudit.rejected;
 
-import com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,8 +53,8 @@ public final class RemoteBlockPlacement {
     private static Optional<UUID> launcherNation(ServerLevel level, TerritorySavedData territories,
                                                  @Nullable BlockPos launcher) {
         if (launcher == null) return Optional.empty();
-        Optional<UUID> vehicleNation = SableVehicleTopology.at(level, launcher)
-                .map(context -> context.vehicle().nationId());
+        Optional<UUID> vehicleNation = VehicleSpace.movingVehicleAt(level, launcher)
+                .map(context -> context.nationId());
         if (vehicleNation.isPresent()) return vehicleNation;
         return territories.controllingNation(level.getServer(), level.dimension().location(), launcher);
     }

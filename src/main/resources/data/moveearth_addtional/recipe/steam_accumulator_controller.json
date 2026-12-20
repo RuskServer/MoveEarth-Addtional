@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BRB",
+    "IFI",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "moveearth_addtional:bronze_plate"
+    },
+    "F": {
+      "item": "moveearth_addtional:steam_machine_frame"
+    },
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_accumulator_controller",
+    "count": 1
+  }
+}

@@ -61,14 +61,14 @@ public final class MarketService {
         return station;
     }
 
-    private static boolean inPickupReach(ServerPlayer player, UUID stationId) {
+    static boolean inPickupReach(ServerPlayer player, UUID stationId) {
         MarketStationSavedData.Station station = pickupStation(player.server, stationId);
         return station != null && player.level().dimension().location().equals(station.dimension())
                 && MarketOrderRules.inReach(player.distanceToSqr(station.pos().getX() + 0.5,
                         station.pos().getY() + 0.5, station.pos().getZ() + 0.5));
     }
 
-    private static boolean local(ServerPlayer player, UUID stationId) {
+    static boolean local(ServerPlayer player, UUID stationId) {
         MarketStationSavedData.Station station = activeStation(player.server, stationId, true);
         return station != null && player.level().dimension().location().equals(station.dimension())
                 && MarketOrderRules.inReach(player.distanceToSqr(station.pos().getX() + 0.5,
@@ -166,9 +166,13 @@ public final class MarketService {
     }
 
     public static int claim(ServerPlayer player, UUID stationId, UUID claimId) {
+        return claimFor(player,stationId,claimId,player.getUUID());
+    }
+
+    static int claimFor(ServerPlayer player, UUID stationId, UUID claimId,UUID owner) {
         if (!inPickupReach(player, stationId)) return 0;
         EconomyLedgerSavedData ledger = EconomyLedgerSavedData.get(player.server);
-        EconomyLedgerSavedData.MarketClaim claim = ledger.marketClaim(player.getUUID(), claimId);
+        EconomyLedgerSavedData.MarketClaim claim = ledger.marketClaim(owner, claimId);
         if (claim == null || !claim.stationId().equals(stationId)) return 0;
         int requested = Math.min(claim.quantity(), claim.item().getMaxStackSize());
         // Take what fits off the goods store and save it before the items move: a crash in between
@@ -176,7 +180,7 @@ public final class MarketService {
         int fits = PlayerHandOff.book(PlayerHandOff.space(player), claim.item().copyWithCount(requested));
         if (fits <= 0) return 0;
         try (PlayerHandOff.HandOff handOff = PlayerHandOff.begin(ledger)) {
-            if (!ledger.reduceClaim(player.getUUID(), claimId, fits) || !handOff.commit(player)) return 0;
+            if (!ledger.reduceClaim(owner, claimId, fits) || !handOff.commit(player)) return 0;
         }
         PlayerHandOff.give(player, claim.item().copyWithCount(fits));
         return fits;

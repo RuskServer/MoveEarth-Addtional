@@ -2,6 +2,16 @@ package com.ruskserver.moveearth_addtional.plant;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 final class PlantRulesTest {
+ @Test void captureIncludesTheWholePlantAndRoof() {
+     assertTrue(PlantRules.captureArea(-16, 65, -16, -1, -1, 64));
+     assertTrue(PlantRules.captureArea(-0.01, 75, -0.01, -1, -1, 64));
+ }
+ @Test void captureExcludesTheDefenceRingCavesAndAirAboveTheRoof() {
+     assertFalse(PlantRules.captureArea(-16.01, 65, -16, -1, -1, 64));
+     assertFalse(PlantRules.captureArea(-16, 65, 0, -1, -1, 64));
+     assertFalse(PlantRules.captureArea(-8, 64.99, -8, -1, -1, 64));
+     assertFalse(PlantRules.captureArea(-8, 78, -8, -1, -1, 64));
+ }
  @Test void negativeChunkGeometry(){assertTrue(PlantRules.core(-1,-16,-1,-1));assertFalse(PlantRules.core(0,-16,-1,-1));assertTrue(PlantRules.ring(-32,-32,-1,-1));assertFalse(PlantRules.ring(-33,-32,-1,-1));}
  @Test void fixedThroughputUntilCapacity(){double shortT=PlantRules.referenceSeconds(60,6,30),longT=PlantRules.referenceSeconds(600,6,30);assertEquals(1,PlantRules.dispatchLimit(60,6,30,60,4096)/shortT);assertEquals(1,PlantRules.dispatchLimit(600,6,30,60,4096)/longT);assertEquals(256,PlantRules.dispatchLimit(10000,6,30,60,256));}
  @Test void reservationAndArrivalCannotMintStock(){assertEquals(50,PlantRules.earned(50,10000,6,30,60,256));assertEquals(30,PlantRules.earned(256,0,6,30,60,256));assertEquals(0,PlantRules.earned(0,100,6,30,60,256));}

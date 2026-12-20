@@ -34,8 +34,7 @@ public abstract class WorldMutationTickMixin {
     @WrapMethod(method = "tickBlock")
     private void moveearth$scheduledMachineOrigin(BlockPos pos, Block block, Operation<Void> original) {
         ServerLevel level = (ServerLevel) (Object) this;
-        if(level.dimension().equals(com.ruskserver.moveearth_addtional.shipyard.ShipyardService.DESIGN)
-                ||com.ruskserver.moveearth_addtional.shipyard.ShipyardConstruction.isBuilding(level,pos)) return;
+        if(level.dimension().equals(com.ruskserver.moveearth_addtional.shipyard.ShipyardService.DESIGN)) return;
         if (block instanceof DispenserBlock || block instanceof PistonBaseBlock
                 || level.getBlockState(pos).hasBlockEntity()) {
             try (var scope = ActionContext.push(new WorldMutationGuard.BlockOrigin(level, pos.immutable()))) {

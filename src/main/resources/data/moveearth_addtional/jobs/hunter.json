@@ -1,24 +1,10 @@
 {
-  "display_name": "狩人",
-  "description": "敵対Mobを自分で倒すとXPを獲得します",
+  "display_name": "化学技師",
+  "description": "コークス炉・原始高炉の手動生産でXPを獲得します",
   "max_level": 50,
   "xp_curve": {
     "base": 100,
     "linear": 25,
     "quadratic": 10
-  },
-  "entity_kill": [
-    {
-      "tag": "moveearth_addtional:jobs/hunter/common",
-      "xp": 5
-    },
-    {
-      "tag": "moveearth_addtional:jobs/hunter/dangerous",
-      "xp": 10
-    },
-    {
-      "tag": "moveearth_addtional:jobs/hunter/bosses",
-      "xp": 50
-    }
-  ]
+  }
 }

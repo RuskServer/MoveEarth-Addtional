@@ -1,0 +1,49 @@
+{
+  "materials": [
+    {
+      "item": {
+        "tag": "c:ingots/copper"
+      },
+      "count": 110
+    },
+    {
+      "item": {
+        "tag": "c:gunpowders"
+      },
+      "count": 20
+    },
+    {
+      "item": {
+        "tag": "c:gems/lapis"
+      },
+      "count": 12
+    },
+    {
+      "item": {
+        "tag": "c:rods/blaze"
+      }
+    },
+    {
+      "item": {
+        "item": "moveearth_addtional:steel_plate"
+      },
+      "count": 2
+    },
+    {
+      "item": {
+        "item": "moveearth_addtional:copper_plate"
+      },
+      "count": 2
+    }
+  ],
+  "result": {
+    "type": "ammo",
+    "group": "lc_specialized",
+    "id": "tacz:50bmg",
+    "count": 24,
+    "components": {
+      "minecraft:custom_data": "{moveearth_ap:1b}"
+    }
+  },
+  "type": "tacz:gun_smith_table_crafting"
+}

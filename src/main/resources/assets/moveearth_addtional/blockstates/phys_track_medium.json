@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "moveearth_addtional:block/tracks/phys_track_medium"
+    },
+    "axis=z": {
+      "model": "moveearth_addtional:block/tracks/phys_track_medium",
+      "y": 90
+    },
+    "axis=y": {
+      "model": "moveearth_addtional:block/tracks/phys_track_medium",
+      "x": 90
+    }
+  }
+}

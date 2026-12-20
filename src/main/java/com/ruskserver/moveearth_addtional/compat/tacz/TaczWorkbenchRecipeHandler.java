@@ -1,6 +1,9 @@
 package com.ruskserver.moveearth_addtional.compat.tacz;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
+import com.tacz.guns.api.item.IAmmo;
+import com.tacz.guns.crafting.GunSmithTableIngredient;
+import com.tacz.guns.crafting.GunSmithTableRecipe;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -41,6 +44,7 @@ public final class TaczWorkbenchRecipeHandler {
 
         Map<ResourceLocation, RecipeHolder<?>> recipes = new LinkedHashMap<>();
         int removed = 0;
+        int discounted = 0;
         for (RecipeHolder<?> holder : recipeManager.getRecipes()) {
             ResourceLocation id = holder.id();
             if (TaczWorkbenchRecipePolicy.isLegacyRecipe(id.getNamespace(), id.getPath())
@@ -50,13 +54,33 @@ public final class TaczWorkbenchRecipeHandler {
                 removed++;
                 continue;
             }
-            recipes.put(id, holder);
+            if (id.getNamespace().equals("tacz") && id.getPath().startsWith("ammo/")
+                    && loadedReplacementPaths.contains("ammo_ap/" + id.getPath().substring("ammo/".length()))
+                    && holder.value() instanceof GunSmithTableRecipe recipe
+                    && !(recipe instanceof StandardBatch)
+                    && recipe.getOutput().getItem() instanceof IAmmo
+                    && !FieldEquipment.ap(recipe.getOutput())) {
+                recipes.put(id, new RecipeHolder<>(id, new StandardBatch(recipe)));
+                discounted++;
+            } else {
+                recipes.put(id, holder);
+            }
         }
-        if (removed == 0) {
+        if (removed == 0 && discounted == 0) {
             return;
         }
         recipeManager.replaceRecipes(recipes.values());
         Moveearth_addtional.LOGGER.info(
-                "Replaced {} TaCZ workbench recipes with MoveEarth industrial recipes", removed);
+                "Replaced {} TaCZ workbench recipes and discounted {} standard batches", removed, discounted);
+    }
+
+    // Mark only this in-memory recipe generation so a repeat sync cannot halve costs again.
+    private static final class StandardBatch extends GunSmithTableRecipe {
+        StandardBatch(GunSmithTableRecipe original) {
+            super(original.getResult(), original.getInputs().stream()
+                    .map(input -> new GunSmithTableIngredient(input.getIngredient(),
+                            TaczWorkbenchRecipePolicy.standardCost(input.getCount())))
+                    .toList());
+        }
     }
 }

@@ -40,7 +40,7 @@ final class TerritoryClosureReport {
         if (state.getCollisionShape(level, pos).isEmpty()) {
             return new Hole(pos, state.isAir() ? Reason.AIR : Reason.PASSABLE, state, 0L);
         }
-        if (SiegeSavedData.get(level.getServer()).isReinforcementDisabled(level.dimension().location(), pos)) {
+        if (SiegeSavedData.get(level.getServer()).isReinforcementDisabled(level.getServer(), level.dimension().location(), pos)) {
             return new Hole(pos, Reason.SIEGE, state, 0L);
         }
         boolean shapeCounts = state.getBlock() instanceof DoorBlock || state.getBlock() instanceof TrapDoorBlock

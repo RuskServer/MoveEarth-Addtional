@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "moveearth_addtional:stone_hammer"
+    },
+    {
+      "tag": "moveearth_addtional:hammer_stone"
+    },
+    {
+      "tag": "moveearth_addtional:hammer_stone"
+    },
+    {
+      "tag": "moveearth_addtional:hammer_stone"
+    },
+    {
+      "tag": "moveearth_addtional:hammer_stone"
+    }
+  ],
+  "result": {
+    "id": "minecraft:gravel",
+    "count": 4
+  }
+}

@@ -12,9 +12,15 @@ public final class NationSuccessionScreen extends NationGovernanceScreen {
     private static int nextRequest;
     private final S2NationSnapshot snapshot;
     private int requestId;
-    public NationSuccessionScreen(S2NationSnapshot snapshot) {
+    public NationSuccessionScreen(S2NationSnapshot snapshot, java.util.UUID recipient) {
         super(Component.translatable("screen.moveearth_addtional.governance.succession_title"));
         this.snapshot = snapshot;
+        selected = recipient;
+    }
+    @Override protected void initialLoad() { if (selected != null) reviewSelection(); }
+    @Override public void onClose() {
+        PacketDistributor.sendToServer(new com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_RequestS2HubPacket(
+                com.ruskserver.moveearth_addtional.s2.S2HubTab.MEMBERS));
     }
     @Override protected List<Choice> choices() {
         return snapshot.members().stream().filter(m -> !"owner".equals(m.roleId()))

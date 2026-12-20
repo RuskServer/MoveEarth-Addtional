@@ -1,0 +1,19 @@
+newmtl frame
+Kd 1 1 1
+map_Kd moveearth_addtional:block/ship_chain_gun/receiver
+
+newmtl armor
+Kd 1 1 1
+map_Kd moveearth_addtional:block/ship_chain_gun/steel
+
+newmtl metal
+Kd 1 1 1
+map_Kd minecraft:block/iron_block
+
+newmtl joint
+Kd 1 1 1
+map_Kd moveearth_addtional:block/ship_chain_gun/black
+
+newmtl light
+Kd 1 1 1
+map_Kd minecraft:block/sea_lantern

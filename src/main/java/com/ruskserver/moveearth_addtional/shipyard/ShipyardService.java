@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.shipyard;
 
+import com.ruskserver.moveearth_addtional.data.PlayerPersistentData;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.block.ModBlocks;
 import com.ruskserver.moveearth_addtional.block.ShipyardWorkbenchBlock;
@@ -29,7 +30,15 @@ public final class ShipyardService {
     private static final Map<ServerPlayer,Preparation> PREPARING=new WeakHashMap<>();
     private ShipyardService() { }
     public static boolean inDesign(ServerPlayer p){return p.level().dimension().equals(DESIGN);}
-    public static Component text(String key,Object...args){return key.equals("client_required")?Component.translatableWithFallback("shipyard.moveearth_addtional."+key,"造船所には対応したv4.0クライアントが必要です。",args):Component.translatable("shipyard.moveearth_addtional."+key,args);}
+    public static Component text(String key,Object...args){
+        String id = "shipyard.moveearth_addtional." + key;
+        return switch (key) {
+            case "client_required" -> Component.translatableWithFallback(id,"造船所には対応したv4.0クライアントが必要です。",args);
+            case "palette_client_required" -> Component.translatableWithFallback(id,"パレット設定には対応したクライアントが必要です。",args);
+            case "palette_excluded_design" -> Component.translatableWithFallback(id,"除外された部品を設計から取り除くと建造できます。",args);
+            default -> Component.translatable(id,args);
+        };
+    }
     public static void notice(ServerPlayer p,String key){p.sendSystemMessage(MoveEarthMessage.warning(text(key)));}
     public static UUID nation(ServerPlayer p){return NationSavedData.get(p.server).nationIdFor(p.getUUID()).orElse(null);}
     public static ShipyardGeometry.Result inspect(ServerLevel level,BlockPos bench){
@@ -88,21 +97,38 @@ public final class ShipyardService {
     static void send(ServerPlayer p,BlockPos bench,boolean show){
         PacketDistributor.sendToPlayer(p,new ShipyardPackets.State(view(p,bench,show)));
     }
-    private static void designStatus(CompoundTag tag,ShipBlueprint design){
+    private static void designStatus(CompoundTag tag,ShipBlueprint design,ShipyardPaletteSettings palette){
         tag.putInt("Count",design.blocks().size());
         tag.putInt("CoreCount",(int)design.blocks().values().stream().filter(state->state.is(ModBlocks.VEHICLE_CORE.get())).count());
-        tag.putBoolean("Buildable",design.buildable());
+        boolean excluded = design.hasExcludedParts(palette);
+        tag.putBoolean("PaletteExcluded",excluded);
+        tag.putBoolean("Buildable",!excluded && design.buildable());
     }
     static CompoundTag view(ServerPlayer p,BlockPos bench,boolean show){
         CompoundTag tag=new CompoundTag();tag.putBoolean("Open",show);tag.putLong("Bench",bench.asLong());
-        var session=ShipyardStore.get(p.server).session(p.getUUID());
+        var store=ShipyardStore.get(p.server);
+        var palette=store.palette();
+        var session=store.session(p.getUUID());
         boolean editing=inDesign(p)&&!session.isEmpty();tag.putBoolean("Editing",editing);
+        tag.putBoolean("PaletteAdmin", !editing && p.hasPermissions(2)
+                && p.connection.hasChannel(ShipyardPalettePackets.Snapshot.TYPE));
         UUID n=nation(p);
-        if(editing){var d=ShipyardStore.get(p.server).design(session.getUUID("Design"));if(d!=null){tag.putString("Name",d.name());tag.putInt("W",d.width());tag.putInt("H",d.height());tag.putInt("D",d.depth());tag.putUUID("Design",d.id());tag.putLong("Origin",session.getLong("Origin"));designStatus(tag,d);tag.putInt("Selected",ShipyardPalette.blocks().indexOf(p.getMainHandItem().getItem() instanceof net.minecraft.world.item.BlockItem item?item.getBlock():null));}}
+        if(editing){
+            var design=store.design(session.getUUID("Design"));
+            if(design!=null){
+                tag.putString("Name",design.name());tag.putInt("W",design.width());tag.putInt("H",design.height());
+                tag.putInt("D",design.depth());tag.putUUID("Design",design.id());tag.putLong("Origin",session.getLong("Origin"));
+                designStatus(tag,design,palette);
+                var held=p.getMainHandItem().getItem();
+                tag.putInt("Selected",held instanceof net.minecraft.world.item.BlockItem item
+                        ? ShipyardPalette.blocks().indexOf(item.getBlock()) : -1);
+            }
+        }
         else {var result=inspect(p.serverLevel(),bench);tag.putString("Status",result.status().name());if(result.bounds()!=null){var b=result.bounds();tag.putInt("W",b.width());tag.putInt("H",b.height());tag.putInt("D",b.depth());tag.putLong("Min",new BlockPos(b.min().x(),b.min().y(),b.min().z()).asLong());tag.putLong("Max",new BlockPos(b.max().x(),b.max().y(),b.max().z()).asLong());}if(result.problem()!=null)tag.putLong("ProblemPos",new BlockPos(result.problem().x(),result.problem().y(),result.problem().z()).asLong());}
-        ListTag list=new ListTag();if(n!=null)for(var d:ShipyardStore.get(p.server).designs(n)){
-            CompoundTag t=new CompoundTag();t.putUUID("Id",d.id());t.putString("Name",d.name());t.putInt("Revision",d.revision());designStatus(t,d);t.putLong("Cost",d.cost());var price=d.price();t.putInt("Structural",price.structural());t.putInt("Functional",price.functional());t.putInt("Expensive",price.expensive());list.add(t);}
-        tag.put("Designs",list);tag.putLong("Balance",n==null?0:com.ruskserver.moveearth_addtional.s2.recovery.EconomyGateway.balance(p.server,n));
+        ListTag list=new ListTag();if(n!=null)for(var d:store.designs(n)){
+            CompoundTag t=new CompoundTag();t.putUUID("Id",d.id());t.putString("Name",d.name());t.putInt("Revision",d.revision());designStatus(t,d,palette);var price=d.price();t.putLong("Cost",price.total());t.putInt("Structural",price.structural());t.putInt("Functional",price.functional());t.putInt("Expensive",price.expensive());list.add(t);}
+        if (editing) tag.put("Palette",ShipyardPaletteCodec.encode(palette));
+        tag.put("Designs",list);tag.putLong("Balance",n==null?0:com.ruskserver.moveearth_addtional.economy.EconomyGateway.balance(p.server,n));
         return tag;
     }
     public static void action(ServerPlayer p,ShipyardPackets.Request request){
@@ -138,7 +164,6 @@ public final class ShipyardService {
             if(expanded!=design){store.save(expanded);design=expanded;}
             ServerLevel level=p.server.getLevel(DESIGN);if(level==null){notice(p,"unavailable");return;}
             BlockPos origin=new BlockPos((slot%16)*4096,64,(slot/16)*4096);
-            ShipyardGlue.clearPlot(level,design,origin);
             PREPARING.put(p,new Preparation(p.serverLevel(),request.bench(),design,level,origin));
             notice(p,"preparing");
         } catch(RuntimeException failure){Moveearth_addtional.LOGGER.error("Shipyard request failed for {}",p.getUUID(),failure);notice(p,"storage_error");}
@@ -164,7 +189,7 @@ public final class ShipyardService {
                     BlockState state=y==-1?Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState():prep.design.blocks().getOrDefault(new BlockPos(x,y,z),Blocks.AIR.defaultBlockState());
                     prep.level.setBlock(pos,state,2|16);
                 }
-                if(prep.cursor==volume){for(var rel:prep.design.blocks().keySet())ShipyardBlockAdapters.connected(prep.level,prep.origin.offset(rel));ShipyardGlue.restore(prep.level,prep.design,prep.origin);PREPARING.remove(p);enter(p,prep);}
+                if(prep.cursor==volume){for(var rel:prep.design.blocks().keySet())ShipyardBlockAdapters.connected(prep.level,prep.origin.offset(rel));PREPARING.remove(p);enter(p,prep);}
             }catch(RuntimeException e){PREPARING.remove(p);Moveearth_addtional.LOGGER.error("Shipyard preparation failed",e);notice(p,"storage_error");}
         }
         if(inDesign(p)){
@@ -200,14 +225,16 @@ public final class ShipyardService {
         var d=store.design(t.getUUID("Design"));if(d==null){recover(p);return;}
         if(r.action()==ShipyardPackets.Action.EXIT){recover(p);return;}
         if(!d.nation().equals(nation(p))||!NationSavedData.get(p.server).can(p.getUUID(),S2Permission.MANAGE_REINFORCEMENT)){recover(p);return;}
-        if(r.action()==ShipyardPackets.Action.SELECT){try{int index=Integer.parseInt(r.text());ShipyardCreativeInventory.select(p,index);}catch(NumberFormatException ignored){}send(p,r.bench(),true);return;}
+        if(r.action()==ShipyardPackets.Action.SELECT){ShipyardCreativeInventory.select(p,r.text());send(p,r.bench(),true);return;}
         if(r.action()==ShipyardPackets.Action.SAVE||r.action()==ShipyardPackets.Action.REFRESH){send(p,r.bench(),true);return;}
         if(r.action()!=ShipyardPackets.Action.PLACE&&r.action()!=ShipyardPackets.Action.BREAK)return;
         Vec3 eye=p.getEyePosition();var hit=p.serverLevel().clip(new ClipContext(eye,eye.add(p.getLookAngle().scale(8)),ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
         if(hit.getType()!=HitResult.Type.BLOCK)return;
         BlockPos world=hit.getBlockPos();
         net.minecraft.world.item.ItemStack held=p.getMainHandItem().isEmpty()?p.getOffhandItem():p.getMainHandItem();
-        if(r.action()==ShipyardPackets.Action.PLACE&&(held.isEmpty()||!ShipyardPalette.allowedStack(held))){notice(p,"part_not_allowed");return;}
+        if(r.action()==ShipyardPackets.Action.PLACE&&(held.isEmpty()
+                || !(held.getItem() instanceof net.minecraft.world.item.BlockItem)
+                ||!ShipyardPalette.allowedStack(held,store.palette()))){notice(p,"part_not_allowed");return;}
         try(var scope=com.ruskserver.moveearth_addtional.s2.provenance.ActionContext.push(p);
             var edit=new ShipyardEditTransaction(p.serverLevel(),BlockPos.of(t.getLong("Origin")),d,p,
                     r.action()==ShipyardPackets.Action.BREAK?world:null)) {
@@ -230,8 +257,7 @@ public final class ShipyardService {
     }
     public static void recover(ServerPlayer p){
         var store=ShipyardStore.get(p.server);var t=store.entry("Sessions",p.getUUID().toString());if(t.isEmpty()){if(inDesign(p)||p.getPersistentData().getBoolean("MoveEarthShipyardPending"))missingSession(p);return;}
-        CompoundTag root=p.getPersistentData();String key=net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG;
-        if(!root.contains(key))root.put(key,new CompoundTag());CompoundTag persisted=root.getCompound(key);
+        CompoundTag persisted = PlayerPersistentData.getOrCreate(p);
         UUID token=t.getUUID("Token");
         if(inDesign(p)&&ShipyardCreativeInventory.authorized(p))try{ShipyardCreativeInventory.saveHotbar(p,t.getUUID("Design"));}
         catch(RuntimeException failure){Moveearth_addtional.LOGGER.warn("Could not save design hotbar; continuing player restoration",failure);}
@@ -247,7 +273,7 @@ public final class ShipyardService {
     public static void clear(){PREPARING.clear();LAST.clear();}
     public static void playerSaved(ServerPlayer p){
         var store=ShipyardStore.get(p.server);var t=store.session(p.getUUID());
-        var persisted=p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        var persisted=PlayerPersistentData.read(p);
         if(t.hasUUID("Token")&&persisted.hasUUID("MoveEarthShipyardRestored")&&t.getUUID("Token").equals(persisted.getUUID("MoveEarthShipyardRestored")))
             store.remove("Sessions",p.getUUID().toString());
     }

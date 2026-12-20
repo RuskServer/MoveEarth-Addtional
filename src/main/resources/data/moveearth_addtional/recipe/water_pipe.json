@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["III","G G","III"],"key":{"I":{"item":"moveearth_addtional:iron_plate"},"G":{"item":"minecraft:glass_pane"}},"result":{"id":"moveearth_addtional:water_pipe","count":8}}

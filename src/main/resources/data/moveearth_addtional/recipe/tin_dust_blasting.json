@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "item": "moveearth_addtional:tin_dust"
+  },
+  "result": {
+    "id": "moveearth_addtional:tin_ingot"
+  },
+  "experience": 0.3,
+  "cookingtime": 100
+}

@@ -196,18 +196,20 @@ public final class ScopePipRenderer {
     }
 
     /** Bracket TaCZ's capture so only this frame's selected scope receives the PIP image. */
-    public static long beginCapture(ItemStack gunStack, ItemStack scope, List<Boolean> kinds, int stencil) {
-        int index = (~stencil & 0xFF) - 1;
+    public static long beginCapture(ItemStack gunStack, ItemStack scope, List<Boolean> kinds, int stencil, boolean selective) {
         boolean selected = active && ready && !renderingLens && activeOptic != null
-                && activeOptic.equals(opticId(gunStack, scope)) && index >= 0 && index < kinds.size()
-                && Boolean.TRUE.equals(kinds.get(index));
+                && activeOptic.equals(opticId(gunStack, scope)) && ScopePipMath.matchesLens(kinds, stencil, selective);
+        if (active && ready && !FRAME.hasCapture()) reason = selected ? "capture_pending" : "unselected_lens";
         return FRAME.beginCapture(selected);
     }
 
     public static void endCapture(long previous) { FRAME.endCapture(previous); }
     public static long captureToken() { return FRAME.captureToken(); }
     public static boolean capturingPip() { return FRAME.captureToken() != 0; }
-    public static void captured(long token) { FRAME.captured(token); }
+    public static void captured(long token) {
+        FRAME.captured(token);
+        if (FRAME.current(token)) reason = "composite_pending";
+    }
     public static boolean hasCapturedPip() { return active && ready && FRAME.hasCapture(); }
     public static boolean currentCapture(long token) { return hasCapturedPip() && FRAME.current(token); }
 
@@ -224,6 +226,7 @@ public final class ScopePipRenderer {
             var main = Minecraft.getInstance().getMainRenderTarget();
             lens.blitToScreen(main.width, main.height, false);
             FRAME.composited();
+            reason = "active";
             return true;
         } catch (RuntimeException exception) {
             reason = "lens_composite_failed_" + rootCauseName(exception);

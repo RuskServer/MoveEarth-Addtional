@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "moveearth_addtional:block/primitive_blast_furnace/parts/firebrick_casing",
+    "north": "moveearth_addtional:block/primitive_blast_furnace/parts/firebrick_casing",
+    "east": "moveearth_addtional:block/primitive_blast_furnace/formed/side/r2_c0",
+    "south": "moveearth_addtional:block/primitive_blast_furnace/formed/back/r2_c2",
+    "west": "moveearth_addtional:block/primitive_blast_furnace/parts/firebrick_casing",
+    "up": "moveearth_addtional:block/primitive_blast_furnace/parts/firebrick_casing",
+    "down": "moveearth_addtional:block/primitive_blast_furnace/formed/bottom/r0_c2"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IPI",
+    "SFC",
+    "IPI"
+  ],
+  "key": {
+    "P": {
+      "item": "moveearth_addtional:bronze_plate"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "F": {
+      "item": "moveearth_addtional:steam_machine_frame"
+    },
+    "C": {
+      "item": "moveearth_addtional:early_circuit"
+    },
+    "S": {
+      "item": "moveearth_addtional:steam_pipe"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_ammunition_press",
+    "count": 1
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "moveearth_addtional:block/ship_booster_front",
+    "side": "moveearth_addtional:block/ship_booster_side",
+    "top": "moveearth_addtional:block/ship_booster_top"
+  }
+}

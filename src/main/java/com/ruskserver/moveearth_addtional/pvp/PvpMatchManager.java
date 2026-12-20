@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.pvp;
 
+import com.ruskserver.moveearth_addtional.s2.combat.SuppressionService;
 import com.ruskserver.moveearth_addtional.pvp.deploy.PvpDeployPolicy;
 import com.ruskserver.moveearth_addtional.pvp.deploy.PvpTacticalMap;
 import com.ruskserver.moveearth_addtional.pvp.deploy.PvpTacticalSavedData;
@@ -711,11 +712,12 @@ public final class PvpMatchManager {
             if (canRewardKill(killer, victim)) {
                 PvpRewardData.get(victim.server).recordKill(killer, killer.distanceToSqr(victim) <= 64.0D);
             }
+            SuppressionService.finish(victim, killer);
             announceElimination(victim, killer);
         } else {
             resetKillState(victim.getUUID());
+            SuppressionService.reset(victim);
         }
-
         double targetX = killer == null ? victim.getX() : killer.getX();
         double targetY = killer == null ? victim.getEyeY() : killer.getEyeY();
         double targetZ = killer == null ? victim.getZ() : killer.getZ();

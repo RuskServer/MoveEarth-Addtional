@@ -3,33 +3,29 @@
     {
       "type": "neoforge:mod_loaded",
       "modid": "mekanism"
-    },
-    {
-      "type": "neoforge:mod_loaded",
-      "modid": "electroenergetics"
     }
   ],
-  "type": "create:mechanical_crafting",
+  "type": "minecraft:crafting_shaped",
   "accept_mirrored": false,
   "category": "misc",
   "key": {
     "B": {
-      "item": "create:brass_casing"
+      "item": "minecraft:copper_block"
     },
     "C": {
-      "item": "electroenergetics:converter"
+      "item": "mekanism:energy_tablet"
     },
     "O": {
       "tag": "c:ingots/osmium"
     },
     "P": {
-      "item": "create:precision_mechanism"
+      "item": "minecraft:comparator"
     },
     "T": {
-      "item": "create:electron_tube"
+      "item": "minecraft:redstone_torch"
     },
     "W": {
-      "item": "electroenergetics:insulated_wire"
+      "item": "minecraft:copper_ingot"
     }
   },
   "pattern": [

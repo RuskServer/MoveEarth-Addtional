@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.s2.vehicle;
 
-import com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology;
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.siege.LongAbsenceService;
 import com.ruskserver.moveearth_addtional.s2.siege.OfflineDefenseService;
@@ -16,21 +17,14 @@ import java.util.UUID;
 public final class VehicleProtection {
     private VehicleProtection() { }
 
-    /** The live vehicle a block belongs to: its core block, or any block of its connected Sable bodies. */
+    /** The live vehicle a block belongs to, including its core and connected hulls. */
     public static VehicleSavedData.VehicleRecord vehicleAt(ServerLevel level, BlockPos pos) {
-        VehicleSavedData.VehicleRecord core = VehicleSavedData.get(level.getServer())
-                .at(level.dimension().location(), pos).orElse(null);
-        if (core != null) return core;
-        try {
-            return SableVehicleTopology.at(level, pos).map(SableVehicleTopology.VehicleContext::vehicle).orElse(null);
-        } catch (RuntimeException | LinkageError ignored) {
-            return null;
-        }
+        return VehicleSpace.vehicleAt(level, pos);
     }
 
     /** The physical world position of a vehicle block (plot positions are mapped through the body's pose). */
     public static BlockPos worldPos(ServerLevel level, BlockPos pos) {
-        return SableVehicleTopology.placement(level, pos).worldPos();
+        return VehicleSpace.worldPos(level, pos);
     }
 
     /** The territory core controlling the vehicle's physical position, if any. */

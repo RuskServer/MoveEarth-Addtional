@@ -5,11 +5,9 @@ import com.mojang.math.Axis;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.nether.BlazeRodRefinerBlockEntity;
 import com.ruskserver.moveearth_addtional.nether.NetherGateRegistry;
-import com.simibubi.create.content.kinetics.base.HorizontalAxisKineticBlock;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.ModelResourceLocation;
@@ -62,9 +60,9 @@ public final class BlazeRodRefinerRenderer implements BlockEntityRenderer<BlazeR
                        int light, int overlay) {
         var renderer = Minecraft.getInstance().getBlockRenderer().getModelRenderer();
         var models = Minecraft.getInstance().getModelManager();
-        var vertices = buffers.getBuffer(RenderType.cutout());
-        Direction.Axis axis = refiner.getBlockState().getValue(HorizontalAxisKineticBlock.HORIZONTAL_AXIS);
-        float angle = KineticBlockEntityRenderer.getAngleForBe(refiner, refiner.getBlockPos(), axis);
+        var vertices = buffers.getBuffer(Sheets.cutoutBlockSheet());
+        Direction.Axis axis = refiner.getBlockState().getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS);
+        float angle = (float) ((refiner.getLevel().getGameTime() % 1200 + partialTick) * refiner.getSpeed() * Math.PI / 600);
 
         pose.pushPose();
         if (axis == Direction.Axis.Z) {

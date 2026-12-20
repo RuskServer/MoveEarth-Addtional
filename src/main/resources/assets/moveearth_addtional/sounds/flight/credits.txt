@@ -1,0 +1,20 @@
+Heavy cannon reports (heavy_cannon_1.ogg, heavy_cannon_2.ogg)
+Source: “Cannon Shot” by qubodup, CC0 1.0
+https://freesound.org/people/qubodup/sounds/187767/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Edited for MoveEarth-Addtional: two excerpts, mono conversion, equalization,
+level adjustment, and fades.
+
+Siege cannon reports (siege_cannon_1.ogg, siege_cannon_2.ogg)
+Close report: “Cannon Shot” by qubodup, CC0 1.0
+https://freesound.org/people/qubodup/sounds/187767/
+Outdoor reflections: “Cannon shots.wav” by Andykub, CC0 1.0
+https://freesound.org/people/Andykub/sounds/415293/
+
+Combined and edited for MoveEarth-Addtional.
+
+Caliber report bank (reports/*.ogg)
+Generated from the existing MoveEarth light/medium reports and the heavy and
+siege recordings credited above. Transients are aligned and crossfaded with
+separately weighted reflections. See tools/audio/build_cannon_reports.py.

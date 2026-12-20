@@ -23,6 +23,8 @@ public final class NationPresenceEvents {
 
     private static void update(net.minecraft.world.entity.player.Player player) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
+        com.ruskserver.moveearth_addtional.s2.governance.LeadershipService.presence(serverPlayer,
+                com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(serverPlayer.server));
         NationSavedData.get(serverPlayer.server).updatePresence(serverPlayer.getUUID(),
                 serverPlayer.getGameProfile().getName(), System.currentTimeMillis());
     }

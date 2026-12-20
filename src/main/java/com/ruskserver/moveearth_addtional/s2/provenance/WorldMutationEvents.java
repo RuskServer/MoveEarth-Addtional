@@ -3,6 +3,8 @@ package com.ruskserver.moveearth_addtional.s2.provenance;
 import static com.ruskserver.moveearth_addtional.analytics.provenance.MutationRejectionAudit.rejected;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
+import com.ruskserver.moveearth_addtional.industry.MachineTracking;
+import net.minecraft.world.entity.Entity;
 import com.ruskserver.moveearth_addtional.s2.dispatch.AttributionSnapshotService;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,9 +24,7 @@ public final class WorldMutationEvents {
     public static boolean rejectExplosion(ExplosionEvent.Detonate event) {
         if (WorldMutationGuard.allowsExplosion(event.getExplosion())) return false;
         if (!(event.getExplosion() instanceof ExplosionOrigin tracked) || tracked.moveearth$markRejectionLogged()) {
-            String route = event.getExplosion().getClass().getName().startsWith("rbasamoyai.createbigcannons.")
-                    ? "cbc.explosion" : "explosion";
-            rejected(route, event.getLevel(), net.minecraft.core.BlockPos.containing(event.getExplosion().center()));
+            rejected("explosion", event.getLevel(), net.minecraft.core.BlockPos.containing(event.getExplosion().center()));
         }
         event.getAffectedBlocks().clear();
         // This policy is about objects/terrain; it does not change combat damage to players or mobs.
@@ -58,17 +58,19 @@ public final class WorldMutationEvents {
         ActionSource source = WorldMutationGuard.fromEntity(event.getEntity());
         if (!source.attributable()) source = WorldMutationGuard.source(ActionContext.current());
         if (event instanceof BlockEvent.EntityMultiPlaceEvent multi) {
-            for (var snapshot : multi.getReplacedBlockSnapshots()) remember(level, snapshot.getPos(), source);
-        } else remember(level, event.getPos(), source);
+            for (var snapshot : multi.getReplacedBlockSnapshots()) remember(level, snapshot.getPos(), source, event.getEntity());
+        } else remember(level, event.getPos(), source, event.getEntity());
     }
 
-    private static void remember(ServerLevel level, net.minecraft.core.BlockPos pos, ActionSource source) {
+    private static void remember(ServerLevel level, net.minecraft.core.BlockPos pos, ActionSource source, Entity placer) {
         var state = level.getBlockState(pos);
         if (state.getBlock() instanceof net.minecraft.world.level.block.piston.PistonBaseBlock) {
             ActuatorOwnershipSavedData.get(level.getServer()).put(level.dimension().location(), pos, source);
         }
         var block = level.getBlockEntity(pos);
-        if (block == null || !source.attributable()) return;
+        if (block == null) return;
+        MachineTracking.placed(block, placer);
+        if (!source.attributable()) return;
         var data = block.getPersistentData();
         data.remove("moveearth_action_actor");
         data.remove("moveearth_action_nation");

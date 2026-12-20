@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MHB",
+    "PUP",
+    "B B"
+  ],
+  "key": {
+    "H": {
+      "item": "minecraft:hopper"
+    },
+    "U": {
+      "item": "minecraft:bucket"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_ingot"
+    },
+    "P": {
+      "item": "moveearth_addtional:steam_pipe"
+    },
+    "M": {
+      "item": "moveearth_addtional:steam_machine_frame"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_mixer",
+    "count": 1
+  }
+}

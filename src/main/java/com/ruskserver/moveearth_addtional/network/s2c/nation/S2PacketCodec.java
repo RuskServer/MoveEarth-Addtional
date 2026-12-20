@@ -158,6 +158,17 @@ final class S2PacketCodec {
         buffer.writeInt(wall.weakX());
         buffer.writeInt(wall.weakY());
         buffer.writeInt(wall.weakZ());
+        var caps=value.home().capacity();
+        buffer.writeVarInt(caps.members()).writeVarInt(caps.islands()).writeVarInt(caps.islandLimit())
+                .writeVarInt(caps.outposts()).writeVarInt(caps.outpostLimit()).writeVarInt(caps.treaties())
+                .writeVarInt(caps.treatyLimit()).writeVarInt(caps.discount()).writeVarInt(caps.adoption());
+        buffer.writeBoolean(value.home().democracy());
+        var finance = value.home().finance();
+        buffer.writeVarLong(finance.land());
+        buffer.writeVarInt(finance.vehicles());
+        buffer.writeVarLong(finance.vehicleCost());
+        buffer.writeVarInt(finance.recent().size());
+        for (String tx : finance.recent()) buffer.writeUtf(tx, 512);
         buffer.writeVarInt(Math.min(value.protections().size(), MAX_PROTECTIONS));
         for (int index = 0; index < Math.min(value.protections().size(), MAX_PROTECTIONS); index++) {
             var protection = value.protections().get(index);
@@ -278,7 +289,12 @@ final class S2PacketCodec {
         S2NationSnapshot.HomeStatus home = new S2NationSnapshot.HomeStatus(buffer.readVarLong(),
                 buffer.readLong(), buffer.readBoolean(), buffer.readVarInt(),
                 new S2NationSnapshot.CapitalWall(buffer.readVarInt() - 1, buffer.readVarInt(), buffer.readBoolean(),
-                        buffer.readInt(), buffer.readInt(), buffer.readInt()));
+                        buffer.readInt(), buffer.readInt(), buffer.readInt()),
+                new S2NationSnapshot.Capacity(buffer.readVarInt(),buffer.readVarInt(),buffer.readVarInt(),
+                        buffer.readVarInt(),buffer.readVarInt(),buffer.readVarInt(),buffer.readVarInt(),
+                        buffer.readVarInt(),buffer.readVarInt()),buffer.readBoolean(),
+                new S2NationSnapshot.Finance(buffer.readVarLong(),buffer.readVarInt(),buffer.readVarLong(),
+                        readLedger(buffer)));
         int protectionCount = checkedSize(buffer.readVarInt(), MAX_PROTECTIONS, "protection");
         List<S2NationSnapshot.ProtectionView> protections = new ArrayList<>(protectionCount);
         for (int index = 0; index < protectionCount; index++) {
@@ -305,5 +321,11 @@ final class S2PacketCodec {
     private static int nonNegative(int value, String name) {
         if (value < 0) throw new IllegalArgumentException("Invalid S2 " + name + ": " + value);
         return value;
+    }
+    private static List<String> readLedger(net.minecraft.network.FriendlyByteBuf buffer) {
+        int size = checkedSize(buffer.readVarInt(), 5, "transactions");
+        var entries = new ArrayList<String>(size);
+        for (int i=0; i<size; i++) entries.add(buffer.readUtf(512));
+        return entries;
     }
 }

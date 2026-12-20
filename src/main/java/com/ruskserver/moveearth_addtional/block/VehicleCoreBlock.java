@@ -1,5 +1,7 @@
 package com.ruskserver.moveearth_addtional.block;
 
+import com.ruskserver.moveearth_addtional.s2.governance.DeploymentRegister;
+import com.ruskserver.moveearth_addtional.s2.governance.GovernanceRule;
 import com.ruskserver.moveearth_addtional.block.entity.VehicleCoreBlockEntity;
 import com.ruskserver.moveearth_addtional.s2.S2Permission;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
@@ -8,7 +10,7 @@ import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
 import com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import com.ruskserver.moveearth_addtional.network.s2c.vehicle.S2C_OpenVehicleCoreScreenPacket;
-import com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology;
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -24,12 +26,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.ruskserver.moveearth_addtional.s2.vehicle.VehicleNamePackets;
 
 import java.util.UUID;
 import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleAssemblyGuard;
 
-/** Nation-owned identity anchor for reinforced Sable vehicles. */
+/** Nation-owned identity anchor for reinforced vehicles. */
 public final class VehicleCoreBlock extends Block implements EntityBlock {
     public VehicleCoreBlock(Properties properties) { super(properties); }
 
@@ -55,15 +57,19 @@ public final class VehicleCoreBlock extends Block implements EntityBlock {
             serverLevel.destroyBlock(pos, true);
             return;
         }
-        SableVehicleTopology.Placement placement = SableVehicleTopology.placement(serverLevel, pos);
+        BlockPos visiblePosition = VehicleSpace.worldPos(serverLevel, pos);
         if (!TerritorySavedData.get(player.server).allowsEstablishedReinforcement(player.server, nationId,
-                level.dimension().location(), placement.worldPos())) {
+                level.dimension().location(), visiblePosition)) {
             player.sendSystemMessage(MoveEarthMessage.error(Component.translatable(
                     "message.moveearth_addtional.vehicle_core.requires_shipyard")));
             serverLevel.destroyBlock(pos, true);
             return;
         }
-        if (!SableVehicleTopology.mayBindPlacedCore(serverLevel, pos, nationId)) {
+        if(!DeploymentRegister.mayPlace(player,visiblePosition,GovernanceRule.Target.VEHICLE_CORE)){
+            serverLevel.destroyBlock(pos,!player.isCreative());
+            return;
+        }
+        if (!VehicleSpace.mayBindPlacedCore(serverLevel, pos, nationId)) {
             player.sendSystemMessage(MoveEarthMessage.error(Component.translatable(
                     "message.moveearth_addtional.vehicle_core.already_bound")));
             serverLevel.destroyBlock(pos, true);
@@ -71,7 +77,7 @@ public final class VehicleCoreBlock extends Block implements EntityBlock {
         }
         VehicleSavedData.VehicleRecord record = VehicleSavedData.get(player.server).register(
                 nationId, player.getUUID(), level.dimension().location(), pos);
-        record = SableVehicleTopology.bindPlacedCore(serverLevel, pos, record);
+        record = VehicleSpace.bindPlacedCore(serverLevel, pos, record);
         core.bind(record);
         com.ruskserver.moveearth_addtional.analytics.event.GameEvents.player(com.ruskserver.moveearth_addtional.analytics.event.GameEventType.VEHICLE_REGISTERED, player, nationId, 0L, null);
         player.sendSystemMessage(MoveEarthMessage.success(Component.translatable(
@@ -101,30 +107,44 @@ public final class VehicleCoreBlock extends Block implements EntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(
+            ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.LEAD) && player instanceof ServerPlayer server
+                && com.ruskserver.moveearth_addtional.plant.PlantService.towInteraction(server, pos))
+            return net.minecraft.world.ItemInteractionResult.CONSUME;
+        return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                 Player player, BlockHitResult hitResult) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer serverPlayer)
                 || !(level.getBlockEntity(pos) instanceof VehicleCoreBlockEntity core)
                 || core.vehicleId() == null) return InteractionResult.CONSUME;
+        var vehicle = VehicleSavedData.get(serverPlayer.server).vehicle(core.vehicleId()).orElse(null);
         UUID playerNation = NationSavedData.get(serverPlayer.server).nationIdFor(player.getUUID()).orElse(null);
-        if (!core.nationId().equals(playerNation)) {
+        if (vehicle == null || !vehicle.dimension().equals(level.dimension().location()) || !vehicle.corePos().equals(pos)) {
+            return InteractionResult.CONSUME;
+        }
+        if (!vehicle.nationId().equals(playerNation)) {
             player.sendSystemMessage(MoveEarthMessage.error(Component.translatable(
                     "message.moveearth_addtional.vehicle_core.not_owner")));
             return InteractionResult.CONSUME;
         }
-        VehicleSavedData.VehicleRecord vehicle = VehicleSavedData.get(serverPlayer.server)
-                .vehicle(core.vehicleId()).orElse(null);
-        if (vehicle != null) {
-            var penalty = NationUpkeepService.penalty(serverPlayer.server, vehicle.nationId());
-            var statistics = SableVehicleTopology.statistics(serverPlayer.serverLevel(), pos);
-            String nationName = NationSavedData.get(serverPlayer.server).nation(vehicle.nationId())
-                    .map(NationSavedData.Nation::name).orElse("?");
-            PacketDistributor.sendToPlayer(serverPlayer, new S2C_OpenVehicleCoreScreenPacket(
-                    nationName, vehicle.health(), vehicle.maximumHealth(), penalty.name(),
-                    com.ruskserver.moveearth_addtional.config.S2TerritoryConfig.vehicleCoreCost(),
-                    statistics.connectedBodies(), statistics.reinforcedBlocks()));
-        }
+        openStatus(serverPlayer, vehicle);
         return InteractionResult.SUCCESS;
+    }
+
+    public static void openStatus(ServerPlayer player, VehicleSavedData.VehicleRecord vehicle) {
+        var penalty = NationUpkeepService.penalty(player.server, vehicle.nationId());
+        var statistics = VehicleSpace.statistics(player.serverLevel(), vehicle.corePos());
+        String nationName = NationSavedData.get(player.server).nation(vehicle.nationId())
+                .map(NationSavedData.Nation::name).orElse("?");
+        VehicleNamePackets.open(player, vehicle, new S2C_OpenVehicleCoreScreenPacket(
+                nationName, vehicle.health(), vehicle.maximumHealth(), penalty.name(),
+                com.ruskserver.moveearth_addtional.config.S2TerritoryConfig.vehicleCoreCost(),
+                statistics.connectedBodies(), statistics.reinforcedBlocks()));
     }
 }

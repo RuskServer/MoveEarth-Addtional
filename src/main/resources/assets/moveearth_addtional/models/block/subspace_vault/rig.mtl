@@ -1,0 +1,34 @@
+newmtl frame
+Ka 0 0 0
+Kd 1 1 1
+map_Kd moveearth_addtional:block/ship_chain_gun/black
+
+newmtl armor
+Ka 0 0 0
+Kd 1 1 1
+map_Kd moveearth_addtional:block/ship_chain_gun/phosphate
+
+newmtl metal
+Ka 0 0 0
+Kd 1 1 1
+map_Kd moveearth_addtional:block/ship_chain_gun/rail
+
+newmtl joint
+Ka 0 0 0
+Kd 1 1 1
+map_Kd moveearth_addtional:block/ship_chain_gun/bore
+
+newmtl panel
+Ka 0 0 0
+Kd 1 1 1
+map_Kd moveearth_addtional:block/ship_chain_gun/receiver
+
+newmtl light
+Ka 1 1 1
+Kd 1 1 1
+map_Kd minecraft:block/red_concrete
+
+newmtl field
+Ka 1 1 1
+Kd 1 1 1
+map_Kd minecraft:block/amethyst_block

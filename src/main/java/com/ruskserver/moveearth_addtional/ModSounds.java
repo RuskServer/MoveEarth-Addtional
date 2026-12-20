@@ -53,6 +53,10 @@ public class ModSounds {
         return register("warlord_" + name);
     }
 
+    public static final java.util.Map<String,DeferredHolder<SoundEvent,SoundEvent>> WORKSHOP =
+            java.util.Arrays.stream("boiler crusher washer mixer compressor alloy_smelter fuel_filler turbine_generator mill roll wire extract separate alloy press lathe blast coke forge shell engage release vent jam field rebuild unbuild restore".split(" "))
+                    .collect(java.util.stream.Collectors.toUnmodifiableMap(k->k,k->register("workshop_"+k)));
+
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(
                 ResourceLocation.fromNamespaceAndPath(Moveearth_addtional.MODID, name)));

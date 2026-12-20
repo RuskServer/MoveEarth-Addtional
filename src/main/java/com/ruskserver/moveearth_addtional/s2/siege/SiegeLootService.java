@@ -19,15 +19,13 @@ public final class SiegeLootService {
         MinecraftServer server = player.server;
         ResourceLocation dimension = player.level().dimension().location();
         UUID nation = NationSavedData.get(server).nationIdFor(player.getUUID()).orElse(null);
-        TerritorySavedData territories = TerritorySavedData.get(server);
         for (SiegeSavedData.FallenRecord fallen : SiegeSavedData.get(server).fallenRecordView()) {
             if (!inside(dimension, pos, fallen.dimension(), fallen.corePos(), fallen.radius())) continue;
             boolean attacker = fallen.individualAttacker()
                     ? fallen.attackerNation().equals(player.getUUID())
                     : fallen.attackerNation().equals(nation);
             boolean coreChunk = sameChunk(pos, fallen.corePos());
-            boolean vault = isVault(territories, fallen.defenderNation(), dimension, pos);
-            return new Access(SiegeLootPolicy.fallenAccess(fallen.stage(), attacker, coreChunk, vault),
+            return new Access(SiegeLootPolicy.fallenAccess(fallen.stage(), attacker, coreChunk),
                     fallen.defenderNation(), fallen.siegeId(), null);
         }
         long now = OpenTimeService.now(server);
@@ -37,8 +35,7 @@ public final class SiegeLootService {
         if (grant != null) {
             boolean attacker = grant.individualAttacker() ? grant.attackerId().equals(player.getUUID())
                     : grant.attackerId().equals(nation);
-            boolean vault = isVault(territories, grant.defenderNation(), dimension, pos);
-            return new Access(SiegeLootPolicy.finalizedAccess(now, grant.expiresOpenTick(), attacker, true, vault),
+            return new Access(SiegeLootPolicy.finalizedAccess(now, grant.expiresOpenTick(), attacker, true),
                     grant.defenderNation(), grant.siegeId(), grant.expiresOpenTick());
         }
         return new Access(false, null, null, null);
@@ -117,12 +114,6 @@ public final class SiegeLootService {
         return (first.getX() >> 4) == (second.getX() >> 4) && (first.getZ() >> 4) == (second.getZ() >> 4);
     }
 
-    private static boolean isVault(TerritorySavedData territories, UUID owner,
-                                   ResourceLocation dimension, BlockPos pos) {
-        TerritorySavedData.VaultChunk vault = territories.vaultChunk(owner).orElse(null);
-        return vault != null && vault.dimension().equals(dimension)
-                && vault.chunkX() == (pos.getX() >> 4) && vault.chunkZ() == (pos.getZ() >> 4);
-    }
 
     public record Access(boolean allowed, UUID formerOwner, UUID siegeId, Long expiresOpenTick) { }
     /** {@code lootRestricted}: a loot window is open here; {@code formerOwner}: see {@link #formerOwnerAt}. */

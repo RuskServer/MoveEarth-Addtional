@@ -1,6 +1,5 @@
 package com.ruskserver.moveearth_addtional.compat.mekanism;
 
-import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -12,7 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -25,7 +23,6 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Server-authoritative placement, interaction, combat and equipment ban for removed Mekanism content. */
-@EventBusSubscriber(modid = Moveearth_addtional.MODID)
 public final class MekanismRuntimeRestrictionEvents {
     private static final long MESSAGE_COOLDOWN_TICKS = 20L;
     private static final Map<UUID, Long> LAST_MESSAGE_TICK = new HashMap<>();

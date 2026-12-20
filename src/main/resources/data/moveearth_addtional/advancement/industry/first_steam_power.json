@@ -1,0 +1,25 @@
+{
+  "parent": "moveearth_addtional:root",
+  "criteria": {
+    "generated": {
+      "trigger": "moveearth_addtional:event",
+      "conditions": {
+        "event": "first_steam_power"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "moveearth_addtional:steam_turbine_generator"
+    },
+    "title": {
+      "translate": "advancements.moveearth_addtional.first_steam_power.title"
+    },
+    "description": {
+      "translate": "advancements.moveearth_addtional.first_steam_power.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false
+  }
+}

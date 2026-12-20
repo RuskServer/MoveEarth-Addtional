@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RMR",
+    "PFP",
+    "RBR"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:blast_furnace"
+    },
+    "R": {
+      "item": "moveearth_addtional:firebrick"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_ingot"
+    },
+    "P": {
+      "item": "moveearth_addtional:steam_pipe"
+    },
+    "M": {
+      "item": "moveearth_addtional:steam_machine_frame"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_alloy_smelter",
+    "count": 1
+  }
+}

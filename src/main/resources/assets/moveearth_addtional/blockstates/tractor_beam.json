@@ -1,0 +1,130 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "array": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "array": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam_large"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "array": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "array": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "array": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "array": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "array": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "array": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "array": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "array": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "array": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "array": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/tractor_beam_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "array": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/projector_edge"
+      }
+    }
+  ]
+}

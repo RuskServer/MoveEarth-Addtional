@@ -21,11 +21,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.HashMap;
 import com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData;
-import com.ruskserver.moveearth_addtional.s2.recovery.RecoveryService;
-import com.ruskserver.moveearth_addtional.s2.recovery.EconomyGateway;
-import com.ruskserver.moveearth_addtional.s2.recovery.NationRecoverySavedData;
-import com.ruskserver.moveearth_addtional.s2.recovery.RecoveryFundSavedData;
-import com.ruskserver.moveearth_addtional.s2.recovery.RecoveryFundService;
+import com.ruskserver.moveearth_addtional.economy.EconomyGateway;
+import com.ruskserver.moveearth_addtional.terrain.SkyIslandDensity;
 
 @EventBusSubscriber(modid = Moveearth_addtional.MODID, bus = EventBusSubscriber.Bus.GAME)
 public final class NationUpkeepService {
@@ -46,15 +43,10 @@ public final class NationUpkeepService {
         UUID nationId = nations.nationIdFor(player.getUUID()).orElse(null);
         if (nationId == null) return;
         NationUpkeepSavedData.AccountState state = NationUpkeepSavedData.get(player.server).state(nationId);
-        TerritorySavedData territories = TerritorySavedData.get(player.server);
-        long upkeep = TerritoryUpkeepPolicy.calculateConfigured(territories.controlledChunkCount(nationId),
-                territories.activeOutpostCount(nationId), VehicleSavedData.get(player.server).count(nationId));
+        long upkeep = upkeepAmount(player.server, nationId);
         EconomyLedgerSavedData ledger = EconomyLedgerSavedData.get(player.server);
         var tax = com.ruskserver.moveearth_addtional.s2.nation.NationTaxSavedData.get(player.server).rate(nationId);
-        java.util.List<String> recent = ledger.recent(Account.nation(nationId), 5).stream()
-                .map(tx -> (Account.nation(nationId).equals(tx.to()) ? "+" : "-")
-                        + tx.amount() + "  " + tx.reason())
-                .toList();
+        java.util.List<String> recent = recentTransactions(ledger, nationId);
         PacketDistributor.sendToPlayer(player, new S2C_NationTreasuryPacket(canManage(player), upkeep,
                 S2TerritoryConfig.upkeepCycleHours(),
                 ledger.balance(Account.nation(nationId)), ledger.balance(Account.player(player.getUUID())),
@@ -91,7 +83,7 @@ public final class NationUpkeepService {
         return result == EconomyLedgerSavedData.Result.APPLIED;
     }
 
-    /** Operator debug waiver; no ledger transfer, subsidy consumption or paid-upkeep achievement. */
+    /** Operator debug waiver; no ledger transfer or paid-upkeep achievement. */
     public static ClearedDebt clearDebt(MinecraftServer server, UUID nationId, long now) {
         if (nationId == null || NationSavedData.get(server).nation(nationId).isEmpty()) return null;
         var data = NationUpkeepSavedData.get(server);
@@ -186,7 +178,7 @@ public final class NationUpkeepService {
             penaltyCacheTick = tick;
         }
         return TICK_PENALTIES.computeIfAbsent(nationId, ignored ->
-                penalty(NationUpkeepSavedData.get(server).state(nationId), System.currentTimeMillis()));
+                penalty(NationUpkeepSavedData.get(server).overdueSince(nationId), System.currentTimeMillis()));
     }
 
     public static int effectiveTerritoryRadius(MinecraftServer server, UUID nationId, int configuredRadius) {
@@ -194,8 +186,60 @@ public final class NationUpkeepService {
                 S2TerritoryConfig.overdueTerritoryRadiusPercent());
     }
 
+    public static long upkeepAmount(MinecraftServer server, UUID nationId) {
+        return com.ruskserver.moveearth_addtional.jobs.Administration.limits(server,nationId)
+                .charge(baseUpkeep(server,nationId));
+    }
+
+    public record ClaimQuote(int added, long before, long after) {}
+
+    static ClaimQuote estimate(MinecraftServer server, UUID nation, net.minecraft.resources.ResourceLocation dimension, int added) {
+        boolean sky = dimension.equals(net.minecraft.world.level.Level.OVERWORLD.location())
+                && SkyIslandDensity.isSky(server.overworld());
+        long base = baseUpkeep(server,nation);
+        var limits = com.ruskserver.moveearth_addtional.jobs.Administration.limits(server,nation);
+        long extra = TerritoryUpkeepPolicy.calculateClaims(sky ? 1 : added,
+                sky ? S2TerritoryConfig.upkeepPerSkyIsland() : S2TerritoryConfig.upkeepPerClaimChunk(),0,0);
+        return new ClaimQuote(added,limits.charge(base),limits.charge(base+extra));
+    }
+
+    private static java.util.List<String> recentTransactions(EconomyLedgerSavedData ledger, UUID nationId) {
+        return ledger.recent(Account.nation(nationId), 5).stream()
+                .map(tx -> (Account.nation(nationId).equals(tx.to()) ? "+" : "-")
+                        + tx.amount() + "  " + tx.reason())
+                .toList();
+    }
+
+    public static com.ruskserver.moveearth_addtional.s2.S2NationSnapshot.Finance finance(MinecraftServer server, UUID nationId) {
+        int vehicles = VehicleSavedData.get(server).count(nationId);
+        long cost = TerritoryUpkeepPolicy.calculateClaims(0, 0, vehicles, S2TerritoryConfig.vehicleCoreCost());
+        return new com.ruskserver.moveearth_addtional.s2.S2NationSnapshot.Finance(
+                baseUpkeep(server,nationId) - cost, vehicles, cost,
+                recentTransactions(EconomyLedgerSavedData.get(server), nationId));
+    }
+
+    private static long baseUpkeep(MinecraftServer server, UUID nationId) {
+        TerritorySavedData territories = TerritorySavedData.get(server);
+        int vehicles = VehicleSavedData.get(server).count(nationId);
+        if (SkyIslandDensity.isSky(server.overworld())) {
+            return TerritoryUpkeepPolicy.calculateClaims(territories.claimedSkyIslands(nationId),
+                    S2TerritoryConfig.upkeepPerSkyIsland(), vehicles, S2TerritoryConfig.vehicleCoreCost())
+                    + TerritoryUpkeepPolicy.calculateClaims(territories.claimedUpkeepChunksOutsideSky(nationId),
+                    S2TerritoryConfig.upkeepPerClaimChunk(), 0, 0);
+        }
+        if (territories.usesChunkClaims())
+            return TerritoryUpkeepPolicy.calculateClaims(territories.claimedUpkeepChunks(nationId),
+                    S2TerritoryConfig.upkeepPerClaimChunk(), vehicles, S2TerritoryConfig.vehicleCoreCost());
+        return TerritoryUpkeepPolicy.calculateConfigured(territories.controlledChunkCount(nationId),
+                territories.activeOutpostCount(nationId), vehicles);
+    }
+
     private static UpkeepPenalty penalty(NationUpkeepSavedData.AccountState state, long now) {
-        return UpkeepPenaltyPolicy.evaluate(state.overdueSince(), now,
+        return penalty(state.overdueSince(), now);
+    }
+
+    private static UpkeepPenalty penalty(long overdueSince, long now) {
+        return UpkeepPenaltyPolicy.evaluate(overdueSince, now,
                 S2TerritoryConfig.upkeepWeakenMillis(), S2TerritoryConfig.upkeepDisableMillis());
     }
 
@@ -218,8 +262,6 @@ public final class NationUpkeepService {
         NationUpkeepSavedData.AccountState state = data.state(nationId);
         UUID chargeId = UUID.nameUUIDFromBytes(("nation_upkeep:" + nationId + ":" + state.nextDueAt())
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        var priorAid = RecoveryFundSavedData.get(server)
-                .transaction(RecoveryFundSavedData.Type.UPKEEP_SUBSIDY, chargeId).orElse(null);
         EconomyLedgerSavedData.Transaction prior = EconomyLedgerSavedData.get(server).transaction(chargeId);
         if (prior != null) {
             if (!Account.nation(nationId).equals(prior.from()) || prior.to() != null
@@ -227,74 +269,29 @@ public final class NationUpkeepService {
                 Moveearth_addtional.LOGGER.error("Conflicting upkeep transaction for nation {}", nationId);
                 return false;
             }
-            if (priorAid != null && priorAid.state() == RecoveryFundSavedData.State.RESERVED
-                    && !RecoveryFundService.consumeAid(server,
-                    NationRecoverySavedData.get(server).eligibleForNation(nationId,
-                            com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(server))
-                            .map(NationRecoverySavedData.Episode::id).orElse(null),
-                    priorAid.id(), priorAid.amount())) {
-                Moveearth_addtional.LOGGER.error("Unable to reconcile upkeep aid for nation {}", nationId);
-                return false;
-            }
             data.paymentSucceeded(nationId, now);
             invalidatePenalty(nationId);
             return true;
         }
-        if (priorAid != null && priorAid.state() == RecoveryFundSavedData.State.PAID) {
-            // A fully subsidized charge has no ledger withdrawal to use as its receipt.
-            data.paymentSucceeded(nationId, now);
-            invalidatePenalty(nationId);
-            return true;
-        }
-        TerritorySavedData territories = TerritorySavedData.get(server);
-        long amount = TerritoryUpkeepPolicy.calculateConfigured(territories.controlledChunkCount(nationId),
-                territories.activeOutpostCount(nationId), VehicleSavedData.get(server).count(nationId));
+        long amount = upkeepAmount(server, nationId);
         if (amount <= 0L) {
             data.paymentSucceeded(nationId, now);
             invalidatePenalty(nationId);
             return true;
         }
-        UUID aidTransaction = null;
-        UUID episodeId = null;
-        long subsidy = 0L;
-        NationRecoverySavedData.Episode episode = NationRecoverySavedData.get(server)
-                .eligibleForNation(nationId, com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(server))
-                .orElse(null);
-        if (priorAid != null && priorAid.state() == RecoveryFundSavedData.State.RESERVED) {
-            aidTransaction = priorAid.id();
-            episodeId = episode == null ? null : episode.id();
-            subsidy = priorAid.amount();
-        } else if (episode != null) {
-            RecoveryFundService.Result aid = RecoveryFundService.reserveAid(server, episode, chargeId, amount,
-                    RecoveryFundSavedData.Type.UPKEEP_SUBSIDY);
-            if (aid.success()) {
-                aidTransaction = aid.transactionId();
-                episodeId = episode.id();
-                subsidy = RecoveryFundSavedData.get(server).transaction(aidTransaction)
-                        .map(RecoveryFundSavedData.Transaction::amount).orElse(0L);
-            }
-        }
-        long ownAmount = Math.max(0L, amount - subsidy);
         try {
-            EconomyGateway.Result withdrawal = EconomyGateway.withdraw(server, nationId, ownAmount,
+            EconomyGateway.Result withdrawal = EconomyGateway.withdraw(server, nationId, amount,
                     chargeId, "nation_upkeep");
             if (withdrawal == EconomyGateway.Result.SUCCESS) {
-                if (aidTransaction != null && !RecoveryFundService.consumeAid(server, episodeId,
-                        aidTransaction, subsidy)) {
-                    Moveearth_addtional.LOGGER.error("Failed to commit upkeep recovery aid for nation {}", nationId);
-                    return false;
-                }
                 data.paymentSucceeded(nationId, now);
                 invalidatePenalty(nationId);
-                RecoveryService.onUpkeepPaid(server, nationId, amount);
                 com.ruskserver.moveearth_addtional.analytics.event.GameEvents.place(com.ruskserver.moveearth_addtional.analytics.event.GameEventType.UPKEEP_PAID, nationId, null, null, amount,
-                        subsidy > 0L ? "subsidy=" + subsidy : null);
+                        null);
                 return true;
             }
         } catch (RuntimeException exception) {
             Moveearth_addtional.LOGGER.warn("Nation upkeep payment failed for {}", nationId, exception);
         }
-        if (aidTransaction != null) RecoveryFundService.refundAid(server, episodeId, aidTransaction);
         data.paymentFailed(nationId, now);
         com.ruskserver.moveearth_addtional.analytics.event.GameEvents.place(com.ruskserver.moveearth_addtional.analytics.event.GameEventType.UPKEEP_FAILED, nationId, null, null, amount, null);
         invalidatePenalty(nationId);

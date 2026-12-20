@@ -34,26 +34,16 @@ public final class NationPayloads {
     private NationPayloads() {}
 
     public static void register(PayloadRegistrar registrar) {
-        // Missing capital channels must never reject v3.7 clients or extend their existing codecs.
-        var capital = registrar.optional().versioned("3.8-capital-v1");
-        capital.executesOn(HandlerThread.NETWORK).playToServer(
-                com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_CapitalRelocationPacket.TYPE,
-                com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_CapitalRelocationPacket.STREAM_CODEC,
-                C2SPacketGate.heavy(com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_CapitalRelocationPacket::handle));
-        capital.playToClient(com.ruskserver.moveearth_addtional.network.s2c.nation.S2C_CapitalRelocationPacket.TYPE,
-                com.ruskserver.moveearth_addtional.network.s2c.nation.S2C_CapitalRelocationPacket.STREAM_CODEC,
-                com.ruskserver.moveearth_addtional.network.s2c.nation.S2C_CapitalRelocationPacket::handle);
-        // C2S handlers run on the network thread only for the rate-limit check; see C2SPacketGate.
         PayloadRegistrar c2s = registrar.executesOn(HandlerThread.NETWORK);
         c2s.playToServer(C2S_RequestS2HubPacket.TYPE, C2S_RequestS2HubPacket.STREAM_CODEC, C2SPacketGate.request(C2S_RequestS2HubPacket::handle));
         c2s.playToServer(C2S_RequestNationProfilePacket.TYPE, C2S_RequestNationProfilePacket.STREAM_CODEC, C2SPacketGate.request(C2S_RequestNationProfilePacket::handle));
-        registrar.playToClient(S2C_NationProfilePacket.TYPE, S2C_NationProfilePacket.STREAM_CODEC, S2C_NationProfilePacket::handle);
+        registrar.versioned("4.0-nation-profile-v2").playToClient(S2C_NationProfilePacket.TYPE, S2C_NationProfilePacket.STREAM_CODEC, S2C_NationProfilePacket::handle);
         c2s.playToServer(C2S_S2HubActionPacket.TYPE, C2S_S2HubActionPacket.STREAM_CODEC, C2SPacketGate.request(C2S_S2HubActionPacket::handle));
-        registrar.playToClient(S2C_S2HubSnapshotPacket.TYPE, S2C_S2HubSnapshotPacket.STREAM_CODEC, S2C_S2HubSnapshotPacket::handle);
+        registrar.versioned("4.0-hub-governance-v2").playToClient(S2C_S2HubSnapshotPacket.TYPE, S2C_S2HubSnapshotPacket.STREAM_CODEC, S2C_S2HubSnapshotPacket::handle);
         registrar.playToClient(S2C_NationNameplatesPacket.TYPE, S2C_NationNameplatesPacket.STREAM_CODEC, S2C_NationNameplatesPacket::handle);
         registrar.playToClient(S2C_NationTreasuryPacket.TYPE, S2C_NationTreasuryPacket.STREAM_CODEC, S2C_NationTreasuryPacket::handle);
         c2s.playToServer(C2S_NationTreasuryPacket.TYPE, C2S_NationTreasuryPacket.STREAM_CODEC, C2SPacketGate.heavy(C2S_NationTreasuryPacket::handle));
-        c2s.playToServer(C2S_CreateNationPacket.TYPE, C2S_CreateNationPacket.STREAM_CODEC, C2SPacketGate.sensitive(C2S_CreateNationPacket::handle));
+        c2s.versioned("4.0-founding-v2").playToServer(C2S_CreateNationPacket.TYPE, C2S_CreateNationPacket.STREAM_CODEC, C2SPacketGate.sensitive(C2S_CreateNationPacket::handle));
         c2s.playToServer(C2S_NationMembershipPacket.TYPE, C2S_NationMembershipPacket.STREAM_CODEC, C2SPacketGate.action(C2S_NationMembershipPacket::handle));
         c2s.playToServer(C2S_NationRolePacket.TYPE, C2S_NationRolePacket.STREAM_CODEC, C2SPacketGate.action(C2S_NationRolePacket::handle));
         c2s.playToServer(C2S_NationDiplomacyPacket.TYPE, C2S_NationDiplomacyPacket.STREAM_CODEC, C2SPacketGate.action(C2S_NationDiplomacyPacket::handle));

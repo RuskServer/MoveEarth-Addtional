@@ -19,11 +19,26 @@ public class ModMessages {
         // Preserve v3.7 payload compatibility; new capital-management channels are optional and separately versioned.
         final PayloadRegistrar registrar = event.registrar("3.7");
         com.ruskserver.moveearth_addtional.plant.PlantPackets.register(registrar);
+        com.ruskserver.moveearth_addtional.flight.FlightPackets.register(registrar);
+        com.ruskserver.moveearth_addtional.terrain.CapitalTransit.register(registrar);
         NationPayloads.register(registrar);
         SiegePayloads.register(registrar);
         MarketPayloads.register(registrar);
         VehiclePayloads.register(registrar);
         com.ruskserver.moveearth_addtional.shipyard.ShipyardPackets.register(registrar);
+        com.ruskserver.moveearth_addtional.shipyard.ShipyardPalettePackets.register(registrar);
+        com.ruskserver.moveearth_addtional.s2.map.WorldMapPackets.register(registrar);
+        com.ruskserver.moveearth_addtional.s2.territory.OutpostPlacementPackets.register(registrar);
+        com.ruskserver.moveearth_addtional.s2.map.WorldMapPaintPackets.register(registrar);
+        com.ruskserver.moveearth_addtional.s2.governance.GovernancePackets.register(registrar);
+        com.ruskserver.moveearth_addtional.s2.technology.TechnologyPackets.register(registrar);
+        com.ruskserver.moveearth_addtional.jobs.SkillPackets.register(registrar);
+        com.ruskserver.moveearth_addtional.industry.routing.ConduitRoutingPackets.register(registrar);
+        com.ruskserver.moveearth_addtional.industry.conveyor.ConveyorPackets.register(registrar);
+        com.ruskserver.moveearth_addtional.industry.OrdnanceAccess.register(registrar);
+        com.ruskserver.moveearth_addtional.s2.combat.SuppressionSignal.register(registrar);
+        com.ruskserver.moveearth_addtional.s2.combat.AimPreference.register(registrar);
+        com.ruskserver.moveearth_addtional.compat.tacz.AmmoSelection.register(registrar);
         OtherPayloads.register(registrar);
         PvpPayloads.register(registrar);
     }

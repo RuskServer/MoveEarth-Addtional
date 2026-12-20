@@ -40,7 +40,6 @@ public record C2S_SiegeActionPacket(int requestId, long expectedRevision, Action
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             SiegeActionService.Result result = switch (action) {
-                case SET_VAULT -> SiegeActionService.setVault(player, expectedRevision);
                 case PROPOSE_PEACE -> SiegeActionService.proposePeace(
                         player, targetId, goldCompensation, expectedRevision);
                 case ACCEPT_PEACE -> SiegeActionService.respondPeace(
@@ -53,7 +52,7 @@ public record C2S_SiegeActionPacket(int requestId, long expectedRevision, Action
             };
             long revision = NationSavedData.get(player.server).revision();
             if (result.success()) S2NationViewService.INSTANCE.sendHub(player,
-                    action == Action.SET_VAULT ? S2HubTab.OVERVIEW : S2HubTab.SIEGE);
+                    S2HubTab.SIEGE);
             PacketDistributor.sendToPlayer(player, new S2C_S2ActionResultPacket(
                     requestId, result.success(), revision,
                     "screen.moveearth_addtional.siege.action."
@@ -62,7 +61,7 @@ public record C2S_SiegeActionPacket(int requestId, long expectedRevision, Action
     }
 
     public enum Action {
-        SET_VAULT(0), PROPOSE_PEACE(1), ACCEPT_PEACE(2), REJECT_PEACE(3),
+        PROPOSE_PEACE(1), ACCEPT_PEACE(2), REJECT_PEACE(3),
         CANCEL_PEACE(4), SURRENDER(5), UNKNOWN(255);
         private final int networkId;
         Action(int networkId) { this.networkId = networkId; }

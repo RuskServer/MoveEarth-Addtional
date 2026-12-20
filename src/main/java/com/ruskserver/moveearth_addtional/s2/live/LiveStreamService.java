@@ -1,12 +1,12 @@
 package com.ruskserver.moveearth_addtional.s2.live;
 
+import com.ruskserver.moveearth_addtional.data.PlayerPersistentData;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_LiveStreamersPacket;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
@@ -94,10 +94,6 @@ public final class LiveStreamService {
     }
 
     private static CompoundTag persisted(ServerPlayer player) {
-        CompoundTag root = player.getPersistentData();
-        if (!root.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
-            root.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
-        }
-        return root.getCompound(Player.PERSISTED_NBT_TAG);
+        return PlayerPersistentData.getOrCreate(player);
     }
 }

@@ -150,7 +150,7 @@ public final class TerritoryClosureService {
 
     static boolean isReinforcedBarrier(ServerLevel level, ReinforcementSavedData data,
                                        SiegeSavedData sieges, BlockPos pos) {
-        if (sieges.isReinforcementDisabled(
+        if (sieges.isReinforcementDisabled(level.getServer(),
                 level.dimension().location(), pos)) return false;
         ReinforcementEntry entry = data.get(pos).orElse(null);
         if (entry == null || !entry.enabled() || entry.durability() <= 0) return false;

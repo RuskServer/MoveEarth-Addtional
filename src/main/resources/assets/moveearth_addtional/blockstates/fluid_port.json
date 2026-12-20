@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"moveearth_addtional:block/utility/fluid_port","y":0},"facing=east":{"model":"moveearth_addtional:block/utility/fluid_port","y":90},"facing=south":{"model":"moveearth_addtional:block/utility/fluid_port","y":180},"facing=west":{"model":"moveearth_addtional:block/utility/fluid_port","y":270}}}

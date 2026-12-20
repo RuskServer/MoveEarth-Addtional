@@ -64,7 +64,7 @@ public final class ReinforcementJadePlugin implements IWailaPlugin {
             data.putBoolean(PRESENT, entry != null);
             if (entry == null) return;
             data.putBoolean(ENABLED, entry.enabled());
-            data.putBoolean(SIEGE_DISABLED, SiegeSavedData.get(level.getServer()).isReinforcementDisabled(
+            data.putBoolean(SIEGE_DISABLED, SiegeSavedData.get(level.getServer()).isReinforcementDisabled(level.getServer(),
                     level.dimension().location(), accessor.getPosition()));
             data.putString(ABSENCE_TIER, LongAbsenceService.tierAt(level, accessor.getPosition()).name());
             data.putBoolean(CONSTRUCTING, entry.activatesAt() > 0L);

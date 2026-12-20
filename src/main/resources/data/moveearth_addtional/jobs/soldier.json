@@ -1,0 +1,10 @@
+{
+  "display_name": "軍人",
+  "description": "開放中の自国領で活動して経験値を獲得。共通訓練後に4兵科から1つを選択。",
+  "max_level": 50,
+  "xp_curve": {
+    "base": 100,
+    "linear": 25,
+    "quadratic": 10
+  }
+}

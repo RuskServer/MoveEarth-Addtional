@@ -1,7 +1,7 @@
 package com.ruskserver.moveearth_addtional.compat.paintings;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
-import com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology;
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
 import com.ruskserver.moveearth_addtional.s2.nation.AllyAccessService;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import net.minecraft.core.BlockPos;
@@ -48,7 +48,7 @@ public final class PaintingEditGuard {
 
     /** The nation whose vehicle carries {@code pos}, or else whose land holds it. */
     private static UUID guardian(ServerPlayer player, BlockPos pos) {
-        UUID vehicle = SableVehicleTopology.owningNation(player.serverLevel(), pos);
+        UUID vehicle = VehicleSpace.owningNation(player.serverLevel(), pos);
         return vehicle != null ? vehicle : AllyAccessService.hostAt(player, pos);
     }
 }

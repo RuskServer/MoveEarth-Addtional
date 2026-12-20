@@ -9,7 +9,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -20,23 +19,8 @@ public record S2C_OpenLoadoutEditorPacket(List<PvpLoadoutDefinition> loadouts) i
     public static final Type<S2C_OpenLoadoutEditorPacket> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(Moveearth_addtional.MODID, "pvp_open_loadout_editor"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, S2C_OpenLoadoutEditorPacket> STREAM_CODEC = StreamCodec.of(
-            (buf, p) -> {
-                buf.writeVarInt(p.loadouts.size());
-                for (PvpLoadoutDefinition def : p.loadouts) {
-                    def.write(buf);
-                }
-            },
-            buf -> {
-                int count = buf.readVarInt();
-                if (count < 0 || count > 256) throw new IllegalArgumentException("Invalid loadout count: " + count);
-                List<PvpLoadoutDefinition> list = new ArrayList<>(count);
-                for (int i = 0; i < count; i++) {
-                    list.add(PvpLoadoutDefinition.read(buf));
-                }
-                return new S2C_OpenLoadoutEditorPacket(list);
-            }
-    );
+    public static final StreamCodec<RegistryFriendlyByteBuf, S2C_OpenLoadoutEditorPacket> STREAM_CODEC =
+            PvpLoadoutDefinition.LIST_CODEC.map(S2C_OpenLoadoutEditorPacket::new, S2C_OpenLoadoutEditorPacket::loadouts);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

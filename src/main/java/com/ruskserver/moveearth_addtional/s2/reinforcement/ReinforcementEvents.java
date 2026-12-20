@@ -1,12 +1,12 @@
 package com.ruskserver.moveearth_addtional.s2.reinforcement;
 
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritoryClosureRecheckManager;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritoryCoreHealthService;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
 import com.ruskserver.moveearth_addtional.s2.siege.SiegeService;
-import com.ruskserver.moveearth_addtional.compat.cbc.CbcReinforcementCompat;
-import com.ruskserver.moveearth_addtional.compat.warnautics.WarnauticsReinforcementCompat;
 import com.ruskserver.moveearth_addtional.s2.siege.OfflineDefenseService;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,25 +34,8 @@ import java.util.WeakHashMap;
 @EventBusSubscriber(modid = Moveearth_addtional.MODID)
 public final class ReinforcementEvents {
     private static final ReinforcementDamageLimiter DAMAGE_LIMITER = new ReinforcementDamageLimiter(5L);
-    private static final Map<Explosion, Map<BlockPos, BlockState>> CBC_EXPLOSION_SNAPSHOTS =
-            new WeakHashMap<>();
 
     private ReinforcementEvents() {
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onCbcExplosionStart(ExplosionEvent.Start event) {
-        if (!(event.getLevel() instanceof ServerLevel level)
-                || !CbcReinforcementCompat.isCbcExplosion(event.getExplosion())
-                || WarnauticsReinforcementCompat.handles(event.getExplosion())) return;
-        BlockPos center = BlockPos.containing(event.getExplosion().center());
-        int radius = com.ruskserver.moveearth_addtional.config.S2TerritoryConfig.cbcProtectedBlastRadius();
-        Map<BlockPos, BlockState> snapshots = new LinkedHashMap<>();
-        for (ReinforcementSavedData.LocatedEntry located : ReinforcementSavedData.get(level)
-                .aroundUnordered(level, center, radius)) {
-            snapshots.put(located.pos().immutable(), level.getBlockState(located.pos()));
-        }
-        if (!snapshots.isEmpty()) CBC_EXPLOSION_SNAPSHOTS.put(event.getExplosion(), snapshots);
     }
 
     /** A newly placed block must never inherit reinforcement left behind at an empty position. */
@@ -92,8 +75,8 @@ public final class ReinforcementEvents {
         var nations = com.ruskserver.moveearth_addtional.s2.nation.NationSavedData.get(server);
         java.util.UUID own = nations.nationIdFor(actorId).orElse(null);
         if (own == null) return false;
-        java.util.UUID owner = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology.at(level, pos)
-                .map(vehicle -> vehicle.vehicle().nationId())
+        java.util.UUID owner = VehicleSpace.movingVehicleAt(level, pos)
+                .map(vehicle -> vehicle.nationId())
                 .or(() -> com.ruskserver.moveearth_addtional.plant.PlantService.owner(level,pos))
                 .or(() -> com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData.get(server)
                         .controllingNation(server, level.dimension().location(), pos))
@@ -134,8 +117,8 @@ public final class ReinforcementEvents {
         public boolean friendly(BlockPos pos) {
             if (own == null) return false;
             var server = level.getServer();
-            java.util.UUID owner = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology.at(level, pos)
-                    .map(vehicle -> vehicle.vehicle().nationId())
+            java.util.UUID owner = VehicleSpace.movingVehicleAt(level, pos)
+                    .map(vehicle -> vehicle.nationId())
                 .or(() -> com.ruskserver.moveearth_addtional.plant.PlantService.owner(level,pos))
                     .or(() -> territoryOwners.computeIfAbsent(
                             net.minecraft.world.level.ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4),
@@ -156,12 +139,17 @@ public final class ReinforcementEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level)
+        if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)
                 || !(event.getPlayer() instanceof ServerPlayer player)) return;
         if(!com.ruskserver.moveearth_addtional.plant.PlantService.allowsDestroy(level,event.getPos(),com.ruskserver.moveearth_addtional.plant.PlantService.nation(player))){event.setCanceled(true);return;}
         ReinforcementSavedData data = ReinforcementSavedData.get(level);
         ReinforcementEntry entry = data.get(event.getPos()).orElse(null);
         if (entry == null) return;
+        if(com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.guestRailBreak(player,level,event.getPos(),event.getState())){
+            data.remove(event.getPos());
+            ReinforcementService.syncChangedNearbyManagers(level,Set.of(event.getPos()));
+            return;
+        }
         com.ruskserver.moveearth_addtional.s2.siege.TerritoryBreakSiege.reinforcedBreak(level, event.getPos());
         net.minecraft.network.chat.Component blocked = SiegeService.attackBlockReason(player, level, event.getPos());
         if (blocked != null) {
@@ -232,15 +220,8 @@ public final class ReinforcementEvents {
     public static void onExplosion(ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         if (com.ruskserver.moveearth_addtional.s2.provenance.WorldMutationEvents.rejectExplosion(event)) return;
-        // Warnautics publishes a later mutable blast-list event. Let that dedicated bridge
-        // handle the blast once; otherwise generic protection would consume it first.
-        if (WarnauticsReinforcementCompat.handles(event.getExplosion())) {
-            CBC_EXPLOSION_SNAPSHOTS.remove(event.getExplosion());
-            return;
-        }
         ReinforcementSavedData data = ReinforcementSavedData.get(level);
         net.minecraft.world.entity.Entity source = event.getExplosion().getDirectSourceEntity();
-        // Some CBC blasts (mortar stone) carry no source entity; the round that made them is still nearby.
         Object exactOrigin = com.ruskserver.moveearth_addtional.s2.provenance.WorldMutationGuard
                 .explosionOrigin(event.getExplosion());
         net.minecraft.world.entity.Entity attributionSource = exactOrigin instanceof net.minecraft.world.entity.Entity entity
@@ -255,18 +236,8 @@ public final class ReinforcementEvents {
                             .nationIdFor(attacker.getUUID()).orElse(null), attacker.getUUID(), "explosion");
         }
         SiegeService.AttackAttribution attack = attribution;
-        boolean sourceIsCbc = CbcReinforcementCompat.isCbc(source);
-        boolean cbc = sourceIsCbc || CbcReinforcementCompat.isCbcExplosion(event.getExplosion());
-        CbcMunitionDamage.Kind munition = sourceIsCbc
-                ? CbcReinforcementCompat.kind(source)
-                : CbcReinforcementCompat.kind(event.getExplosion());
         net.minecraft.core.BlockPos explosionCenter = net.minecraft.core.BlockPos.containing(
                 event.getExplosion().center());
-        boolean preHandled = cbc && CbcReinforcementCompat.wasRecentlyPreHandled(
-                attributionSource, level, explosionCenter);
-        // Nobody answers for an unattributed CBC blast: it leaves reinforcement and cores untouched.
-        boolean unattributedCbc = cbc && (attack == null || !com.ruskserver.moveearth_addtional.compat.cbc
-                .CbcShotAttributionPolicy.mayDamageProtected(attack.actorId(), attack.nationId()));
         Set<net.minecraft.core.BlockPos> reinforcementChanges = new java.util.LinkedHashSet<>();
         java.util.List<net.minecraft.core.BlockPos> affectedBlocks = event.getAffectedBlocks();
         int snapshotRadius = 2;
@@ -285,38 +256,18 @@ public final class ReinforcementEvents {
         var territories = TerritorySavedData.get(level.getServer());
         var dimension = level.dimension().location();
         SiegeService.AttackBatch siege = new SiegeService.AttackBatch(attack, level);
-        FriendlyFire friendlyFire = attack == null ? null : new FriendlyFire(attack, level);
         affectedBlocks.removeIf(pos -> {
             if(!com.ruskserver.moveearth_addtional.plant.PlantService.allowsDestroy(level,pos,attack==null?null:attack.nationId()))return true;
             if (siege.truceBlocks(pos)) return true;
             var vehicleCore = vehicles.at(dimension, pos).orElse(null);
-            if (vehicleCore != null) {
-                if (!preHandled && cbc && !unattributedCbc) {
-                    if (blastBarriers.blocked(blastOrigin, pos)) return true;
-                    com.ruskserver.moveearth_addtional.s2.vehicle.VehicleCoreHealthService.damage(
-                            level, pos, SiegeDamageService.configuredCoreDamage(munition), attack);
-                }
-                return true;
-            }
+            if (vehicleCore != null) return true;
             TerritorySavedData.CoreRecord core = territories.core(dimension, pos).orElse(null);
             if (core != null) {
-                if (preHandled || unattributedCbc) return true;
-                if (siege.record(pos, false).startWindowClosed()) return true;
-                if (cbc) {
-                    if (blastBarriers.blocked(blastOrigin, pos)) return true;
-                    int beforeHealth = core.health();
-                    TerritorySavedData.CoreRecord after = TerritoryCoreHealthService.damage(level, pos,
-                            SiegeDamageService.configuredTerritoryCoreDamage(munition, pos.equals(explosionCenter)));
-                    if (after != null && after.health() < beforeHealth) {
-                        siege.recordCoreHit(pos);
-                        if (friendlyFire != null) friendlyFire.coreStateChanged();
-                    }
-                }
+                siege.record(pos, false);
                 return true;
             }
             ReinforcementEntry entry = data.get(pos).orElse(null);
             if (entry == null) return false;
-            if (preHandled) return true;
             if (blastBarriers.blocked(blastOrigin, pos)) return true;
             if (siege.record(pos, false).startWindowClosed()) return true;
             if (!entry.enabled()) {
@@ -333,17 +284,8 @@ public final class ReinforcementEvents {
                 reinforcementChanges.add(pos.immutable());
                 return false;
             }
-            if (!cbc || unattributedCbc) return true;
-            if (friendlyFire != null && friendlyFire.friendly(pos)) return true;
-            SiegeDamageService.ReinforcementDamage result = SiegeDamageService.damageReinforcement(
-                    level, pos, entry, munition, penalty);
-            if (result.appliedDamage() > 0) {
-                siege.record(pos, true);
-                reinforcementChanges.add(pos.immutable());
-            }
-            return result.remains();
+            return true;
         });
-        restoreCbcTransforms(level, data, event.getExplosion(), reinforcementChanges);
         ReinforcementService.syncChangedNearbyManagers(level, reinforcementChanges);
     }
 
@@ -355,7 +297,7 @@ public final class ReinforcementEvents {
      * damages or removes reinforcement tests occlusion first.
      *
      * <p>Walls are kept per frame. A vehicle's blocks live in its plot, far from the
-     * world position of the blast, and Sable hands them to the blast list in plot coordinates: testing a
+     * world position of the blast. When the target is in Lunar backing coordinates, testing a
      * world-space origin against a plot-space target (with walls gathered around the world origin) ran the ray
      * off toward the plot and decided cover by chance. Each target is tested in its own body's frame, the blast
      * origin carried into it through the body's pose, against that body's walls.
@@ -397,48 +339,19 @@ public final class ReinforcementEvents {
         }
 
         private Frame frame(net.minecraft.world.phys.Vec3 origin, BlockPos target) {
-            try {
-                var targetBody = dev.ryanhcode.sable.Sable.HELPER.getContaining(level, target);
-                var originBody = dev.ryanhcode.sable.Sable.HELPER.getContaining(level, BlockPos.containing(origin));
-                if (targetBody == originBody) return null;
-                net.minecraft.world.phys.Vec3 world = originBody == null ? origin
-                        : originBody.logicalPose().transformPosition(origin);
-                if (targetBody == null) {
-                    return bodies.computeIfAbsent(new java.util.UUID(0L, 0L), ignored -> new Frame(world,
-                            ReinforcementBlastOcclusion.barriersAround(level, data, BlockPos.containing(world), radius)));
-                }
-                return bodies.computeIfAbsent(targetBody.getUniqueId(), ignored -> {
-                    net.minecraft.world.phys.Vec3 local = targetBody.logicalPose().transformPositionInverse(world);
-                    return new Frame(local, ReinforcementBlastOcclusion.barriersAround(
-                            level, data, BlockPos.containing(local), radius));
-                });
-            } catch (RuntimeException | LinkageError unavailable) {
-                return null;
-            }
+            var targetBody = VehicleSpace.bodyAt(level, target);
+            var originBody = VehicleSpace.bodyAt(level, BlockPos.containing(origin));
+            if (java.util.Objects.equals(targetBody, originBody)) return null;
+            var world = VehicleSpace.worldPosition(level, origin);
+            // HashMap accepts null, the frame key for ordinary terrain.
+            return bodies.computeIfAbsent(targetBody, ignored -> {
+                var local = targetBody == null ? world : VehicleSpace.inBackingFrame(level, target, world);
+                return new Frame(local, ReinforcementBlastOcclusion.barriersAround(
+                        level, data, BlockPos.containing(local), radius));
+            });
         }
     }
 
-    private static void restoreCbcTransforms(ServerLevel level, ReinforcementSavedData data,
-                                             Explosion explosion, Set<BlockPos> changes) {
-        Map<BlockPos, BlockState> snapshots = CBC_EXPLOSION_SNAPSHOTS.remove(explosion);
-        if (snapshots == null || snapshots.isEmpty()) return;
-        for (Map.Entry<BlockPos, BlockState> snapshot : snapshots.entrySet()) {
-            BlockPos pos = snapshot.getKey();
-            ReinforcementEntry remaining = data.get(pos).orElse(null);
-            if (remaining == null || !remaining.enabled()) continue;
-            BlockState original = snapshot.getValue();
-            BlockState current = level.getBlockState(pos);
-            if (current.equals(original)) continue;
-            if (original.hasBlockEntity()) {
-                // A state-only restore after a container was destroyed could duplicate its contents.
-                data.remove(pos);
-                TerritoryClosureRecheckManager.markPotentialOpening(level, pos);
-            } else {
-                level.setBlock(pos, original, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            }
-            changes.add(pos.immutable());
-        }
-    }
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
@@ -483,8 +396,5 @@ public final class ReinforcementEvents {
         DAMAGE_LIMITER.clear();
         WeldingBrushServerState.clear();
         ReinforcementService.clearScanCache();
-        CbcReinforcementCompat.clearRuntimeState();
-        CBC_EXPLOSION_SNAPSHOTS.clear();
-        WarnauticsReinforcementCompat.clearRuntimeState();
     }
 }

@@ -15,6 +15,7 @@ public final class ModEntityRenderers {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.FLIGHT_SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.AIRSHIP_RAIDER.get(), ZombieRenderer::new);
         event.registerEntityRenderer(ModEntities.WAREHOUSE_RAIDER.get(), ZombieRenderer::new);
     }

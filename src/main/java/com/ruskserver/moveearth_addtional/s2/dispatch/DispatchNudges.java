@@ -1,6 +1,6 @@
 package com.ruskserver.moveearth_addtional.s2.dispatch;
 
-import com.ruskserver.moveearth_addtional.config.RecoveryDispatchConfig;
+import com.ruskserver.moveearth_addtional.config.DispatchConfig;
 import com.ruskserver.moveearth_addtional.s2.S2Permission;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.siege.SiegeSavedData;
@@ -67,7 +67,7 @@ final class DispatchNudges {
         tellPlayers(server, contract.participants(), Component.translatable(KEY + "activated",
                 name(NationSavedData.get(server), contract.employerNation()), side(contract),
                 siege.corePos().getX(), siege.corePos().getY(), siege.corePos().getZ(),
-                RecoveryDispatchConfig.dispatchBattlefieldRadius()));
+                DispatchConfig.dispatchBattlefieldRadius()));
     }
 
     /** "Nation's capital (x, z)", for the parties of a contract; the screen shows the same. */

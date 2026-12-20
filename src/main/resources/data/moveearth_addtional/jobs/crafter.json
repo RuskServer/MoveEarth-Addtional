@@ -1,6 +1,6 @@
 {
-  "display_name": "クラフター",
-  "description": "装備・機械部品・高度な設備のクラフトでXPを獲得します",
+  "display_name": "機械技師",
+  "description": "機械部品のクラフト、選鉱皿と蒸気機械の手動生産でXPを獲得します",
   "max_level": 50,
   "xp_curve": {
     "base": 100,

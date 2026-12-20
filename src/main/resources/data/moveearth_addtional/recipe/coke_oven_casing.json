@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BB",
+    "BB"
+  ],
+  "key": {
+    "B": {
+      "item": "moveearth_addtional:firebrick"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:coke_oven_casing",
+    "count": 4
+  }
+}

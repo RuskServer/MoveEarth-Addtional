@@ -1,6 +1,9 @@
 package com.ruskserver.moveearth_addtional.client;
 
 import com.ruskserver.moveearth_addtional.client.ui.MoveEarthUi;
+import com.ruskserver.moveearth_addtional.client.worldmap.HubMapPreview;
+import com.ruskserver.moveearth_addtional.client.worldmap.WorldMapClient;
+import com.ruskserver.moveearth_addtional.s2.map.WorldMapPackets;
 import com.ruskserver.moveearth_addtional.client.ui.MoveEarthIcon;
 import com.ruskserver.moveearth_addtional.client.ui.SuppressesChatOverlay;
 import com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_OnboardingActionPacket;
@@ -14,10 +17,11 @@ import com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_S2HubActionPack
 import com.ruskserver.moveearth_addtional.network.c2s.siege.C2S_SiegeActionPacket;
 import com.ruskserver.moveearth_addtional.network.c2s.other.C2S_RequestRegionViewPacket;
 import com.ruskserver.moveearth_addtional.network.c2s.siege.C2S_RequestPrisonerScreenPacket;
-import com.ruskserver.moveearth_addtional.network.c2s.siege.C2S_RequestRecoveryDispatchPacket;
+import com.ruskserver.moveearth_addtional.network.c2s.siege.C2S_RequestDispatchPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_S2ActionResultPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.nation.S2C_S2HubSnapshotPacket;
 import com.ruskserver.moveearth_addtional.region.RegionMaterialNames;
+import com.ruskserver.moveearth_addtional.region.RegionSnapshot;
 import com.ruskserver.moveearth_addtional.s2.S2HubTab;
 import com.ruskserver.moveearth_addtional.s2.notification.NotificationAttention;
 import com.ruskserver.moveearth_addtional.s2.S2NationSnapshot;
@@ -33,6 +37,8 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -41,7 +47,12 @@ import java.util.UUID;
 
 import static com.ruskserver.moveearth_addtional.client.ui.MoveEarthUi.*;
 
-public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
+public final class S2HubScreen extends Screen implements SuppressesChatOverlay, com.ruskserver.moveearth_addtional.client.governance.GovernanceClient.View {
+    private final com.ruskserver.moveearth_addtional.client.governance.GovernanceScreen governance =
+            new com.ruskserver.moveearth_addtional.client.governance.GovernanceScreen(this);
+    @Override public com.ruskserver.moveearth_addtional.client.governance.GovernanceScreen governance(){return governance;}
+    public void openGovernance(){selectSection(S2HubNavigation.Section.GOVERNANCE);}
+    private boolean governancePage(){return navigation.page()==S2HubNavigation.Page.GOVERNANCE;}
     private static final int PANEL_WIDTH = 620;
     private static final int PANEL_HEIGHT = 356;
     private static final int ROW_HEIGHT = 43;
@@ -65,6 +76,11 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
 
     /** False until the first reply, so "loading" and "nowhere" stay distinct. */
     private boolean regionViewReceived;
+    private int regionScroll;
+    private List<ProvinceCard> regionAtlas = List.of();
+
+    private record ProvinceCard(int id, List<PlantGroup> groups) {}
+    private record PlantGroup(Component label, Component materials) {}
 
     private S2HubTab tab;
     private final S2HubNavigation navigation;
@@ -81,7 +97,6 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     private String kickTargetName = "";
     private UUID surrenderTargetId;
     private String surrenderTargetName = "";
-    private boolean vaultChangeConfirmation;
     private boolean leaveConfirmation;
     /** Allied nation whose territory grants are being edited in the overlay; null when closed. */
     private UUID allyPermissionsNationId;
@@ -92,6 +107,39 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     private static final int AUTO_REFRESH_TICKS = 200;
     private static long backgroundRefreshSentAt;
     private int ticksSinceRefresh;
+    private final HubMapPreview land = new HubMapPreview();
+    private int attentionOffset;
+
+    public void acceptLand(WorldMapPackets.Page page) { land.accept(page); }
+    private Rect mapArea(Rect c) {
+        if (!snapshot.member()) return null;
+        if (navigation.page() == S2HubNavigation.Page.HOME && dashboard(c))
+            return new Rect(c.x(), c.y()+108, c.width()/2, c.height()-140);
+        if (navigation.page() == S2HubNavigation.Page.TERRITORY && c.height() >= 99 && c.width()>=196)
+            return new Rect(c.x(),c.y(),territorySide(c).x()-c.x()-6,c.height());
+        return null;
+    }
+
+    private static boolean dashboard(Rect c) { return c.width() >= 398 && c.height() >= 240; }
+
+    private void drawLand(GuiGraphics g, Rect area, int x, int y) {
+        boolean hover = area.contains(x,y);
+        drawCard(g, area, ACCENT, false, hover);
+        MoveEarthIcon.MAP.draw(g, area.x()+7, area.y()+5, 12, ACCENT);
+        g.drawString(font, Component.translatable("screen.moveearth_addtional.s2.home.claim_map"),
+                area.x()+25, area.y()+7, hover ? ACCENT : TEXT, false);
+        g.drawString(font, ">", area.right()-14, area.y()+7, ACCENT, false);
+        land.draw(g, new Rect(area.x()+2, area.y()+21, area.width()-4, area.height()-23));
+    }
+
+    private static final List<S2HubNavigation.Page> SHORTCUTS = List.of(
+            S2HubNavigation.Page.MEMBERS, S2HubNavigation.Page.ROLES, S2HubNavigation.Page.GOVERNANCE);
+
+    private static Rect shortcut(Rect c, int index) {
+        int x = c.x()+c.width()/2+10;
+        return MoveEarthUi.slot(new Rect(x,c.bottom()-54,c.right()-x,22),index,3,4);
+    }
+
     private boolean onlineMembersOnly;
     private EditBox memberSearch;
 
@@ -147,6 +195,9 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
 
     @Override
     public void tick() {
+        Rect area = mapArea(hubLayout().content());
+        if (area != null) land.tick(minecraft, area);
+        governance.tickEmbedded(governancePage()&&snapshot.member());
         if (++ticksSinceRefresh >= AUTO_REFRESH_TICKS && pendingRequestId < 0 && backgroundRefreshSentAt == 0L) {
             ticksSinceRefresh = 0;
             backgroundRefreshSentAt = net.minecraft.Util.getMillis();
@@ -167,16 +218,22 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         // Narrower than this and the hub's lists and buttons start to crowd.
         HubTabs.fit(this, MIN_FIT_WIDTH, MIN_FIT_HEIGHT);
         Rect bounds = memberSearchBounds(hubLayout().content());
+        String previousSearch = memberSearch == null ? "" : memberSearch.getValue();
         memberSearch = new EditBox(font, bounds.x(), bounds.y(), bounds.width(), bounds.height(),
                 Component.translatable("screen.moveearth_addtional.s2.members.search"));
         memberSearch.setHint(Component.translatable("screen.moveearth_addtional.s2.members.search"));
         memberSearch.setMaxLength(48);
+        memberSearch.setValue(previousSearch);
         memberSearch.setResponder(ignored -> {
             scrollOffset = 0;
             navigation.saveScrollOffset(0);
         });
         memberSearch.setVisible(false);
         addRenderableWidget(memberSearch);
+        governance.bind(minecraft,font,width,height,hubLayout().content());
+        if (navigation.page() == S2HubNavigation.Page.REGION && !regionViewReceived) {
+            PacketDistributor.sendToServer(new C2S_RequestRegionViewPacket());
+        }
     }
 
     @Override
@@ -190,11 +247,12 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         Rect panel = layout.panel();
         drawPanel(graphics, panel);
         graphics.drawString(font, title, panel.x() + 18, panel.y() + 14, TEXT, false);
-        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable("screen.moveearth_addtional.s2.dashboard.subtitle").getString(),
+        graphics.drawString(font, font.plainSubstrByWidth(snapshot.member() ? snapshot.playerName() + "  /  " + selfRole().getString()
+                        : Component.translatable("screen.moveearth_addtional.s2.dashboard.subtitle").getString(),
                 Math.max(1, panel.width() - 190)), panel.x() + 18, panel.y() + 30, MUTED, false);
         int dividerX = layout.sections().right() + 8;
         graphics.fill(panel.x() + 1, panel.y() + 48, panel.right() - 1, panel.y() + 49, BORDER);
-        graphics.fill(panel.x() + 1, panel.y() + 49, dividerX, panel.bottom() - 1, 0xFF111720);
+        graphics.fill(panel.x() + 1, panel.y() + 49, dividerX, panel.bottom() - 1, SIDEBAR);
         graphics.fill(dividerX, panel.y() + 49, dividerX + 1, panel.bottom() - 1, BORDER);
         graphics.drawString(font, pageLabel(navigation.page()), layout.content().x(), panel.y() + 55, TEXT, false);
 
@@ -214,10 +272,29 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                     notifications.contains(mouseX, mouseY), true);
         }
 
+        var rail = sidebar(layout);
+        for (var group : S2HubLayout.Group.values()) {
+            Rect heading = rail.heading(group);
+            int y = heading.y()+heading.height()/2;
+            int left = heading.x()+5;
+            if (heading.height() >= 14) {
+                Component label = Component.translatable("screen.moveearth_addtional.s2.group."
+                        + group.name().toLowerCase(java.util.Locale.ROOT));
+                graphics.drawString(font, label, left, y-4, MUTED, false);
+                left += font.width(label)+7;
+            }
+            if (heading.height()>0 && left < heading.right()-4)
+                graphics.fill(left,y,heading.right()-4,y+1,BORDER);
+        }
         for (S2HubNavigation.Section candidate : S2HubNavigation.Section.values()) {
-            Rect bounds = sectionBounds(layout, candidate);
+            Rect bounds = rail.section(candidate);
             drawNavigationItem(graphics, font, bounds, sectionIcon(candidate), sectionLabel(candidate),
                     candidate == navigation.section(), bounds.contains(mouseX, mouseY), sectionBadge(candidate));
+        }
+        if (canOpenTechnology()) {
+            Rect bounds = rail.technologyButton();
+            drawNavigationItem(graphics, font, bounds, MoveEarthIcon.HAMMER, TechnologyScreen.TITLE,
+                    false, bounds.contains(mouseX, mouseY), 0);
         }
         List<S2HubNavigation.Page> pages = navigation.pages();
         if (pages.size() > 1) for (int index = 0; index < pages.size(); index++) {
@@ -241,11 +318,15 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
             case FINANCE -> drawFinance(graphics, content, mouseX, mouseY);
             case MEMBERS -> drawMembers(graphics, content, mouseX, mouseY);
             case ROLES -> drawRoles(graphics, content, mouseX, mouseY);
+            case GOVERNANCE -> {
+                governance.bind(minecraft,font,width,height,content);
+                governance.renderContent(graphics,mouseX,mouseY,partialTick);
+            }
             case RELATIONS -> drawDiplomacy(graphics, content, mouseX, mouseY);
             case PEACE -> drawConflictRows(graphics, content, mouseX, mouseY, true, true, false, false);
             case SIEGES -> drawConflictRows(graphics, content, mouseX, mouseY, false, false, false, true);
             case PRISONERS -> drawConflictRows(graphics, content, mouseX, mouseY, false, false, true, false);
-            case RECOVERY -> drawRecoveryEntry(graphics, content, mouseX, mouseY);
+            case DISPATCH -> drawDispatchEntry(graphics, content, mouseX, mouseY);
             case REGION -> drawRegions(graphics, content, mouseX, mouseY);
         }
 
@@ -258,20 +339,38 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                     && navigation.page() == S2HubNavigation.Page.MEMBERS
                     && content.width() >= 520
                     && kickTargetId == null && surrenderTargetId == null
-                    && !vaultChangeConfirmation && !leaveConfirmation);
+                    && !leaveConfirmation);
         }
         HubTabs.render(graphics, font, width, HubTabs.Tab.NATION, mouseX, mouseY);
         super.render(graphics, mouseX, mouseY, partialTick);
 
         if (kickTargetId == null && surrenderTargetId == null
-                && !vaultChangeConfirmation && !leaveConfirmation && allyPermissionsNationId == null && !nationProfile.isOpen()) {
+                && !leaveConfirmation && allyPermissionsNationId == null && !nationProfile.isOpen()) {
             if (snapshot.member() && navigation.page() == S2HubNavigation.Page.HOME
                     && !(isOwner() && content.height() < 150)
                     && MoveEarthUi.slot(homeSummaryBounds(content), 1, 4, 8).contains(mouseX, mouseY)) {
                 graphics.renderTooltip(font, upkeepTooltip(), mouseX, mouseY);
+            } else if (snapshot.member() && navigation.page()==S2HubNavigation.Page.HOME
+                    && !(isOwner() && content.height()<150)
+                    && (MoveEarthUi.slot(homeSummaryBounds(content),2,4,8).contains(mouseX,mouseY)
+                    || MoveEarthUi.slot(homeSummaryBounds(content),3,4,8).contains(mouseX,mouseY))) {
+                graphics.renderTooltip(font, capacityTooltip(), mouseX, mouseY);
+            }
+            if (snapshot.member() && navigation.page()==S2HubNavigation.Page.HOME) {
+                var items = homeItems();
+                int count = Math.min(items.size()-attentionOffset,visibleHomeRows(content));
+                for (int i=0;i<count;i++) {
+                    Rect row = homeRowBounds(content,i);
+                    Component message = items.get(i+attentionOffset).text();
+                    if (row.contains(mouseX,mouseY) && font.width(message)>row.width()-30)
+                        graphics.renderTooltip(font,message,mouseX,mouseY);
+                }
+            }
+            if (canOpenTechnology() && sidebar(layout).technologyButton().contains(mouseX, mouseY)) {
+                graphics.renderTooltip(font, TechnologyScreen.TITLE, mouseX, mouseY);
             }
             for (S2HubNavigation.Section section : S2HubNavigation.Section.values()) {
-                if (sectionBounds(layout, section).contains(mouseX, mouseY)) {
+                if (sidebar(layout).section(section).contains(mouseX, mouseY)) {
                     graphics.renderTooltip(font, sectionLabel(section), mouseX, mouseY);
                 }
             }
@@ -284,10 +383,10 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         graphics.pose().translate(0.0F, 0.0F, 400.0F);
         if (kickTargetId != null) drawKickConfirmation(graphics, mouseX, mouseY);
         if (surrenderTargetId != null) drawSurrenderConfirmation(graphics, mouseX, mouseY);
-        if (vaultChangeConfirmation) drawVaultConfirmation(graphics, mouseX, mouseY);
         if (leaveConfirmation) drawLeaveConfirmation(graphics, mouseX, mouseY);
         if (allyPermissionsNationId != null) drawAllyPermissions(graphics, mouseX, mouseY);
         if (nationProfile.isOpen()) drawNationProfile(graphics, mouseX, mouseY);
+        if(governancePage())governance.renderOverlay(graphics,mouseX,mouseY);
         if (toastTicks > 0 && toast != null) drawToast(graphics, font, width, height, toast, toastColor);
         graphics.pose().popPose();
     }
@@ -308,10 +407,6 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         drawButton(graphics, font, create,
                 Component.translatable("screen.moveearth_addtional.s2.create"), ACCENT,
                 create.contains(mouseX, mouseY), true);
-        Rect preview = new Rect(create.right() + 8, create.y(), 148, 22);
-        drawButton(graphics, font, preview,
-                Component.translatable("screen.moveearth_addtional.territory.preview"), SUCCESS,
-                preview.contains(mouseX, mouseY), true);
         Rect join = unaffiliatedJoinBounds(content);
         drawButton(graphics, font, join,
                 Component.translatable("screen.moveearth_addtional.s2.join"), SUCCESS,
@@ -357,7 +452,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         }
         String nationTitle = snapshot.nationTag().isBlank()
                 ? snapshot.nationName() : "[" + snapshot.nationTag() + "] " + snapshot.nationName();
-        graphics.drawString(font, font.plainSubstrByWidth(nationTitle, content.width()),
+        graphics.drawString(font, font.plainSubstrByWidth(nationTitle, Math.max(1, content.width())),
                 content.x(), content.y(), ACCENT, false);
         if (isOwner() && content.height() < 150) {
             if (content.height() >= 74) graphics.drawString(font, font.plainSubstrByWidth(selfRole().getString(),
@@ -366,10 +461,11 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                             "screen.moveearth_addtional.s2.home.summary_people", snapshot.onlineMembers(), snapshot.totalMembers(),
                             snapshot.territoryChunks(), snapshot.activeCores()).getString(), content.width()),
                     content.x(), content.y() + 32, TEXT, false);
-            if (content.height() >= 32) drawOwnerActions(graphics, content, mouseX, mouseY);
             return;
         }
-        graphics.drawString(font, font.plainSubstrByWidth(selfRole().getString(), content.width()), content.x(), content.y() + 14, MUTED, false);
+        graphics.drawString(font, Component.translatable(snapshot.home().democracy()
+                ? "governance.moveearth_addtional.government.democracy" : "governance.moveearth_addtional.government.monarchy"),
+                content.x(), content.y()+14, MUTED, false);
 
         Rect summary = homeSummaryBounds(content);
         drawHomeMetric(graphics, summary, 0, MoveEarthIcon.COINS, "treasury", formatAmount(snapshot.home().treasury()) + " TC",
@@ -377,54 +473,97 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         drawHomeMetric(graphics, summary, 1, MoveEarthIcon.COINS, "upkeep", formatAmount(snapshot.upkeep()) + " TC",
                 upkeepDue(), snapshot.home().upkeepOverdue() ? DANGER : GOLD, mouseX, mouseY);
         drawHomeMetric(graphics, summary, 2, MoveEarthIcon.PEOPLE, "members", snapshot.onlineMembers() + " / " + snapshot.totalMembers(),
-                Component.translatable("screen.moveearth_addtional.s2.dashboard.online"), SUCCESS, mouseX, mouseY);
+                Component.translatable("screen.moveearth_addtional.admin.members", snapshot.totalMembers(), snapshot.home().capacity().members()),
+                snapshot.totalMembers()>snapshot.home().capacity().members()?DANGER:SUCCESS, mouseX, mouseY);
         drawHomeMetric(graphics, summary, 3, MoveEarthIcon.MAP, "territory", Integer.toString(snapshot.territoryChunks()),
                 Component.translatable("screen.moveearth_addtional.s2.dashboard.core_count", snapshot.activeCores()), ACCENT, mouseX, mouseY);
 
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.s2.attention"),
-                content.x(), summary.bottom() + 10, MUTED, false);
+        boolean wide = dashboard(content);
+        if (wide) {
+            drawLand(graphics, mapArea(content), mouseX, mouseY);
+            if (showSetup(content)) drawSetup(graphics,content,mouseX,mouseY);
+            for (int i=0; i<SHORTCUTS.size(); i++) {
+                Rect link = shortcut(content,i);
+                drawButton(graphics,font,link,pageLabel(SHORTCUTS.get(i)),ACCENT,link.contains(mouseX,mouseY),true);
+            }
+        }
         List<HomeItem> items = homeItems();
         int shown = Math.min(items.size(), visibleHomeRows(content));
+        attentionOffset = Math.clamp(attentionOffset, 0, items.size()-shown);
+        Rect first = homeRowBounds(content,0);
+        var heading = Component.translatable("screen.moveearth_addtional.s2.attention");
+        if (!items.isEmpty()) heading.append("  " + items.size());
+        graphics.drawString(font, heading, first.x(), first.y()-14, items.isEmpty()?MUTED:GOLD, false);
+        if (items.isEmpty()) graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
+                "screen.moveearth_addtional.s2.home.none").getString(),first.width()), first.x(),first.y()+5,MUTED,false);
+        if (shown > 0 && items.size() > shown) {
+            Rect next = attentionNext(content);
+            drawButton(graphics,font,next,Component.literal((attentionOffset+1)+"–"+(attentionOffset+shown)+" / "+items.size()+"  >"),
+                    ACCENT,next.contains(mouseX,mouseY),true);
+        }
         for (int index = 0; index < shown; index++) {
-            HomeItem item = items.get(index);
+            HomeItem item = items.get(index+attentionOffset);
             Rect row = homeRowBounds(content, index);
-            Rect action = homeRowActionBounds(row);
             boolean hovered = row.contains(mouseX, mouseY);
             drawCard(graphics, row, item.color(), false, hovered);
             graphics.drawString(font, font.plainSubstrByWidth(item.text().getString(),
-                    action.x() - row.x() - 20), row.x() + 10, row.y() + 9, TEXT, false);
-            drawButton(graphics, font, action, item.action(), item.color(), hovered, true);
-        }
-        int after = shown == 0 ? homeRowBounds(content, 0).y() + 4 : homeRowBounds(content, shown - 1).bottom() + 5;
-        if (items.isEmpty()) {
-            graphics.drawString(font, Component.translatable("screen.moveearth_addtional.s2.home.none"),
-                    content.x(), after, MUTED, false);
-        } else if (items.size() > shown) {
-            graphics.drawString(font, Component.translatable("screen.moveearth_addtional.s2.home.more",
-                    items.size() - shown), content.x(), after, MUTED, false);
+                    row.width()-30), row.x()+9, row.y()+9, TEXT, false);
+            graphics.drawString(font, ">",row.right()-14,row.y()+9,item.color(),false);
         }
         if (!isOwner()) {
             Rect leave = homeLeaveBounds(content);
             boolean enabled = pendingRequestId < 0;
             drawButton(graphics, font, leave, Component.translatable("screen.moveearth_addtional.nation.leave"),
                     MUTED, enabled && leave.contains(mouseX, mouseY), enabled);
-        } else drawOwnerActions(graphics, content, mouseX, mouseY);
+        }
+    }
+
+    private static final List<S2HubNavigation.Page> SETUP = List.of(S2HubNavigation.Page.TERRITORY,
+            S2HubNavigation.Page.FINANCE, S2HubNavigation.Page.MEMBERS);
+
+    private boolean setupDone(int step) {
+        return switch(step) {
+            case 0 -> snapshot.activeCores()>0;
+            case 1 -> snapshot.home().treasury()>0;
+            default -> snapshot.totalMembers()>1;
+        };
+    }
+
+    private boolean showSetup(Rect c) {
+        return dashboard(c) && c.height()>=316 && (canManageTerritory() || isOwner())
+                && !(setupDone(0)&&setupDone(1)&&setupDone(2));
+    }
+
+    private static Rect setupRow(Rect c, int i) {
+        Rect link = shortcut(c,0);
+        return new Rect(link.x(),link.y()-62+i*18,c.right()-link.x(),17);
+    }
+
+    private void drawSetup(GuiGraphics g, Rect c, int mx, int my) {
+        Rect first = setupRow(c,0);
+        String prefix = "screen.moveearth_addtional.s2.home.setup.";
+        g.drawString(font,Component.translatable(prefix+"title"),first.x(),first.y()-15,MUTED,false);
+        for (int i=0;i<SETUP.size();i++) {
+            Rect row = setupRow(c,i);
+            boolean done = setupDone(i);
+            boolean hover = row.contains(mx,my);
+            drawCard(g,row,done?SUCCESS:MUTED,false,hover);
+            int x = row.x()+10, y = row.y()+8;
+            g.renderOutline(x-3,y-3,7,7,done?SUCCESS:MUTED);
+            if(done) g.fill(x-1,y-1,x+2,y+2,SUCCESS);
+            g.drawString(font,font.plainSubstrByWidth(Component.translatable(prefix+i).getString(),row.width()-40),
+                    row.x()+21,row.y()+4,hover?ACCENT:done?MUTED:TEXT,false);
+            g.drawString(font,">",row.right()-13,row.y()+4,MUTED,false);
+        }
     }
 
     private int visibleHomeRows(Rect content) {
         if (isOwner() && content.height() < 150) return 0;
-        int capacity = homeRowCapacity(content);
-        if (isOwner() && capacity > 0 && homeRowBounds(content, capacity - 1).bottom() + 19
-                > NationGovernanceLayout.homeActions(content)[0].y()) capacity--;
-        return capacity;
-    }
-
-    private void drawOwnerActions(GuiGraphics graphics, Rect content, int mouseX, int mouseY) {
-        Rect[] actions = NationGovernanceLayout.homeActions(content);
-        drawButton(graphics, font, actions[0], Component.translatable("screen.moveearth_addtional.governance.succession_title"),
-                GOLD, actions[0].contains(mouseX, mouseY), pendingRequestId < 0);
-        drawButton(graphics, font, actions[1], Component.translatable("screen.moveearth_addtional.capital_relocation.title"),
-                ACCENT, actions[1].contains(mouseX, mouseY), pendingRequestId < 0);
+        if (dashboard(content)) {
+            int bottom = shortcut(content,0).y() - (showSetup(content) ? 100 : 0);
+            return Math.min(6,(bottom-homeRowBounds(content,0).y())/30);
+        }
+        return homeRowCapacity(content);
     }
 
     /** One row of the home "action required" list; {@code open} is what its button does. */
@@ -455,10 +594,6 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                 "screen.moveearth_addtional.s2.home.attention.applications", snapshot.home().pendingApplications()),
                 GOLD, view, () -> PacketDistributor.sendToServer(new C2S_NationApplicationActionPacket(
                         snapshot.revision(), C2S_NationApplicationActionPacket.Action.OPEN, null))));
-        if (!snapshot.vaultConfigured() && canManageTerritory()) items.add(new HomeItem(Component.translatable(
-                "screen.moveearth_addtional.s2.home.attention.vault"), GOLD,
-                Component.translatable("screen.moveearth_addtional.s2.home.action.finance"),
-                () -> selectPage(S2HubNavigation.Page.FINANCE)));
         NotificationAttention discord = snapshot.notificationAttention();
         if (discord == NotificationAttention.UNLINKED) items.add(new HomeItem(Component.translatable(
                 "screen.moveearth_addtional.s2.home.attention.discord_unlinked"), GOLD,
@@ -471,7 +606,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     }
 
     private Component selfRole() {
-        return isOwner() ? Component.translatable("screen.moveearth_addtional.s2.home.self_owner")
+        return isOwner() ? Component.translatable(snapshot.home().democracy()?"governance.moveearth_addtional.self_president":"screen.moveearth_addtional.s2.home.self_owner")
                 : Component.translatable("screen.moveearth_addtional.s2.home.self_role", snapshot.roleName());
     }
 
@@ -489,6 +624,26 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         if (home.upkeepDueInMillis() == 0) return Component.translatable("screen.moveearth_addtional.s2.home.due_unscheduled");
         var due = upkeepDeadline();
         return due.reached() ? Component.translatable("screen.moveearth_addtional.s2.home.deadline.reached") : deadlineLabel(due);
+    }
+
+    private java.util.List<net.minecraft.util.FormattedCharSequence> capacityTooltip() {
+        var c=snapshot.home().capacity();
+        var lines=new java.util.ArrayList<net.minecraft.util.FormattedCharSequence>();
+        int[] current={snapshot.totalMembers(),c.islands(),c.outposts(),c.treaties()};
+        int[] caps={c.members(),c.islandLimit(),c.outpostLimit(),c.treatyLimit()};
+        String[] keys={"members","islands","outposts","treaties"};
+        boolean blocked=false;
+        for(int i=0;i<keys.length;i++){
+            var line=Component.translatable("screen.moveearth_addtional.admin."+keys[i],current[i],caps[i]);
+            if(current[i]>=caps[i]) {
+                blocked=true;
+                line.withStyle(current[i]>caps[i]?net.minecraft.ChatFormatting.RED:net.minecraft.ChatFormatting.GOLD);
+            }
+            lines.add(line.getVisualOrderText());
+        }
+        lines.add(Component.translatable("screen.moveearth_addtional.admin.bonuses",c.discount(),c.adoption()).getVisualOrderText());
+        if(blocked) lines.addAll(font.split(Component.translatable("screen.moveearth_addtional.admin.resume"),Math.min(225,width-40)));
+        return lines;
     }
 
     private java.util.List<net.minecraft.util.FormattedCharSequence> upkeepTooltip() {
@@ -516,76 +671,136 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         graphics.drawString(font, value, bounds.x() + 13, bounds.y() + 25, TEXT, false);
     }
 
-    private void drawTerritory(GuiGraphics graphics, Rect content, int mouseX, int mouseY) {
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.s2.domestic.territory.detail"),
-                content.x(), content.y() + 2, MUTED, false);
-        if (content.height() >= 100) {
-            int gap = 8;
-            int cardWidth = (content.width() - gap) / 2;
-            drawMetric(graphics, new Rect(content.x(), content.y() + 24, cardWidth, 58),
-                    "screen.moveearth_addtional.s2.territory", Integer.toString(snapshot.territoryChunks()));
-            drawMetric(graphics, new Rect(content.x() + cardWidth + gap, content.y() + 24, cardWidth, 58),
-                    "screen.moveearth_addtional.s2.cores", Integer.toString(snapshot.activeCores()));
-        }
-        Rect preview = territoryPreviewBounds(content);
-        drawButton(graphics, font, preview,
-                Component.translatable("screen.moveearth_addtional.territory.preview"), SUCCESS,
-                preview.contains(mouseX, mouseY), true);
+    private static Component panelText(String key, Object... args) {
+        return Component.translatable("screen.moveearth_addtional.s2.panel."+key,args);
     }
 
-    private void drawFinance(GuiGraphics graphics, Rect content, int mouseX, int mouseY) {
-        if (content.height() >= 100) {
-            drawMetric(graphics, new Rect(content.x(), content.y(), content.width(), 58),
-                    "screen.moveearth_addtional.s2.upkeep", Component.translatable(
-                            "screen.moveearth_addtional.s2.upkeep_value", snapshot.upkeep()).getString());
-        }
-        Rect treasury = financeTreasuryBounds(content);
-        drawButton(graphics, font, treasury,
-                Component.translatable("screen.moveearth_addtional.treasury.open"), GOLD,
-                treasury.contains(mouseX, mouseY), true);
-        Rect vault = financeVaultBounds(content);
-        Component vaultLabel = snapshot.vaultConfigured()
-                ? snapshot.vaultChangeCooldownTicks() > 0L
-                ? Component.translatable("screen.moveearth_addtional.vault.cooldown",
-                formatTicks(snapshot.vaultChangeCooldownTicks()))
-                : Component.translatable("screen.moveearth_addtional.vault.current",
-                snapshot.vaultChunkX(), snapshot.vaultChunkZ())
-                : Component.translatable("screen.moveearth_addtional.vault.set");
-        boolean enabled = canManageTerritory() && pendingRequestId < 0
-                && snapshot.vaultChangeCooldownTicks() <= 0L;
-        drawButton(graphics, font, vault, vaultLabel, ACCENT,
-                enabled && vault.contains(mouseX, mouseY), enabled);
+    private void panelLine(GuiGraphics g, Rect r, int y, Component label, String value, int color) {
+        int available = Math.max(0,r.width()-16);
+        String right = font.plainSubstrByWidth(value,available);
+        int w = font.width(right);
+        String left = font.plainSubstrByWidth(label.getString(),Math.max(0,available-w-5));
+        g.drawString(font,left,r.x()+8,y,MUTED,false);
+        g.drawString(font,right,r.right()-8-w,y,color,false);
     }
 
-    private void drawRecoveryEntry(GuiGraphics graphics, Rect content, int mouseX, int mouseY) {
+    private void panelButton(GuiGraphics g, Rect r, Component label, int color, int mx, int my, boolean enabled) {
+        drawButton(g,font,r,Component.literal(font.plainSubstrByWidth(label.getString(),Math.max(0,r.width()-8))),
+                color,enabled && r.contains(mx,my),enabled);
+    }
+
+    private static Rect territorySide(Rect c) {
+        int w = Math.min(c.width()/2, Math.max(132,c.width()*36/100));
+        return new Rect(c.right()-w,c.y(),w,c.height());
+    }
+
+    private void drawTerritory(GuiGraphics g, Rect c, int mx, int my) {
+        Rect map=mapArea(c);
+        if (map != null) {
+            drawLand(g,map,mx,my);
+            Rect side=territorySide(c);
+            drawCard(g,side,BORDER,false,false);
+            int step=Math.clamp((c.height()-45)/5,12,26);
+            int y=c.y()+7;
+            panelLine(g,side,y,panelText("land"),panelText("chunks",snapshot.territoryChunks()).getString(),TEXT);
+            panelLine(g,side,y+step,panelText("islands"),Integer.toString(snapshot.home().capacity().islands()),TEXT);
+            panelLine(g,side,y+2*step,panelText("cores"),Integer.toString(snapshot.activeCores()),TEXT);
+            panelLine(g,side,y+3*step,panelText("cost"),formatAmount(snapshot.upkeep())+" TC",GOLD);
+            y+=4*step;
+            for(var line:font.split(Component.translatable("screen.moveearth_addtional.s2.home.claim_controls"),side.width()-16)){
+                if(y+11>side.bottom()-28)break;
+                g.drawString(font,line,side.x()+8,y,MUTED,false);
+                y+=11;
+            }
+        } else {
+            panelLine(g,c,c.y()+5,panelText("land"),panelText("chunks",snapshot.territoryChunks()).getString(),TEXT);
+        }
+        panelButton(g,territoryMapBounds(c),Component.translatable("screen.moveearth_addtional.core_panel.map"),ACCENT,mx,my,true);
+    }
+
+    private static Rect budget(Rect c,int i) {
+        int w=(c.width()-6)/2;
+        return new Rect(c.x()+i*(w+6),c.y(),w,c.height()>=170?Math.min(164,c.height()-48):c.height());
+    }
+
+    private static Rect financeLink(Rect c) {
+        var r=budget(c,1);
+        return new Rect(r.x()+6,r.bottom()-45,r.width()-12,18);
+    }
+
+    private void drawFinance(GuiGraphics g, Rect c, int mx, int my) {
+        Rect left=budget(c,0),right=budget(c,1);
+        var home=snapshot.home();
+        var f=home.finance();
+        int y=c.y()+7;
+        boolean full=left.height()>=117;
+        drawCard(g,left,GOLD,false,false);
+        drawCard(g,right,BORDER,false,false);
+        panelLine(g,left,y,panelText("balance"),"",TEXT);
+        panelLine(g,right,y,panelText("breakdown"),"",TEXT);
+        int step=Math.clamp((left.height()-49)/4,11,22);
+        if(left.height()>=49) {
+            String balance=formatAmount(home.treasury())+" TC";
+            float scale=Math.min(full?1.45f:1f,(left.width()-16f)/Math.max(1,font.width(balance)));
+            g.pose().pushPose();
+            g.pose().translate(left.x()+8,y+15,0);
+            g.pose().scale(scale,scale,1);
+            g.drawString(font,balance,0,0,GOLD,false);
+            g.pose().popPose();
+        }
+        if(left.height()>=73) panelLine(g,left,y+14+step,panelText("cost"),formatAmount(snapshot.upkeep())+" TC",TEXT);
+        if(left.height()>=89) panelLine(g,left,y+14+step*2,panelText("next"),upkeepDue().getString(),home.upkeepOverdue()?DANGER:TEXT);
+        if(left.height()>=106) panelLine(g,left,y+14+step*3,panelText("cycles"),
+                snapshot.upkeep()>0?formatAmount(home.treasury()/snapshot.upkeep()):"—",SUCCESS);
+        long discount=f.land()+f.vehicleCost()-snapshot.upkeep();
+        int row=Math.clamp((right.height()-(full?64:43))/4,11,22);
+        if(right.height()>=57) panelLine(g,right,y+row,panelText("landCost",home.capacity().islands()),formatAmount(f.land())+" TC",TEXT);
+        if(right.height()>=65) panelLine(g,right,y+row*2,panelText("vehicle",f.vehicles()),formatAmount(f.vehicleCost())+" TC",TEXT);
+        if(right.height()>=101 && discount>0)panelLine(g,right,y+row*3,panelText("discount"),"−"+formatAmount(discount)+" TC",SUCCESS);
+        if(right.height()>=88)panelLine(g,right,y+row*(discount>0 && right.height()>=101?4:3),panelText("total"),formatAmount(snapshot.upkeep())+" TC",GOLD);
+        if(full) panelButton(g,financeLink(c),pageLabel(S2HubNavigation.Page.TERRITORY),ACCENT,mx,my,true);
+        panelButton(g,financeTreasuryBounds(c),panelText("transfer"),GOLD,mx,my,true);
+        if(c.height()<170)return;
+        Rect history=new Rect(c.x(),left.bottom()+6,c.width(),c.bottom()-left.bottom()-6);
+        drawCard(g,history,BORDER,false,false);
+        panelLine(g,history,history.y()+6,panelText("history"),"",TEXT);
+        if(f.recent().isEmpty())panelLine(g,history,history.y()+22,Component.translatable("screen.moveearth_addtional.treasury.no_transactions"),"",MUTED);
+        for(int i=0;i<f.recent().size() && 34+i*15<=history.height();i++) {
+            var tx=NationTreasuryHelper.ParsedTransaction.fromRaw(f.recent().get(i));
+            panelLine(g,history,history.y()+21+i*15,NationTreasuryScreen.formatReason(tx.reason()),
+                    (tx.incoming()?"+ ":"− ")+NationTreasuryHelper.formatCurrency(tx.amount()),tx.incoming()?SUCCESS:DANGER);
+        }
+    }
+
+    private void drawDispatchEntry(GuiGraphics graphics, Rect content, int mouseX, int mouseY) {
         Rect card = new Rect(content.x(), content.y() + 4, content.width(), Math.min(52, content.height()));
         drawCard(graphics, card, SUCCESS, false, false);
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.recovery.title"),
+        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.dispatch_hub.title"),
                 card.x() + 14, card.y() + 10, SUCCESS, false);
         graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(
-                        "screen.moveearth_addtional.recovery.hub.detail").getString(), card.width() - 28),
+                        "screen.moveearth_addtional.dispatch_hub.hub.detail").getString(), card.width() - 28),
                 card.x() + 14, card.y() + 27, MUTED, false);
-        Rect open = recoveryEntryBounds(content);
+        Rect open = dispatchEntryBounds(content);
         drawButton(graphics, font, open,
-                Component.translatable("screen.moveearth_addtional.recovery.open"), SUCCESS,
+                Component.translatable("screen.moveearth_addtional.dispatch_hub.open"), SUCCESS,
                 open.contains(mouseX, mouseY), true);
         // What holds the viewer's own nation right now, so a fall's aftermath reads at a glance.
         int y = open.bottom() + 10;
         if (y + 12 > content.bottom()) return;
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.recovery.hub.own"),
+        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.dispatch_hub.hub.own"),
                 content.x() + 2, y, ACCENT, false);
         y += 14;
         var own = snapshot.protections().stream().filter(S2NationSnapshot.ProtectionView::own).toList();
         if (own.isEmpty()) {
             if (y + 10 <= content.bottom()) graphics.drawString(font,
-                    Component.translatable("screen.moveearth_addtional.recovery.hub.own.none"),
+                    Component.translatable("screen.moveearth_addtional.dispatch_hub.hub.own.none"),
                     content.x() + 2, y, MUTED, false);
             return;
         }
         for (S2NationSnapshot.ProtectionView protection : own) {
             Rect row = new Rect(content.x(), y, content.width(), 34);
             if (row.bottom() > content.bottom()) break;
-            int color = protection.kind() == S2NationSnapshot.ProtectionKind.RECOVERY_RESTRICTION ? GOLD : SUCCESS;
+            int color = SUCCESS;
             drawCard(graphics, row, color, false, false);
             graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(protectionKey(protection)
                             + ".title", "", protection.count()).getString(), row.width() - 26),
@@ -615,6 +830,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                     invite.contains(mouseX, mouseY), true);
         }
         drawRows(graphics, memberListBounds(content), visibleMembers(), mouseX, mouseY, true);
+        if (successionFooter(content)) drawSuccession(graphics,NationGovernanceLayout.successionFooter(content),mouseX,mouseY);
     }
 
     private void drawRoles(GuiGraphics graphics, Rect content, int mouseX, int mouseY) {
@@ -628,11 +844,12 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     }
 
     private void drawDiplomacy(GuiGraphics graphics, Rect content, int mouseX, int mouseY) {
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.diplomacy.detail"),
-                content.x(), content.y() + 4, MUTED, false);
+        MoveEarthUi.drawIconButton(graphics,font,governanceButton(content),MoveEarthIcon.RELATIONS,
+                com.ruskserver.moveearth_addtional.s2.governance.GovernanceService.text("title"),ACCENT,
+                governanceButton(content).contains(mouseX,mouseY),true);
         Rect list = diplomacyListBounds(content);
         if (snapshot.diplomacy().isEmpty()) {
-            graphics.drawCenteredString(font,
+            drawCenteredText(graphics, font,
                     Component.translatable("screen.moveearth_addtional.diplomacy.empty"),
                     list.x() + list.width() / 2, list.y() + 42, MUTED);
             return;
@@ -672,67 +889,168 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     }
 
     private void drawRegions(GuiGraphics graphics, Rect content, int mouseX, int mouseY) {
-        Rect card = new Rect(content.x(), content.y() + 16, content.width() - 8, 96);
-        if (!regionViewReceived) {
-            graphics.drawCenteredString(font,
-                    Component.translatable("screen.moveearth_addtional.region.waiting"),
+        if (regionViewReceived && !regionAtlas.isEmpty()) {
+            drawRegionAtlas(graphics, content);
+            return;
+        }
+        if (!regionViewReceived || !regionView.known()) {
+            drawCenteredText(graphics, font, Component.translatable(regionViewReceived
+                            ? "screen.moveearth_addtional.region.none"
+                            : "screen.moveearth_addtional.region.waiting"),
                     content.x() + content.width() / 2, content.y() + 42, MUTED);
             return;
         }
-        if (!regionView.known()) {
-            graphics.drawCenteredString(font,
-                    Component.translatable("screen.moveearth_addtional.region.none"),
-                    content.x() + content.width() / 2, content.y() + 42, MUTED);
-            return;
-        }
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.region.subtitle"),
+        graphics.drawString(font, Component.translatable(regionView.plants()
+                        ? "screen.moveearth_addtional.region.sky_subtitle"
+                        : "screen.moveearth_addtional.region.subtitle"),
                 content.x(), content.y() + 4, MUTED, false);
+
+        Rect viewport = regionViewport(content);
+        List<Component> details = regionDetails();
+        int textWidth = viewport.width() - 26;
+        int cardHeight = regionCardHeight(details, textWidth);
+        regionScroll = Math.min(regionScroll, Math.max(0, cardHeight - viewport.height()));
+        Rect card = new Rect(viewport.x(), viewport.y() - regionScroll, viewport.width(), cardHeight);
+        graphics.enableScissor(viewport.x(), viewport.y(), viewport.right(), viewport.bottom());
         drawCard(graphics, card, SUCCESS, true, false);
 
-        int line = card.y() + 10;
+        int x = card.x() + 13;
+        int y = card.y() + 10;
         graphics.drawString(font, Component.translatable("screen.moveearth_addtional.region.here",
                         Component.translatable("message.moveearth_addtional.region.name", regionView.id())),
-                card.x() + 13, line, SUCCESS, false);
-
-        line += 18;
-        graphics.drawString(font, regionView.exclusives().isEmpty()
-                        ? Component.translatable("screen.moveearth_addtional.region.no_exclusive")
-                        : Component.translatable("screen.moveearth_addtional.region.exclusive",
-                                RegionMaterialNames.list(regionView.exclusives())),
-                card.x() + 13, line, regionView.exclusives().isEmpty() ? MUTED : TEXT, false);
-
-        if (!regionView.elsewhere().isEmpty()) {
-            line += 13;
-            // The question this tab answers is why a resource is not here, so
-            // the absent ones are named rather than left to be inferred from a
-            // list of what is.
-            graphics.drawString(font, Component.translatable(
-                            "screen.moveearth_addtional.region.elsewhere",
-                            RegionMaterialNames.list(regionView.elsewhere())),
-                    card.x() + 13, line, MUTED, false);
-            if (regionView.traceShare() > 0.0) {
-                line += 11;
-                graphics.drawString(font, Component.translatable(
-                                "screen.moveearth_addtional.region.trace",
-                                Math.max(1, Math.round(100.0 * regionView.traceShare()))),
-                        card.x() + 13, line, MUTED, false);
-            }
+                x, y, SUCCESS, false);
+        y += 18;
+        for (int index = 0; index < details.size(); index++) {
+            int color = index == 0 && !regionView.exclusives().isEmpty() ? TEXT : MUTED;
+            y += drawWrapped(graphics, font, details.get(index), x, y, textWidth, color) + 4;
         }
+        graphics.disableScissor();
+        drawScrollbar(graphics, new Rect(viewport.right() + 3, viewport.y(), 4, viewport.height()),
+                viewport.height(), cardHeight, regionScroll);
+    }
 
-        if (!regionView.specialty().isBlank() || !regionView.shortage().isBlank()) {
-            line += 15;
-            graphics.drawString(font, Component.translatable(
-                            "screen.moveearth_addtional.region.common",
-                            RegionMaterialNames.of(regionView.specialty()),
-                            RegionMaterialNames.of(regionView.shortage())),
-                    card.x() + 13, line, TEXT, false);
+    private void drawRegionAtlas(GuiGraphics graphics, Rect content) {
+        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.region.atlas_subtitle"),
+                content.x(), content.y() + 4, MUTED, false);
+        Rect viewport = regionViewport(content);
+        int textWidth = viewport.width() - 26;
+        int atlasHeight = atlasHeight(textWidth);
+        regionScroll = Math.min(regionScroll, Math.max(0, atlasHeight - viewport.height()));
+        graphics.enableScissor(viewport.x(), viewport.y(), viewport.right(), viewport.bottom());
+        int y = viewport.y() - regionScroll;
+        for (ProvinceCard province : regionAtlas) {
+            int height = provinceHeight(province, textWidth);
+            if (y + height > viewport.y() && y < viewport.bottom()) {
+                drawProvinceCard(graphics, new Rect(viewport.x(), y, viewport.width(), height), province, textWidth);
+            }
+            y += height + 7;
+        }
+        graphics.disableScissor();
+        drawScrollbar(graphics, new Rect(viewport.right() + 3, viewport.y(), 4, viewport.height()),
+                viewport.height(), atlasHeight, regionScroll);
+    }
+
+    private void drawProvinceCard(GuiGraphics graphics, Rect card, ProvinceCard province, int textWidth) {
+        boolean current = province.id() == regionView.id();
+        drawCard(graphics, card, current ? SUCCESS : BORDER, current, false);
+        Component name = Component.translatable("message.moveearth_addtional.region.name", province.id());
+        if (current) name = Component.translatable("screen.moveearth_addtional.region.here", name);
+        int x = card.x() + 13;
+        int y = card.y() + 9;
+        graphics.drawString(font, name, x, y, current ? SUCCESS : TEXT, false);
+        y += 16;
+        if (province.groups().isEmpty()) {
+            graphics.drawString(font, Component.translatable("screen.moveearth_addtional.region.no_plants"), x, y, MUTED, false);
+        }
+        for (PlantGroup group : province.groups()) {
+            graphics.drawString(font, group.label(), x, y, MUTED, false);
+            y += 11 + drawWrapped(graphics, font, group.materials(), x, y + 11, textWidth, TEXT) + 5;
         }
     }
 
-    /** Takes the reply to the request the tab sent when it was chosen. */
-    public void updateRegions(com.ruskserver.moveearth_addtional.region.RegionSnapshot updated) {
+    private int atlasHeight(int textWidth) {
+        int height = -7;
+        for (ProvinceCard province : regionAtlas) height += provinceHeight(province, textWidth) + 7;
+        return Math.max(0, height);
+    }
+
+    private int provinceHeight(ProvinceCard province, int textWidth) {
+        int height = 33;
+        for (PlantGroup group : province.groups()) height += 16 + wrappedHeight(font, group.materials(), textWidth);
+        return height;
+    }
+
+    private Rect regionViewport(Rect content) {
+        return new Rect(content.x(), content.y() + 16, content.width() - 8, Math.max(1, content.height() - 16));
+    }
+
+    private int regionCardHeight(List<Component> details, int textWidth) {
+        int height = 34;
+        for (Component line : details) height += wrappedHeight(font, line, textWidth) + 4;
+        return Math.max(96, height);
+    }
+
+    private List<Component> regionDetails() {
+        List<Component> details = new ArrayList<>();
+        if (regionView.exclusives().isEmpty()) {
+            details.add(Component.translatable(regionView.plants() ? "screen.moveearth_addtional.region.no_plants"
+                    : "screen.moveearth_addtional.region.no_exclusive"));
+        } else {
+            details.add(Component.translatable(regionView.plants() ? "screen.moveearth_addtional.region.plants_here"
+                    : "screen.moveearth_addtional.region.exclusive", RegionMaterialNames.list(regionView.exclusives())));
+        }
+        if (!regionView.elsewhere().isEmpty()) {
+            details.add(Component.translatable(regionView.plants() ? "screen.moveearth_addtional.region.plants_elsewhere"
+                    : "screen.moveearth_addtional.region.elsewhere", RegionMaterialNames.list(regionView.elsewhere())));
+            if (regionView.traceShare() > 0.0) {
+                details.add(Component.translatable("screen.moveearth_addtional.region.trace",
+                        Math.max(1, Math.round(100.0 * regionView.traceShare()))));
+            }
+        }
+        if (!regionView.specialty().isBlank() || !regionView.shortage().isBlank()) {
+            details.add(Component.translatable("screen.moveearth_addtional.region.common",
+                    RegionMaterialNames.of(regionView.specialty()), RegionMaterialNames.of(regionView.shortage())));
+        }
+        return details;
+    }
+
+    /** Stores the latest result for the current position. */
+    public void updateRegions(RegionSnapshot updated) {
+        if (regionView.id() != updated.id() || regionView.plants() != updated.plants()) regionScroll = 0;
         this.regionView = updated;
+        this.regionAtlas = updated.provinces().stream()
+                .sorted(Comparator.comparingInt(province -> province.id() == updated.id() ? 0 : province.id()))
+                .map(this::provinceCard)
+                .toList();
         this.regionViewReceived = true;
+    }
+
+    private ProvinceCard provinceCard(RegionSnapshot.PlantProvince province) {
+        var main = new ArrayList<Component>();
+        var single = new ArrayList<Component>();
+        var common = new ArrayList<Component>();
+        for (var supply : province.supplies()) {
+            Component item = Component.translatable("screen.moveearth_addtional.region.plant_count",
+                    RegionMaterialNames.of(supply.material()), supply.sites());
+            if (supply.common()) common.add(item);
+            else if (supply.sites() == 1) single.add(item);
+            else main.add(item);
+        }
+        var groups = new ArrayList<PlantGroup>();
+        addPlantGroup(groups, "plants_main", main);
+        addPlantGroup(groups, "plants_single", single);
+        addPlantGroup(groups, "plants_common", common);
+        return new ProvinceCard(province.id(), List.copyOf(groups));
+    }
+
+    private static void addPlantGroup(List<PlantGroup> groups, String label, List<Component> materials) {
+        if (materials.isEmpty()) return;
+        var line = Component.empty();
+        for (int index = 0; index < materials.size(); index++) {
+            if (index > 0) line.append(Component.translatable("message.moveearth_addtional.region.separator"));
+            line.append(materials.get(index));
+        }
+        groups.add(new PlantGroup(Component.translatable("screen.moveearth_addtional.region." + label), line));
     }
 
     private void drawDiplomacyActions(GuiGraphics graphics, Rect card,
@@ -807,7 +1125,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
             String emptyKey = includePeace ? "screen.moveearth_addtional.s2.diplomacy.peace.empty"
                     : includePrisoners ? "screen.moveearth_addtional.prisoner.list.empty"
                     : "screen.moveearth_addtional.siege.empty";
-            graphics.drawCenteredString(font, Component.translatable(emptyKey),
+            drawCenteredText(graphics, font, Component.translatable(emptyKey),
                     list.x() + list.width() / 2, list.y() + 42, MUTED);
             return;
         }
@@ -945,7 +1263,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                     Math.min(100L, siege.counterCaptureTicks() * 100L
                             / Math.max(1L, siege.counterRequiredTicks())))
                     : Component.literal(siege.coreHealth() + " / " + siege.coreMaximumHealth());
-            graphics.drawCenteredString(font, barLabel, barX + barWidth / 2, barY - 1, TEXT);
+            drawCenteredText(graphics, font, barLabel, barX + barWidth / 2, barY - 1, TEXT);
             if (canWithdraw || canManageDiplomacy()) {
                 boolean enabled = pendingRequestId < 0;
                 Rect peace = siegePeaceBounds(card);
@@ -972,7 +1290,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     private void drawRows(GuiGraphics graphics, Rect content, List<?> rows,
                           int mouseX, int mouseY, boolean members) {
         if (rows.isEmpty()) {
-            graphics.drawCenteredString(font,
+            drawCenteredText(graphics, font,
                     Component.translatable(members ? "screen.moveearth_addtional.s2.members.empty"
                             : "screen.moveearth_addtional.s2.roles.empty"),
                     content.x() + content.width() / 2, content.y() + 42, MUTED);
@@ -992,7 +1310,11 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                 Component presence = member.online()
                         ? Component.translatable("screen.moveearth_addtional.s2.online")
                         : lastSeenText(member.lastSeenAt());
-                int presenceRight = card.right() - (canAssignRole(member) ? 142 : canKick(member) ? 72 : 12);
+                boolean transfer = successionRow(member,content);
+                if (transfer) drawSuccession(graphics,NationGovernanceLayout.successionRow(card),mouseX,mouseY);
+                int presenceRight = card.right() - (transfer ? 222 : canAssignRole(member) ? 142 : canKick(member) ? 72 : 12);
+                if (transfer) presence = Component.literal(font.plainSubstrByWidth(presence.getString(),
+                        Math.max(0,presenceRight-card.x()-22-Math.max(font.width(member.name()),font.width(member.roleName())))));
                 graphics.drawString(font, presence,
                         presenceRight - font.width(presence), card.y() + 15,
                         member.online() ? SUCCESS : MUTED, false);
@@ -1028,66 +1350,34 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     }
 
     private void drawKickConfirmation(GuiGraphics graphics, int mouseX, int mouseY) {
-        drawModalBackdrop(graphics, width, height);
-        Rect modal = kickModalBounds();
-        drawPanel(graphics, modal);
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.nation.kick_title"),
-                modal.x() + 16, modal.y() + 15, DANGER, false);
-        drawWrapped(graphics, font, Component.translatable("screen.moveearth_addtional.nation.kick_detail", kickTargetName),
-                modal.x() + 16, modal.y() + 38, modal.width() - 32, TEXT);
-        Rect cancel = modalCancelBounds(modal);
-        Rect confirm = modalConfirmBounds(modal);
-        drawButton(graphics, font, cancel,
-                Component.translatable("screen.moveearth_addtional.nation.cancel"), MUTED,
-                cancel.contains(mouseX, mouseY), true);
-        drawButton(graphics, font, confirm,
-                Component.translatable("screen.moveearth_addtional.nation.kick_confirm"), DANGER,
-                confirm.contains(mouseX, mouseY), true);
+        drawDangerConfirmation(graphics, mouseX, mouseY,
+                Component.translatable("screen.moveearth_addtional.nation.kick_title"),
+                Component.translatable("screen.moveearth_addtional.nation.kick_detail", kickTargetName),
+                Component.translatable("screen.moveearth_addtional.nation.kick_confirm"));
     }
 
     private void drawSurrenderConfirmation(GuiGraphics graphics, int mouseX, int mouseY) {
-        drawModalBackdrop(graphics, width, height);
-        Rect modal = kickModalBounds();
-        drawPanel(graphics, modal);
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.siege.surrender_title"),
-                modal.x() + 16, modal.y() + 15, DANGER, false);
-        drawWrapped(graphics, font, Component.translatable("screen.moveearth_addtional.siege.surrender_detail", surrenderTargetName),
-                modal.x() + 16, modal.y() + 38, modal.width() - 32, TEXT);
-        Rect cancel = modalCancelBounds(modal);
-        Rect confirm = modalConfirmBounds(modal);
-        drawButton(graphics, font, cancel,
-                Component.translatable("screen.moveearth_addtional.nation.cancel"), MUTED,
-                cancel.contains(mouseX, mouseY), true);
-        drawButton(graphics, font, confirm,
-                Component.translatable("screen.moveearth_addtional.siege.surrender_confirm"), DANGER,
-                confirm.contains(mouseX, mouseY), true);
-    }
-
-    private void drawVaultConfirmation(GuiGraphics graphics, int mouseX, int mouseY) {
-        drawModalBackdrop(graphics, width, height);
-        Rect modal = kickModalBounds();
-        drawPanel(graphics, modal);
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.vault.change_title"),
-                modal.x() + 16, modal.y() + 15, GOLD, false);
-        drawWrapped(graphics, font, Component.translatable("screen.moveearth_addtional.vault.change_detail"),
-                modal.x() + 16, modal.y() + 38, modal.width() - 32, TEXT);
-        Rect cancel = modalCancelBounds(modal);
-        Rect confirm = modalConfirmBounds(modal);
-        drawButton(graphics, font, cancel,
-                Component.translatable("screen.moveearth_addtional.nation.cancel"), MUTED,
-                cancel.contains(mouseX, mouseY), true);
-        drawButton(graphics, font, confirm,
-                Component.translatable("screen.moveearth_addtional.vault.change_confirm"), GOLD,
-                confirm.contains(mouseX, mouseY), true);
+        drawDangerConfirmation(graphics, mouseX, mouseY,
+                Component.translatable("screen.moveearth_addtional.siege.surrender_title"),
+                Component.translatable("screen.moveearth_addtional.siege.surrender_detail", surrenderTargetName),
+                Component.translatable("screen.moveearth_addtional.siege.surrender_confirm"));
     }
 
     private void drawLeaveConfirmation(GuiGraphics graphics, int mouseX, int mouseY) {
+        drawDangerConfirmation(graphics, mouseX, mouseY,
+                Component.translatable("screen.moveearth_addtional.nation.leave_title"),
+                Component.translatable("screen.moveearth_addtional.nation.leave_detail", snapshot.nationName()),
+                Component.translatable("screen.moveearth_addtional.nation.leave"));
+    }
+
+    private void drawDangerConfirmation(GuiGraphics graphics, int mouseX, int mouseY,
+                                        Component title, Component detail, Component confirmLabel) {
         drawModalBackdrop(graphics, width, height);
         Rect modal = kickModalBounds();
         drawPanel(graphics, modal);
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.nation.leave_title"),
+        graphics.drawString(font, title,
                 modal.x() + 16, modal.y() + 15, DANGER, false);
-        drawWrapped(graphics, font, Component.translatable("screen.moveearth_addtional.nation.leave_detail", snapshot.nationName()),
+        drawWrapped(graphics, font, detail,
                 modal.x() + 16, modal.y() + 38, modal.width() - 32, TEXT);
         Rect cancel = modalCancelBounds(modal);
         Rect confirm = modalConfirmBounds(modal);
@@ -1095,13 +1385,17 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                 Component.translatable("screen.moveearth_addtional.nation.cancel"), MUTED,
                 cancel.contains(mouseX, mouseY), true);
         drawButton(graphics, font, confirm,
-                Component.translatable("screen.moveearth_addtional.nation.leave"), DANGER,
+                confirmLabel, DANGER,
                 confirm.contains(mouseX, mouseY), true);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+        if(governancePage()&&governance.hasModal())return governance.mouseClicked(mouseX,mouseY,button);
+        if (button != 0){
+            if(governancePage()&&snapshot.member()&&hubLayout().content().contains(mouseX,mouseY))return governance.mouseClicked(mouseX,mouseY,button);
+            return super.mouseClicked(mouseX,mouseY,button);
+        }
         if (nationProfile.isOpen()) return nationProfile.click(mouseX, mouseY, width, height);
         if (allyPermissionsNationId != null) {
             clickAllyPermissions(mouseX, mouseY);
@@ -1114,16 +1408,6 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
             } else if (modalConfirmBounds(modal).contains(mouseX, mouseY) && pendingRequestId < 0) {
                 sendMembershipAction(C2S_NationMembershipPacket.Action.LEAVE, new UUID(0L, 0L));
                 leaveConfirmation = false;
-            }
-            return true;
-        }
-        if (vaultChangeConfirmation) {
-            Rect modal = kickModalBounds();
-            if (modalCancelBounds(modal).contains(mouseX, mouseY)) {
-                vaultChangeConfirmation = false;
-            } else if (modalConfirmBounds(modal).contains(mouseX, mouseY) && pendingRequestId < 0) {
-                sendSiegeAction(C2S_SiegeActionPacket.Action.SET_VAULT, new UUID(0L, 0L), 0L);
-                vaultChangeConfirmation = false;
             }
             return true;
         }
@@ -1168,10 +1452,14 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
             return true;
         }
         for (S2HubNavigation.Section candidate : S2HubNavigation.Section.values()) {
-            if (sectionBounds(layout, candidate).contains(mouseX, mouseY)) {
+            if (sidebar(layout).section(candidate).contains(mouseX, mouseY)) {
                 selectSection(candidate);
                 return true;
             }
+        }
+        if (canOpenTechnology() && sidebar(layout).technologyButton().contains(mouseX, mouseY)) {
+            openTechnology();
+            return true;
         }
         List<S2HubNavigation.Page> pages = navigation.pages();
         if (pages.size() > 1) for (int index = 0; index < pages.size(); index++) {
@@ -1181,6 +1469,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
             }
         }
         Rect content = layout.content();
+        if(governancePage()&&snapshot.member()&&content.contains(mouseX,mouseY))
+            return governance.mouseClicked(mouseX,mouseY,button);
         if (navigation.page() != S2HubNavigation.Page.REGION
                 && (!snapshot.member() && !navigation.allowsUnaffiliatedView())) {
             if (!snapshot.member()) {
@@ -1219,12 +1509,12 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                     }
                 }
             }
-            Rect preview = new Rect(content.x() + 162,
-                    content.y() + Math.min(118, content.height()) - 34, 148, 22);
-            if (preview.contains(mouseX, mouseY)) {
-                minecraft.setScreen(new TerritoryCoreWizardScreen());
-                return true;
-            }
+        }
+        Rect area = mapArea(content);
+        if ((area != null && area.contains(mouseX,mouseY)) || (snapshot.member()
+                && navigation.page()==S2HubNavigation.Page.TERRITORY && territoryMapBounds(content).contains(mouseX,mouseY))) {
+            WorldMapClient.openClaims(minecraft,this);
+            return true;
         }
         if (snapshot.member() && navigation.page() == S2HubNavigation.Page.HOME) {
             if (!(isOwner() && content.height() < 150)) for (int index = 0; index < 4; index++) {
@@ -1234,46 +1524,51 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                     return true;
                 }
             }
-            List<HomeItem> items = homeItems();
-            int shown = Math.min(items.size(), visibleHomeRows(content));
-            for (int index = 0; index < shown; index++) {
-                if (homeRowBounds(content, index).contains(mouseX, mouseY)) {
-                    items.get(index).open().run();
+            if (showSetup(content)) for (int i=0;i<SETUP.size();i++) {
+                if (setupRow(content,i).contains(mouseX,mouseY)) {
+                    selectPage(SETUP.get(i));
                     return true;
                 }
             }
-            if (isOwner() && pendingRequestId < 0 && content.height() >= 32) {
-                Rect[] actions = NationGovernanceLayout.homeActions(content);
-                if (actions[0].contains(mouseX, mouseY)) { minecraft.setScreen(new NationSuccessionScreen(snapshot)); return true; }
-                if (actions[1].contains(mouseX, mouseY)) { minecraft.setScreen(new NationCapitalScreen()); return true; }
+            if (dashboard(content)) for (int i=0;i<SHORTCUTS.size();i++) {
+                if (shortcut(content,i).contains(mouseX,mouseY)) {
+                    if (SHORTCUTS.get(i)==S2HubNavigation.Page.GOVERNANCE) openGovernance();
+                    else selectPage(SHORTCUTS.get(i));
+                    return true;
+                }
+            }
+            List<HomeItem> items = homeItems();
+            int shown = Math.min(items.size(), visibleHomeRows(content));
+            attentionOffset = Math.clamp(attentionOffset,0,items.size()-shown);
+            if (shown > 0 && items.size()>shown && attentionNext(content).contains(mouseX,mouseY)) {
+                attentionOffset = attentionOffset+shown>=items.size()?0:Math.min(items.size()-shown,attentionOffset+shown);
+                return true;
+            }
+            for (int index = 0; index < shown; index++) {
+                if (homeRowBounds(content, index).contains(mouseX, mouseY)) {
+                    items.get(index+attentionOffset).open().run();
+                    return true;
+                }
             }
             if (!isOwner() && pendingRequestId < 0 && homeLeaveBounds(content).contains(mouseX, mouseY)) {
                 leaveConfirmation = true;
                 return true;
             }
         }
-        if (snapshot.member() && navigation.page() == S2HubNavigation.Page.TERRITORY
-                && territoryPreviewBounds(content).contains(mouseX, mouseY)) {
-            minecraft.setScreen(new TerritoryCoreWizardScreen());
-            return true;
-        }
         if (snapshot.member() && navigation.page() == S2HubNavigation.Page.FINANCE) {
+            if (budget(content,1).height()>=117 && financeLink(content).contains(mouseX,mouseY)) {
+                selectPage(S2HubNavigation.Page.TERRITORY);
+                return true;
+            }
             if (financeTreasuryBounds(content).contains(mouseX, mouseY)) {
                 PacketDistributor.sendToServer(new C2S_NationTreasuryPacket(
                         C2S_NationTreasuryPacket.Action.OPEN, 0L));
                 return true;
             }
-            if (canManageTerritory() && pendingRequestId < 0
-                    && snapshot.vaultChangeCooldownTicks() <= 0L
-                    && financeVaultBounds(content).contains(mouseX, mouseY)) {
-                if (snapshot.vaultConfigured()) vaultChangeConfirmation = true;
-                else sendSiegeAction(C2S_SiegeActionPacket.Action.SET_VAULT, new UUID(0L, 0L), 0L);
-                return true;
-            }
         }
-        if (navigation.page() == S2HubNavigation.Page.RECOVERY
-                && recoveryEntryBounds(content).contains(mouseX, mouseY)) {
-            PacketDistributor.sendToServer(new C2S_RequestRecoveryDispatchPacket(true));
+        if (navigation.page() == S2HubNavigation.Page.DISPATCH
+                && dispatchEntryBounds(content).contains(mouseX, mouseY)) {
+            PacketDistributor.sendToServer(new C2S_RequestDispatchPacket(true));
             return true;
         }
         if (snapshot.member() && navigation.page() == S2HubNavigation.Page.MEMBERS) {
@@ -1292,6 +1587,11 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                         snapshot.revision(), C2S_NationApplicationActionPacket.Action.OPEN, null));
                 return true;
             }
+            if (pendingRequestId < 0 && successionFooter(content)
+                    && NationGovernanceLayout.successionFooter(content).contains(mouseX,mouseY)) {
+                minecraft.setScreen(new NationSuccessionScreen(snapshot,null));
+                return true;
+            }
             Rect list = memberListBounds(content);
             if (pendingRequestId < 0 && list.contains(mouseX, mouseY)) {
                 List<S2NationSnapshot.MemberView> visible = visibleMembers();
@@ -1299,6 +1599,10 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                     S2NationSnapshot.MemberView member = visible.get(index);
                     Rect card = new Rect(list.x(), list.y() + index * ROW_HEIGHT - scrollOffset,
                             list.width() - 8, ROW_HEIGHT - 5);
+                    if (successionRow(member,list) && NationGovernanceLayout.successionRow(card).contains(mouseX,mouseY)) {
+                        minecraft.setScreen(new NationSuccessionScreen(snapshot,member.id()));
+                        return true;
+                    }
                     if (canAssignRole(member) && roleAssignBounds(card).contains(mouseX, mouseY)) {
                         minecraft.setScreen(new NationRoleAssignScreen(
                                 snapshot.revision(), member, snapshot.roles()));
@@ -1329,6 +1633,9 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                     }
                 }
             }
+        }
+        if(snapshot.member()&&navigation.page()==S2HubNavigation.Page.RELATIONS&&governanceButton(content).contains(mouseX,mouseY)){
+            openGovernance();return true;
         }
         if (snapshot.member() && navigation.page() == S2HubNavigation.Page.RELATIONS && canManageDiplomacy()
                 && pendingRequestId < 0) {
@@ -1432,6 +1739,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if(governancePage()&&(governance.hasModal()||hubLayout().content().contains(mouseX,mouseY)))
+            return governance.mouseScrolled(mouseX,mouseY,scrollX,scrollY);
         if (nationProfile.isOpen()) return nationProfile.scroll(mouseX, mouseY, scrollY, width, height);
         if (allyPermissionsNationId != null) {
             S2NationSnapshot.DiplomacyView relation = allyRelation();
@@ -1443,6 +1752,17 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
             return true;
         }
         Rect content = hubLayout().content();
+        if (navigation.page() == S2HubNavigation.Page.REGION && regionViewReceived
+                && (regionView.known() || !regionAtlas.isEmpty())) {
+            Rect viewport = regionViewport(content);
+            if (viewport.contains(mouseX, mouseY)) {
+                int textWidth = viewport.width() - 26;
+                int height = regionAtlas.isEmpty() ? regionCardHeight(regionDetails(), textWidth) : atlasHeight(textWidth);
+                regionScroll = MoveEarthUi.scroll(regionScroll, scrollY, MoveEarthUi.LINE_HEIGHT,
+                        height, viewport.height());
+                return true;
+            }
+        }
         if (content.contains(mouseX, mouseY)
                 && (snapshot.member() || navigation.allowsUnaffiliatedView())
                 && rowCount() > 0) {
@@ -1530,8 +1850,17 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         return new Rect(panel.right() - 122, panel.y() + 10, 86, 20);
     }
 
-    private static Rect sectionBounds(S2HubLayout.Layout layout, S2HubNavigation.Section section) {
-        return S2HubLayout.navigationItem(layout, section.ordinal(), S2HubNavigation.Section.values().length);
+    private S2HubLayout.Sidebar sidebar(S2HubLayout.Layout layout) {
+        return new S2HubLayout.Sidebar(layout.sections(), canOpenTechnology());
+    }
+
+    boolean canOpenTechnology() {
+        return snapshot.member() && TechnologyView.supported();
+    }
+
+    private void openTechnology() {
+        com.ruskserver.moveearth_addtional.client.ui.UiSounds.click();
+        minecraft.setScreen(new TechnologyScreen(this));
     }
 
     private static Rect homeSummaryBounds(Rect content) {
@@ -1539,11 +1868,12 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     }
 
     private static Rect homeRowBounds(Rect content, int index) {
-        return new Rect(content.x(), homeSummaryBounds(content).bottom() + 24 + index * 30, content.width(), 26);
+        int left = dashboard(content) ? shortcut(content,0).x() : content.x();
+        return new Rect(left, homeSummaryBounds(content).bottom() + 28 + index*30, content.right()-left, 26);
     }
 
-    private static Rect homeRowActionBounds(Rect row) {
-        return new Rect(row.right() - 76, row.y() + 4, 68, 18);
+    private static Rect attentionNext(Rect content) {
+        return new Rect(content.right()-80,homeRowBounds(content,0).y()-21,80,18);
     }
 
     private static Rect homeLeaveBounds(Rect content) {
@@ -1557,27 +1887,15 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         return Math.max(0, Math.min(3, (limit - top + 4) / 30));
     }
 
-    private static Rect territoryPreviewBounds(Rect content) {
-        return new Rect(content.x(), Math.min(content.bottom() - 23, content.y() + 92), content.width(), 22);
+    private static Rect territoryMapBounds(Rect c) {
+        Rect side=c.height()>=99 && c.width()>=196?territorySide(c):c;
+        return new Rect(side.x()+6,c.bottom()-25,Math.max(1,side.width()-12),19);
     }
 
-    private static Rect financeTreasuryBounds(Rect content) {
-        if (content.height() < 100) {
-            Rect raw = S2HubLayout.item(new Rect(content.x(), content.bottom() - 23, content.width(), 22), 0, 2);
-            return insetAction(raw, 0, 3);
-        }
-        return new Rect(content.x(), content.y() + 68, content.width(), 22);
-    }
+    private static Rect financeTreasuryBounds(Rect c) { return budgetButton(budget(c,0)); }
+    private static Rect budgetButton(Rect r) { return new Rect(r.x()+6,r.bottom()-24,r.width()-12,19); }
 
-    private static Rect financeVaultBounds(Rect content) {
-        if (content.height() < 100) {
-            Rect raw = S2HubLayout.item(new Rect(content.x(), content.bottom() - 23, content.width(), 22), 1, 2);
-            return insetAction(raw, 3, 0);
-        }
-        return new Rect(content.x(), content.y() + 98, content.width(), 22);
-    }
-
-    private static Rect recoveryEntryBounds(Rect content) {
+    private static Rect dispatchEntryBounds(Rect content) {
         return new Rect(content.x(), Math.min(content.bottom() - 24, content.y() + 62),
                 Math.max(1, Math.min(220, content.width())), 22);
     }
@@ -1632,8 +1950,26 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         return new Rect(bounds.x() + left, bounds.y(), Math.max(1, bounds.width() - left - right), bounds.height());
     }
 
-    private static Rect memberListBounds(Rect content) {
-        return new Rect(content.x(), content.y() + 30, content.width(), Math.max(0, content.height() - 30));
+    private boolean royalSuccession() {
+        return isOwner() && !snapshot.home().democracy() && snapshot.totalMembers()>1;
+    }
+
+    private boolean successionFooter(Rect content) {
+        return royalSuccession() && NationGovernanceLayout.compactSuccession(content);
+    }
+
+    private boolean successionRow(S2NationSnapshot.MemberView member, Rect list) {
+        return royalSuccession() && !NationGovernanceLayout.compactSuccession(list) && !"owner".equals(member.roleId());
+    }
+
+    private void drawSuccession(GuiGraphics graphics, Rect bounds, int x, int y) {
+        panelButton(graphics,bounds,Component.translatable("screen.moveearth_addtional.governance.succession_title"),
+                DANGER,x,y,pendingRequestId<0);
+    }
+
+    private Rect memberListBounds(Rect content) {
+        int reserved = successionFooter(content) ? 56 : 30;
+        return new Rect(content.x(), content.y() + 30, content.width(), Math.max(0, content.height() - reserved));
     }
 
     private static Rect kickBounds(Rect card) {
@@ -1651,6 +1987,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     private static Rect roleListBounds(Rect content) {
         return new Rect(content.x(), content.y() + 30, content.width(), Math.max(0, content.height() - 30));
     }
+
+    private static Rect governanceButton(Rect content){return new Rect(content.x(),content.y()-2,Math.min(184,content.width()),22);}
 
     private static Rect diplomacyListBounds(Rect content) {
         return new Rect(content.x(), content.y() + 24, content.width(), Math.max(0, content.height() - 24));
@@ -1701,7 +2039,6 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
     private Rect kickModalBounds() {
         int modalWidth = Math.max(1, Math.min(430, width - 24));
         Component detail = leaveConfirmation ? Component.translatable("screen.moveearth_addtional.nation.leave_detail", snapshot.nationName())
-                : vaultChangeConfirmation ? Component.translatable("screen.moveearth_addtional.vault.change_detail")
                 : surrenderTargetId != null ? Component.translatable("screen.moveearth_addtional.siege.surrender_detail", surrenderTargetName)
                 : Component.translatable("screen.moveearth_addtional.nation.kick_detail", kickTargetName);
         int modalHeight = Math.min(height - 16, Math.max(112, 84 + font.split(detail, Math.max(1, modalWidth - 32)).size() * LINE_HEIGHT));
@@ -1723,8 +2060,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
             case FINANCE -> MoveEarthIcon.COINS;
             case PEOPLE -> MoveEarthIcon.PEOPLE;
             case DIPLOMACY -> MoveEarthIcon.RELATIONS;
+            case GOVERNANCE -> MoveEarthIcon.HISTORY;
             case WAR -> MoveEarthIcon.WAR;
-            case RECOVERY -> MoveEarthIcon.RECOVERY;
             case REGION -> MoveEarthIcon.REGION;
         };
     }
@@ -1964,7 +2301,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
                 modal.x() + 14, modal.y() + 86, MUTED, false);
         Rect list = allyMemberListBounds(modal);
         if (relation.allyMembers().isEmpty()) {
-            graphics.drawCenteredString(font, Component.translatable(
+            drawCenteredText(graphics, font, Component.translatable(
                             "screen.moveearth_addtional.diplomacy.permissions.no_members"),
                     list.x() + list.width() / 2, list.y() + 12, MUTED);
             return;
@@ -2132,6 +2469,11 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if(governancePage()){
+            if(keyCode==GLFW.GLFW_KEY_ESCAPE&&governance.escape())return true;
+            if(keyCode==GLFW.GLFW_KEY_ENTER&&governance.activateFocused())return true;
+            if(governance.editing()||governance.hasModal())return governance.keyPressed(keyCode,scanCode,modifiers);
+        }
         if (keyCode == GLFW.GLFW_KEY_ESCAPE && nationProfile.isOpen()) {
             nationProfile.close();
             return true;
@@ -2142,12 +2484,11 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
         }
         if (keyCode == GLFW.GLFW_KEY_ESCAPE
                 && (kickTargetId != null || surrenderTargetId != null
-                || vaultChangeConfirmation || leaveConfirmation)) {
+                || leaveConfirmation)) {
             kickTargetId = null;
             kickTargetName = "";
             surrenderTargetId = null;
             surrenderTargetName = "";
-            vaultChangeConfirmation = false;
             leaveConfirmation = false;
             return true;
         }
@@ -2171,6 +2512,16 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay {
             }
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override public boolean charTyped(char ch,int modifiers){
+        return governancePage()&&governance.editing()?governance.charTyped(ch,modifiers):super.charTyped(ch,modifiers);
+    }
+    @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+        return governancePage()&&governance.editing()?governance.mouseDragged(x,y,button,dx,dy):super.mouseDragged(x,y,button,dx,dy);
+    }
+    @Override public boolean mouseReleased(double x,double y,int button){
+        return governancePage()&&governance.editing()?governance.mouseReleased(x,y,button):super.mouseReleased(x,y,button);
     }
 
     @Override

@@ -1,5 +1,8 @@
 package com.ruskserver.moveearth_addtional.s2.reinforcement;
 
+import com.ruskserver.moveearth_addtional.jobs.SkillEffects;
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_ReinforcementSnapshotPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_ReinforcementDeltaPacket;
 import com.ruskserver.moveearth_addtional.s2.S2Permission;
@@ -29,7 +32,6 @@ import java.util.Set;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import net.minecraft.resources.ResourceLocation;
-import com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology;
 
 public final class ReinforcementService {
     public static final int SCAN_RADIUS = 64;
@@ -46,13 +48,20 @@ public final class ReinforcementService {
     private ReinforcementService() {
     }
 
+    private record Brush(int size, List<ReinforcementBrushPattern.Offset> offsets) {}
+
+    private static Brush brush(ServerPlayer player, Direction face) {
+        int radius = WeldingBrushServerState.radius(player.getUUID());
+        return new Brush(ReinforcementBrushPattern.size(radius), ReinforcementBrushPattern.onFace(face, radius));
+    }
+
     public static InteractionResult apply(ServerPlayer player, BlockPos pos, Direction clickedFace) {
         if (!canManage(player, pos)) {
             player.sendSystemMessage(MoveEarthMessage.error(
                     "ここで補強を管理する権限がありません。自国の予約領土か、補強を許可された同盟国の領土で行ってください。"));
             return InteractionResult.FAIL;
         }
-        if (SableVehicleTopology.distanceSquared(player.serverLevel(), player, pos) > 36.0D) {
+        if (VehicleSpace.distanceSquared(player.serverLevel(), player, pos) > 36.0D) {
             return InteractionResult.FAIL;
         }
         ItemStack materialStack = player.getOffhandItem();
@@ -65,19 +74,14 @@ public final class ReinforcementService {
 
         ServerLevel level = player.serverLevel();
         ReinforcementSavedData data = ReinforcementSavedData.get(level);
-        int brushRadius = WeldingBrushServerState.radius(player.getUUID());
-        ReinforcementBrushPattern.Axis axis = switch (clickedFace.getAxis()) {
-            case X -> ReinforcementBrushPattern.Axis.X;
-            case Y -> ReinforcementBrushPattern.Axis.Y;
-            case Z -> ReinforcementBrushPattern.Axis.Z;
-        };
+        Brush brush = brush(player, clickedFace);
         int reinforced = 0;
         int repaired = 0;
         int skipped = 0;
         boolean repairWaiting = false;
         boolean siegeRepair = false;
         List<BlockPos> changedPositions = new java.util.ArrayList<>();
-        for (ReinforcementBrushPattern.Offset offset : ReinforcementBrushPattern.offsets(axis, brushRadius)) {
+        for (ReinforcementBrushPattern.Offset offset : brush.offsets()) {
             BlockPos target = pos.offset(offset.x(), offset.y(), offset.z());
             if (!canManage(player, target)) {
                 skipped++;
@@ -98,7 +102,9 @@ public final class ReinforcementService {
             } else if (existing.material() == material && existing.enabled()
                     && existing.activatesAt() == 0L && existing.damaged()
                     && data.repairBlockedUntil(target, level.getGameTime()) <= level.getGameTime()) {
-                updated = existing.repair();
+                int repair=(int)Math.round(material.repairPerItem()*(1+SkillEffects.action(player,23)/100));
+                updated = new ReinforcementEntry(material,Math.min(existing.maxDurability(),existing.durability()+repair),
+                        existing.enabled(),existing.constructionStartedAt(),existing.activatesAt());
                 repaired++;
                 siegeRepair |= TerritorySavedData.get(player.server).controllingCore(
                                 player.server, level.dimension().location(), target)
@@ -119,12 +125,18 @@ public final class ReinforcementService {
                 com.ruskserver.moveearth_addtional.advancement.AdvancementEvents.trackReinforcement(
                         player, level.dimension(), target, updated.activatesAt());
             }
-            if (!player.getAbilities().instabuild) materialStack.shrink(1);
-            player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+            if (!player.getAbilities().instabuild) {
+                boolean save=existing==null ? SkillEffects.roll(player,22)
+                        : com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace.isOnVehicle(level,target)
+                        && SkillEffects.roll(player,25);
+                if(!save) materialStack.shrink(1);
+            }
+            if(!SkillEffects.roll(player,24)) player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
             if (player.getMainHandItem().isEmpty()) break;
         }
 
         int changed = reinforced + repaired;
+        if(changed>0) SkillEffects.award(player,3,changed*2);
         if (repairWaiting) player.sendSystemMessage(MoveEarthMessage.warning(
                 net.minecraft.network.chat.Component.translatable("message.moveearth_addtional.welding.repair_wait")));
         if (changed == 0) {
@@ -138,7 +150,7 @@ public final class ReinforcementService {
         player.sendSystemMessage(MoveEarthMessage.success(
                 net.minecraft.network.chat.Component.translatable(
                         "message.moveearth_addtional.welding.batch_result",
-                        ReinforcementBrushPattern.size(brushRadius), ReinforcementBrushPattern.size(brushRadius),
+                        brush.size(), brush.size(),
                         reinforced, repaired, skipped)));
         if (siegeRepair) {
             com.ruskserver.moveearth_addtional.advancement.ModCriteria.trigger(player,
@@ -162,15 +174,10 @@ public final class ReinforcementService {
 
         ServerLevel level = player.serverLevel();
         ReinforcementSavedData data = ReinforcementSavedData.get(level);
-        int brushRadius = WeldingBrushServerState.radius(player.getUUID());
-        ReinforcementBrushPattern.Axis axis = switch (clickedFace.getAxis()) {
-            case X -> ReinforcementBrushPattern.Axis.X;
-            case Y -> ReinforcementBrushPattern.Axis.Y;
-            case Z -> ReinforcementBrushPattern.Axis.Z;
-        };
+        Brush brush = brush(player, clickedFace);
         List<BlockPos> removed = new java.util.ArrayList<>();
         int skipped = 0;
-        for (ReinforcementBrushPattern.Offset offset : ReinforcementBrushPattern.offsets(axis, brushRadius)) {
+        for (ReinforcementBrushPattern.Offset offset : brush.offsets()) {
             BlockPos target = pos.offset(offset.x(), offset.y(), offset.z());
             if (!canStrip(player, target) || data.get(target).isEmpty()) {
                 skipped++;
@@ -178,7 +185,7 @@ public final class ReinforcementService {
             }
             data.remove(target);
             removed.add(target.immutable());
-            player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+            if(!SkillEffects.roll(player,24)) player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
             if (player.getMainHandItem().isEmpty()) break;
         }
 
@@ -195,8 +202,8 @@ public final class ReinforcementService {
         player.sendSystemMessage(MoveEarthMessage.success(
                 net.minecraft.network.chat.Component.translatable(
                         "message.moveearth_addtional.welding.strip_result",
-                        removed.size(), ReinforcementBrushPattern.size(brushRadius),
-                        ReinforcementBrushPattern.size(brushRadius), skipped)));
+                        removed.size(), brush.size(),
+                        brush.size(), skipped)));
         return InteractionResult.SUCCESS;
     }
 
@@ -215,14 +222,14 @@ public final class ReinforcementService {
             java.util.LinkedHashMap<BlockPos, ReinforcementSavedData.LocatedEntry> visible = new java.util.LinkedHashMap<>();
             reinforcementData.around(level, player.blockPosition(), radius)
                     .forEach(value -> visible.put(value.pos(), value));
-            SableVehicleTopology.entriesForPlayer(player, reinforcementData)
-                    .forEach(value -> visible.put(value.pos(), value));
+            VehicleSpace.forEachNearbyReinforcement(player, nationId, reinforcementData,
+                    value -> visible.put(value.pos(), value));
             visibility = new ChunkVisibility(player, nationId);
             List<ScanEntry> candidates = new java.util.ArrayList<>(visible.size());
             for (ReinforcementSavedData.LocatedEntry value : visible.values()) {
                 if (!visibility.reinforceable(value.pos())) continue;
-                // Sort key computed once: the Sable-aware distance is far too costly for a comparator.
-                candidates.add(new ScanEntry(value, SableVehicleTopology.distanceSquared(level, player, value.pos())));
+                // Sort key computed once: the world-space distance is far too costly for a comparator.
+                candidates.add(new ScanEntry(value, VehicleSpace.distanceSquared(level, player, value.pos())));
             }
             candidates.sort(java.util.Comparator.comparingDouble(ScanEntry::distanceSquared));
             selected = candidates.size() > MAX_SCAN_ENTRIES ? candidates.subList(0, MAX_SCAN_ENTRIES) : candidates;
@@ -258,7 +265,7 @@ public final class ReinforcementService {
     private record ScanEntry(ReinforcementSavedData.LocatedEntry located, double distanceSquared) { }
 
     /**
-     * Per-request cache of the visibility rules. Territory, ally grants, Sable containment and siege
+     * Per-request cache of the visibility rules. Territory, ally grants, vehicle containment and siege
      * fall-out are all resolved per chunk column, so one lookup serves every reinforced block in it.
      */
     private static final class ChunkVisibility {
@@ -287,7 +294,7 @@ public final class ReinforcementService {
 
         boolean siegeDisabled(BlockPos pos) {
             return siegeDisabled.computeIfAbsent(chunkKey(pos), ignored ->
-                    sieges.isReinforcementDisabled(dimension, pos));
+                    sieges.isReinforcementDisabled(player.server, dimension, pos));
         }
     }
 
@@ -307,8 +314,8 @@ public final class ReinforcementService {
     private static boolean reinforceableFor(ServerPlayer player, TerritorySavedData territories,
                                             UUID nationId, BlockPos pos) {
         return territories.allowsReinforcement(player.server, nationId, player.level().dimension().location(), pos)
-                || SableVehicleTopology.at(player.serverLevel(), pos)
-                .map(context -> nationId.equals(context.vehicle().nationId())).orElse(false);
+                || VehicleSpace.movingVehicleAt(player.serverLevel(), pos)
+                .map(context -> nationId.equals(context.nationId())).orElse(false);
     }
 
     /**
@@ -355,9 +362,9 @@ public final class ReinforcementService {
         NationSavedData nations = NationSavedData.get(player.server);
         java.util.UUID nationId = nations.nationIdFor(player.getUUID()).orElse(null);
         if (nationId == null || !nations.can(player.getUUID(), S2Permission.MANAGE_REINFORCEMENT)) return false;
-        var vehicle = SableVehicleTopology.at(player.serverLevel(), pos).orElse(null);
-        if (vehicle != null) return vehicle.vehicle().health() > 0
-                && nationId.equals(vehicle.vehicle().nationId())
+        var vehicle = VehicleSpace.movingVehicleAt(player.serverLevel(), pos).orElse(null);
+        if (vehicle != null) return vehicle.health() > 0
+                && nationId.equals(vehicle.nationId())
                 && com.ruskserver.moveearth_addtional.s2.territory.NationUpkeepService
                 .penalty(player.server, nationId).reinforcementProtectionEnabled();
         return TerritorySavedData.get(player.server).allowsReinforcement(
@@ -371,13 +378,13 @@ public final class ReinforcementService {
         UUID nationId = nations.nationIdFor(player.getUUID()).orElse(null);
         boolean permission = nationId != null
                 && nations.can(player.getUUID(), S2Permission.MANAGE_REINFORCEMENT);
-        boolean withinReach = SableVehicleTopology.distanceSquared(
+        boolean withinReach = VehicleSpace.distanceSquared(
                 player.serverLevel(), player, pos) <= 36.0D;
         boolean owned = false;
         if (nationId != null) {
-            var vehicle = SableVehicleTopology.at(player.serverLevel(), pos).orElse(null);
+            var vehicle = VehicleSpace.movingVehicleAt(player.serverLevel(), pos).orElse(null);
             if (vehicle != null) {
-                owned = nationId.equals(vehicle.vehicle().nationId());
+                owned = nationId.equals(vehicle.nationId());
             } else {
                 ResourceLocation dimension = player.level().dimension().location();
                 owned = TerritorySavedData.get(player.server).reservedCores(dimension, pos).stream()
@@ -390,7 +397,7 @@ public final class ReinforcementService {
 
     public static void syncNearbyManagers(ServerLevel level, BlockPos pos) {
         for (ServerPlayer player : level.players()) {
-            if (SableVehicleTopology.distanceSquared(level, player, pos) <= (long) SCAN_RADIUS * SCAN_RADIUS
+            if (VehicleSpace.distanceSquared(level, player, pos) <= (long) SCAN_RADIUS * SCAN_RADIUS
                     && canManage(player)) {
                 PENDING_SCANS.add(player.getUUID());
                 PENDING_DELTAS.remove(player.getUUID());
@@ -400,7 +407,7 @@ public final class ReinforcementService {
 
     /**
      * Queues exact changed positions, coalesced into one delta packet per player and server tick.
-     * Positions are grouped per chunk column once; for ordinary (non-Sable) chunks one exact distance to a
+     * Positions are grouped per chunk column once; for ordinary (world) chunks one exact distance to a
      * representative block plus the group's extent accepts or rejects the whole column per player, so only
      * columns straddling the scan sphere pay per-position distance checks.
      */
@@ -427,12 +434,12 @@ public final class ReinforcementService {
             for (ChangeGroup group : groups) {
                 boolean acceptAll = false;
                 if (group.plainWorld()) {
-                    double distance = Math.sqrt(SableVehicleTopology.distanceSquared(level, player, group.anchor()));
+                    double distance = Math.sqrt(VehicleSpace.distanceSquared(level, player, group.anchor()));
                     if (distance - group.extent() > radius) continue;
                     acceptAll = distance + group.extent() <= radius;
                 }
                 for (BlockPos pos : group.positions()) {
-                    if (!acceptAll && SableVehicleTopology.distanceSquared(level, player, pos) > radiusSquared) continue;
+                    if (!acceptAll && VehicleSpace.distanceSquared(level, player, pos) > radiusSquared) continue;
                     if (pending == null) {
                         pending = new PendingDelta(dimension, new LinkedHashSet<>());
                         PENDING_DELTAS.put(player.getUUID(), pending);
@@ -445,7 +452,7 @@ public final class ReinforcementService {
 
     /**
      * Changed positions of one chunk column. {@code extent} bounds the Euclidean distance of every member
-     * from {@code anchor}; it is only used for columns outside Sable plots, where block distance is plain
+     * from {@code anchor}; it is only used for columns outside vehicle storage chunks, where block distance is plain
      * world distance and the triangle inequality holds exactly.
      */
     private record ChangeGroup(BlockPos anchor, List<BlockPos> positions, double extent, boolean plainWorld) {
@@ -468,7 +475,7 @@ public final class ReinforcementService {
                     long dz = pos.getZ() - anchor.getZ();
                     extentSquared = Math.max(extentSquared, dx * dx + dy * dy + dz * dz);
                 }
-                boolean plainWorld = SableVehicleTopology.placement(level, anchor).subLevel() == null;
+                boolean plainWorld = !VehicleSpace.isOnVehicle(level, anchor);
                 groups.add(new ChangeGroup(anchor, positions, Math.sqrt(extentSquared), plainWorld));
             }
             return groups;
@@ -529,7 +536,7 @@ public final class ReinforcementService {
             // Same visibility rule as sendScan (own territory, owned vehicle or ally grant), so a delta can
             // never remove an entry the next snapshot would show again.
             if (entry == null || !visibility.reinforceable(pos)
-                    || SableVehicleTopology.distanceSquared(level, player, pos) > radiusSquared
+                    || VehicleSpace.distanceSquared(level, player, pos) > radiusSquared
                     || level.getBlockState(pos).isAir()) {
                 removals.add(pos);
                 continue;

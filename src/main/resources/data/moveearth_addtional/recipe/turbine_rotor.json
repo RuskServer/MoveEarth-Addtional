@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " B ",
+    "BSB",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "moveearth_addtional:bronze_plate"
+    },
+    "S": {
+      "item": "moveearth_addtional:steel_ingot"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:turbine_rotor",
+    "count": 1
+  }
+}

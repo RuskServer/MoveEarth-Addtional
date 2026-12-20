@@ -1,11 +1,10 @@
 package com.ruskserver.moveearth_addtional.s2.vehicle;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
-import com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
-import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
-import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import dev.ryanhcode.sable.sublevel.SubLevel;
+import com.ruskserver.lunar.api.LunarShips;
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -33,7 +32,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Keeps a record of what each registered vehicle carries, so that when a craft is lost to a Sable fault, as an
+ * Keeps a record of what each registered vehicle carries, so that when a craft is lost to a vehicle fault, as an
  * airship that split apart and took its chests' contents with it, staff can see what was aboard and hand it
  * back ({@code /vehicleadmin cargo}). Every container on every body bound to the vehicle is read (chests,
  * barrels and anything else that is a container, and Create's item vaults block by block) every ten minutes,
@@ -57,28 +56,31 @@ public final class VehicleCargoBackup {
         snapshotAll(event.getServer(), "stop");
     }
 
-    /** Just before Sable splits a body: what the vehicle carried while it was still whole. */
-    public static void beforeSplit(ServerLevel level, ServerSubLevel splitting) {
-        UUID vehicleId = SableVehicleTopology.boundVehicleId(splitting);
-        if (vehicleId == null || VehicleSavedData.get(level.getServer()).vehicle(vehicleId).isEmpty()) return;
-        try {
-            store(level.getServer(), vehicleId, collect(level, vehicleId), "split");
-        } catch (RuntimeException failure) {
-            Moveearth_addtional.LOGGER.warn("Could not record the cargo of vehicle {} before a split", vehicleId, failure);
-        }
-    }
-
     private static void snapshotAll(MinecraftServer server, String reason) {
-        VehicleSavedData vehicles = VehicleSavedData.get(server);
+        var vehicles = VehicleSavedData.get(server);
         for (ServerLevel level : server.getAllLevels()) {
-            SubLevelContainer container = SubLevelContainer.getContainer(level);
-            if (container == null) continue;
+            var dimension = level.dimension().location();
             Map<UUID, ListTag> byVehicle = new HashMap<>();
-            for (SubLevel body : container.getAllSubLevels()) {
-                if (!(body instanceof ServerSubLevel serverBody) || body.isRemoved()) continue;
-                UUID vehicleId = SableVehicleTopology.boundVehicleId(serverBody);
-                if (vehicleId == null || vehicles.vehicle(vehicleId).isEmpty()) continue;
-                read(level, serverBody, byVehicle.computeIfAbsent(vehicleId, ignored -> new ListTag()));
+            for (var ship : LunarShips.list(level)) {
+                var anchor = LunarShips.backingBlock(level, ship.id(), BlockPos.ZERO).orElse(null);
+                if (anchor == null) continue;
+                var vehicle = VehicleSpace.movingVehicleAt(level, anchor).orElse(null);
+                if (vehicle == null || !dimension.equals(vehicle.dimension())) continue;
+                var out = byVehicle.computeIfAbsent(vehicle.id(), unused -> new ListTag());
+                for (var local : ship.blocks().keySet()) {
+                    var pos = anchor.offset(local);
+                    if (!level.hasChunkAt(pos)) continue;
+                    var blockEntity = level.getBlockEntity(pos);
+                    var stacks = items(blockEntity);
+                    if (stacks.isEmpty()) continue;
+                    CompoundTag entry = new CompoundTag();
+                    entry.putLong("Pos", pos.asLong());
+                    entry.putString("Block", BuiltInRegistries.BLOCK.getKey(blockEntity.getBlockState().getBlock()).toString());
+                    ListTag encoded = new ListTag();
+                    for (var stack : stacks) encoded.add(stack.save(level.registryAccess()));
+                    entry.put("Items", encoded);
+                    out.add(entry);
+                }
             }
             byVehicle.forEach((vehicleId, containers) -> {
                 try {
@@ -91,47 +93,13 @@ public final class VehicleCargoBackup {
     }
 
     /** Every container on every body bound to {@code vehicleId} in this level. */
-    private static ListTag collect(ServerLevel level, UUID vehicleId) {
-        ListTag containers = new ListTag();
-        SubLevelContainer container = SubLevelContainer.getContainer(level);
-        if (container == null) return containers;
-        for (SubLevel body : container.getAllSubLevels()) {
-            if (body instanceof ServerSubLevel serverBody && !body.isRemoved()
-                    && vehicleId.equals(SableVehicleTopology.boundVehicleId(serverBody))) {
-                read(level, serverBody, containers);
-            }
-        }
-        return containers;
-    }
 
-    private static void read(ServerLevel level, ServerSubLevel body, ListTag out) {
-        for (var holder : body.getPlot().getLoadedChunks()) {
-            for (BlockEntity blockEntity : holder.getChunk().getBlockEntities().values()) {
-                List<ItemStack> items = items(blockEntity);
-                if (items.isEmpty()) continue;
-                CompoundTag entry = new CompoundTag();
-                entry.putLong("Pos", blockEntity.getBlockPos().asLong());
-                entry.putString("Block", BuiltInRegistries.BLOCK.getKey(blockEntity.getBlockState().getBlock()).toString());
-                ListTag stacks = new ListTag();
-                for (ItemStack stack : items) stacks.add(stack.save(level.registryAccess()));
-                entry.put("Items", stacks);
-                out.add(entry);
-            }
-        }
-    }
 
     private static List<ItemStack> items(BlockEntity blockEntity) {
         List<ItemStack> items = new ArrayList<>();
         if (blockEntity instanceof Container container) {
             for (int slot = 0; slot < container.getContainerSize(); slot++) {
                 ItemStack stack = container.getItem(slot);
-                if (!stack.isEmpty()) items.add(stack.copy());
-            }
-        } else if (blockEntity instanceof com.simibubi.create.content.logistics.vault.ItemVaultBlockEntity vault
-                && vault.getInventoryOfBlock() != null) {
-            var inventory = vault.getInventoryOfBlock();
-            for (int slot = 0; slot < inventory.getSlots(); slot++) {
-                ItemStack stack = inventory.getStackInSlot(slot);
                 if (!stack.isEmpty()) items.add(stack.copy());
             }
         }

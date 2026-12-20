@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "facing=north,formed=false": {
+      "model": "moveearth_addtional:block/ship_steam_thruster_large"
+    },
+    "facing=north,formed=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_thruster_large"
+    },
+    "facing=east,formed=false": {
+      "model": "moveearth_addtional:block/ship_steam_thruster_large",
+      "y": 90
+    },
+    "facing=east,formed=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_thruster_large",
+      "y": 90
+    },
+    "facing=south,formed=false": {
+      "model": "moveearth_addtional:block/ship_steam_thruster_large",
+      "y": 180
+    },
+    "facing=south,formed=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_thruster_large",
+      "y": 180
+    },
+    "facing=west,formed=false": {
+      "model": "moveearth_addtional:block/ship_steam_thruster_large",
+      "y": 270
+    },
+    "facing=west,formed=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_thruster_large",
+      "y": 270
+    },
+    "facing=up,formed=false": {
+      "model": "moveearth_addtional:block/ship_steam_thruster_large",
+      "x": 270
+    },
+    "facing=up,formed=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_thruster_large",
+      "x": 270
+    },
+    "facing=down,formed=false": {
+      "model": "moveearth_addtional:block/ship_steam_thruster_large",
+      "x": 90
+    },
+    "facing=down,formed=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_thruster_large",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "moveearth_addtional:block/ammunition_design_table",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "moveearth_addtional:block/ammunition_design_table",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "moveearth_addtional:block/ammunition_design_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "moveearth_addtional:block/ammunition_design_table",
+      "y": 270
+    }
+  }
+}

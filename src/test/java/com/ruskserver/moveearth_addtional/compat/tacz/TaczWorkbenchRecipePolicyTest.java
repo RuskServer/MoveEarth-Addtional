@@ -2,10 +2,19 @@ package com.ruskserver.moveearth_addtional.compat.tacz;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TaczWorkbenchRecipePolicyTest {
+    @Test
+    void standardBatchesRoundEachInputUp() {
+        assertEquals(1, TaczWorkbenchRecipePolicy.standardCost(1));
+        assertEquals(1, TaczWorkbenchRecipePolicy.standardCost(2));
+        assertEquals(5, TaczWorkbenchRecipePolicy.standardCost(10));
+        assertEquals(13, TaczWorkbenchRecipePolicy.standardCost(25));
+    }
+
     @Test
     void identifiesOnlyTheThreeOriginalWorkbenchRecipes() {
         assertTrue(TaczWorkbenchRecipePolicy.isLegacyRecipe("tacz", "gun_smith_table"));

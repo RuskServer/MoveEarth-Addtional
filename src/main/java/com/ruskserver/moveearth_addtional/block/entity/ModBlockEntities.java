@@ -10,6 +10,27 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, Moveearth_addtional.MODID);
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.industry.SteamThrusterEntity>>
+            STEAM_THRUSTER = BLOCK_ENTITIES.register("steam_thruster", () -> BlockEntityType.Builder.of(
+                    com.ruskserver.moveearth_addtional.industry.SteamThrusterEntity::new, ModBlocks.SHIP_STEAM_THRUSTER.get(),
+                    ModBlocks.SHIP_STEAM_THRUSTER_SMALL.get(), ModBlocks.SHIP_STEAM_THRUSTER_LARGE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.flight.FlightFuel>>
+            FLIGHT_FUEL = BLOCK_ENTITIES.register("flight_fuel", () -> BlockEntityType.Builder.of(
+                    com.ruskserver.moveearth_addtional.flight.FlightFuel::new, ModBlocks.SHIP_COCKPIT.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.flight.BoosterFuel>>
+            BOOSTER_FUEL = BLOCK_ENTITIES.register("booster_fuel", () -> BlockEntityType.Builder.of(
+                    com.ruskserver.moveearth_addtional.flight.BoosterFuel::new, ModBlocks.SHIP_BOOSTER_FUEL.get(), ModBlocks.CHARGED_BOOSTER_FUEL.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.flight.TurretDisplayEntity>>
+            TURRET_DISPLAY = BLOCK_ENTITIES.register("turret_display", () -> BlockEntityType.Builder.of(
+                    com.ruskserver.moveearth_addtional.flight.TurretDisplayEntity::new, ModBlocks.STEAM_TURRET.get(),
+                    ModBlocks.ELECTRIC_TURRET.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.flight.ChainGunMagazine>>
+            CHAIN_GUN = BLOCK_ENTITIES.register("chain_gun", () -> BlockEntityType.Builder.of(
+                    com.ruskserver.moveearth_addtional.flight.ChainGunMagazine::new, ModBlocks.SHIP_CHAIN_GUN.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PlayerDetectorBlockEntity>> PLAYER_DETECTOR = BLOCK_ENTITIES.register("player_detector",
             () -> BlockEntityType.Builder.of(PlayerDetectorBlockEntity::new, ModBlocks.PLAYER_DETECTOR.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TerritoryCoreBlockEntity>> TERRITORY_CORE = BLOCK_ENTITIES.register("territory_core",

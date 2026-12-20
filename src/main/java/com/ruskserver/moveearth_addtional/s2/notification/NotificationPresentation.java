@@ -41,8 +41,6 @@ public record NotificationPresentation(String title, String description,
                 add(fields, "報酬", arg(args, 0, "0"));
                 add(fields, "結果", friendlyReason(arg(args, 1, "完了")));
             }
-            case RECOVERY_OBJECTIVE -> add(fields, "達成内容", friendlyReason(arg(args, 0, "目標更新")));
-            case RIVAL_UPDATED -> add(fields, "宿敵", friendlyReason(arg(args, 0, "解除")));
             case TERRITORY_INTRUSION -> {
                 add(fields, "破壊したプレイヤー", arg(args, 0, "不明"));
                 add(fields, "破壊数", arg(args, 1, "1"));
@@ -79,7 +77,7 @@ public record NotificationPresentation(String title, String description,
             case SIEGE_INITIAL_STARTED, SIEGE_STARTED, CORE_DAMAGED, CORE_FALLEN,
                     TERRITORY_LOST, VEHICLE_DESTROYED -> NotificationSeverity.URGENT;
             case TERRITORY_EXPOSED, UPKEEP_WARNING,
-                    COUNTEROFFENSIVE_STARTED, COUNTEROFFENSIVE_FAILED, RECOVERY_STARTED,
+                    COUNTEROFFENSIVE_STARTED, COUNTEROFFENSIVE_FAILED,
                     DISPATCH_ACTIVATED, TERRITORY_INTRUSION, VEHICLE_ATTACKED -> NotificationSeverity.WARNING;
             default -> NotificationSeverity.NORMAL;
         };
@@ -108,15 +106,10 @@ public record NotificationPresentation(String title, String description,
             case SIEGE_ENDED -> "Siegeが終了しました";
             case TERRITORY_LOST -> "領土を喪失しました";
             case TERRITORY_OCCUPIED -> "領土を占領しました";
-            case RECOVERY_STARTED -> "復興計画が始まりました";
-            case RECOVERY_OBJECTIVE -> "復興目標を達成しました";
-            case RECOVERY_COMPLETED -> "復興が完了しました";
-            case RECOVERY_EXPIRED -> "復興支援期間が終了しました";
             case DISPATCH_CREATED -> "派遣契約が作成されました";
             case DISPATCH_ACTIVATED -> "派遣契約が発効しました";
             case DISPATCH_COMPLETED -> "派遣契約が完了しました";
             case DISPATCH_CANCELLED -> "派遣契約が終了しました";
-            case RIVAL_UPDATED -> "宿敵設定が更新されました";
             case DIGEST -> "国家通知のまとめ";
             case TERRITORY_INTRUSION -> "領土内のブロックが壊されています";
             case VEHICLE_ATTACKED -> "車両が攻撃されています";

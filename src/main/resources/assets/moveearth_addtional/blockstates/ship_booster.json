@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "moveearth_addtional:block/ship_booster"
+    },
+    "facing=east": {
+      "model": "moveearth_addtional:block/ship_booster",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "moveearth_addtional:block/ship_booster",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "moveearth_addtional:block/ship_booster",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "moveearth_addtional:block/ship_booster",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "moveearth_addtional:block/ship_booster",
+      "x": 90
+    }
+  }
+}

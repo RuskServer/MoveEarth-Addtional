@@ -28,8 +28,7 @@ public final class RegionMaterialNames {
             return Component.empty();
         }
         String key = "material.moveearth_addtional." + material;
-        Component translated = Component.translatable(key);
-        return translated.getString().equals(key) ? Component.literal(material) : translated;
+        return Component.translatableWithFallback(key, material);
     }
 
     /** The materials as one comma-separated line. */

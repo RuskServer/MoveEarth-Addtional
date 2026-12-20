@@ -49,14 +49,6 @@ public final class WarehouseCommands {
         var data = WarehouseSites.get(source.getServer());
         var sites = data.all();
         source.sendSuccess(() -> MoveEarthMessage.info("登録済み倉庫: " + sites.size() + "件"), false);
-        var fixed = WarehouseRegionAnchors.all();
-        source.sendSuccess(() -> MoveEarthMessage.info("固定候補: " + fixed.size() + "件"), false);
-        for (var anchor : fixed) {
-            source.sendSuccess(() -> Component.literal("  地方" + anchor.region() + " X="
-                    + anchor.minX() + " Z=" + anchor.minZ() + " / "
-                    + (data.hasRegion(anchor.region()) ? "生成・登録済み"
-                    : WarehouseRegionAnchors.generationStatus(anchor.region()))), false);
-        }
         for (var site : sites) {
             var encounter = WarehouseEncounterState.get(source.getServer()).get(site.regionId());
             source.sendSuccess(() -> Component.literal("  地方" + site.regionId() + " "
@@ -76,22 +68,21 @@ public final class WarehouseCommands {
             source.sendFailure(MoveEarthMessage.error("倉庫の最寄り検索はオーバーワールドで実行してください"));
             return 0;
         }
-        var nearest = WarehouseRegionAnchors.all().stream().min(java.util.Comparator.comparingDouble(anchor -> {
-            double dx = source.getPosition().x - (anchor.minX() + WarehouseSitePolicy.WIDTH / 2);
-            double dz = source.getPosition().z - (anchor.minZ() + WarehouseSitePolicy.LENGTH / 2);
-            return dx * dx + dz * dz;
-        }));
+        var nearest = WarehouseSites.get(source.getServer()).all().stream()
+                .filter(site -> site.dimension().equals(Level.OVERWORLD.location()))
+                .min(java.util.Comparator.comparingDouble(site -> {
+                    double dx = source.getPosition().x - (site.min().getX() + WarehouseSitePolicy.WIDTH / 2);
+                    double dz = source.getPosition().z - (site.min().getZ() + WarehouseSitePolicy.LENGTH / 2);
+                    return dx * dx + dz * dz;
+                }));
         if (nearest.isEmpty()) {
-            source.sendFailure(MoveEarthMessage.error("固定倉庫候補がありません。運用タイルの一致をサーバーログで確認してください"));
+            source.sendFailure(MoveEarthMessage.error("登録済みの倉庫がありません"));
             return 0;
         }
-        var anchor = nearest.get();
-        boolean ready = WarehouseSites.get(source.getServer()).hasRegion(anchor.region());
-        source.sendSuccess(() -> MoveEarthMessage.info("最寄りの固定倉庫: オーバーワールド 地方" + anchor.region()
-                + " 中心 X=" + (anchor.minX() + WarehouseSitePolicy.WIDTH / 2)
-                + " Z=" + (anchor.minZ() + WarehouseSitePolicy.LENGTH / 2)
-                + " (" + (ready ? "生成・登録済み"
-                : WarehouseRegionAnchors.generationStatus(anchor.region())) + ")"), false);
+        var site = nearest.get();
+        source.sendSuccess(() -> MoveEarthMessage.info("最寄りの倉庫: 地方" + site.regionId()
+                + " 中心 X=" + (site.min().getX() + WarehouseSitePolicy.WIDTH / 2)
+                + " Z=" + (site.min().getZ() + WarehouseSitePolicy.LENGTH / 2)), false);
         return 1;
     }
 

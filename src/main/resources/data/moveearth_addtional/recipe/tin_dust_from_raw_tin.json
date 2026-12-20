@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "moveearth_addtional:stone_hammer"
+    },
+    {
+      "item": "moveearth_addtional:raw_tin"
+    }
+  ],
+  "result": {
+    "id": "moveearth_addtional:tin_dust",
+    "count": 1
+  }
+}

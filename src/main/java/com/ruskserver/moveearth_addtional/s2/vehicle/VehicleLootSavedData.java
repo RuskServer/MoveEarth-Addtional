@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.s2.vehicle;
 
-import com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology;
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.siege.SiegeLootPolicy;
 import com.ruskserver.moveearth_addtional.s2.time.OpenTimeService;
@@ -31,11 +32,11 @@ public final class VehicleLootSavedData extends SavedData {
     }
 
     public boolean canLoot(ServerPlayer player, ServerLevel level, BlockPos pos) {
-        SableVehicleTopology.VehicleContext context;
-        try { context = SableVehicleTopology.at(level, pos).orElse(null); }
+        VehicleSavedData.VehicleRecord context;
+        try { context = VehicleSpace.movingVehicleAt(level, pos).orElse(null); }
         catch (RuntimeException | LinkageError ignored) { return false; }
-        if (context == null || context.vehicle().health() > 0) return false;
-        Grant grant = grants.get(context.vehicle().id());
+        if (context == null || context.health() > 0) return false;
+        Grant grant = grants.get(context.id());
         if (grant == null) return false;
         long now = OpenTimeService.now(player.server);
         if (now >= grant.expiresOpenTick()) {

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BIB",
+    "TFT",
+    "BIB"
+  ],
+  "key": {
+    "B": {
+      "item": "moveearth_addtional:copper_plate"
+    },
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "T": {
+      "item": "moveearth_addtional:ship_thruster"
+    },
+    "F": {
+      "item": "minecraft:iron_block"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:ship_thruster_large",
+    "count": 1
+  }
+}

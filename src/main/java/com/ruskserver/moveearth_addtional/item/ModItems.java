@@ -11,6 +11,18 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class ModItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, Moveearth_addtional.MODID);
 
+    public static final java.util.List<DeferredHolder<Item, Item>> INDUSTRIAL_MATERIALS = java.util.List.of(
+            ITEMS.register("raw_tin", () -> new Item(new Item.Properties())),
+            ITEMS.register("raw_bauxite", () -> new Item(new Item.Properties())),
+            ITEMS.register("raw_lead", () -> new Item(new Item.Properties())),
+            ITEMS.register("raw_zinc", () -> new Item(new Item.Properties())),
+            ITEMS.register("raw_nickel", () -> new Item(new Item.Properties())),
+            ITEMS.register("raw_chromite", () -> new Item(new Item.Properties())),
+            ITEMS.register("raw_tungsten", () -> new Item(new Item.Properties())),
+            ITEMS.register("sulfur", () -> new Item(new Item.Properties())),
+            ITEMS.register("rock_salt", () -> new Item(new Item.Properties())),
+            ITEMS.register("raw_phosphate", () -> new Item(new Item.Properties())));
+
     /**
      * Items for the ore deposit blocks.
      *
@@ -39,6 +51,82 @@ public class ModItems {
                     .rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final DeferredHolder<Item, BlockItem> MARKET_STATION = ITEMS.register("market_station",
             () -> new BlockItem(ModBlocks.MARKET_STATION.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR = ITEMS.register("steel_armor",
+            () -> new BlockItem(ModBlocks.STEEL_ARMOR.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_DESERT = ITEMS.register("steel_armor_desert",
+            () -> new BlockItem(ModBlocks.STEEL_ARMOR_DESERT.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_FOREST = ITEMS.register("steel_armor_forest",
+            () -> new BlockItem(ModBlocks.STEEL_ARMOR_FOREST.get(), new Item.Properties()));
+
+    public static final DeferredHolder<Item, BlockItem> SHIP_STEAM_WING = ITEMS.register("ship_steam_wing",
+            () -> new BlockItem(ModBlocks.SHIP_STEAM_WING.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_STEAM_AILERON = ITEMS.register("ship_steam_aileron",
+            () -> new BlockItem(ModBlocks.SHIP_STEAM_AILERON.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> TRACTOR_BEAM = ITEMS.register("tractor_beam",
+            () -> new BlockItem(ModBlocks.TRACTOR_BEAM.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_CONNECTOR = ITEMS.register("ship_connector",
+            () -> new BlockItem(ModBlocks.SHIP_CONNECTOR.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_WING = ITEMS.register("ship_wing",
+            () -> new BlockItem(ModBlocks.SHIP_WING.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_AILERON = ITEMS.register("ship_aileron",
+            () -> new BlockItem(ModBlocks.SHIP_AILERON.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_COCKPIT = ITEMS.register("ship_cockpit",
+            () -> new BlockItem(ModBlocks.SHIP_COCKPIT.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_THRUSTER = ITEMS.register("ship_thruster",
+            () -> new BlockItem(ModBlocks.SHIP_THRUSTER.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_THRUSTER_LARGE = ITEMS.register("ship_thruster_large",
+            () -> new BlockItem(ModBlocks.SHIP_THRUSTER_LARGE.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_THRUSTER_SMALL = ITEMS.register("ship_thruster_small",
+            () -> new BlockItem(ModBlocks.SHIP_THRUSTER_SMALL.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_STEAM_THRUSTER = ITEMS.register("ship_steam_thruster",
+            () -> new BlockItem(ModBlocks.SHIP_STEAM_THRUSTER.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_STEAM_THRUSTER_LARGE = ITEMS.register("ship_steam_thruster_large",
+            () -> new BlockItem(ModBlocks.SHIP_STEAM_THRUSTER_LARGE.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_STEAM_THRUSTER_SMALL = ITEMS.register("ship_steam_thruster_small",
+            () -> new BlockItem(ModBlocks.SHIP_STEAM_THRUSTER_SMALL.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> THRUSTER_CASING = ITEMS.register("thruster_casing",
+            () -> new BlockItem(ModBlocks.THRUSTER_CASING.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> THRUSTER_NOZZLE = ITEMS.register("thruster_nozzle",
+            () -> new BlockItem(ModBlocks.THRUSTER_NOZZLE.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_BOOSTER = ITEMS.register("ship_booster",
+            () -> new BlockItem(ModBlocks.SHIP_BOOSTER.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_BOOSTER_FUEL = ITEMS.register("ship_booster_fuel",
+            () -> new BlockItem(ModBlocks.SHIP_BOOSTER_FUEL.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> CHARGED_BOOSTER_FUEL = ITEMS.register("charged_booster_fuel",
+            () -> new BlockItem(ModBlocks.CHARGED_BOOSTER_FUEL.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHIP_CHAIN_GUN = ITEMS.register("ship_chain_gun",
+            () -> new BlockItem(ModBlocks.SHIP_CHAIN_GUN.get(), new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, BlockItem> STEAM_TURRET = ITEMS.register("steam_turret",
+            () -> new BlockItem(ModBlocks.STEAM_TURRET.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> ELECTRIC_TURRET = ITEMS.register("electric_turret",
+            () -> new BlockItem(ModBlocks.ELECTRIC_TURRET.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> VOXEL_DESIGN_TABLE = ITEMS.register("voxel_design_table",
+            () -> new BlockItem(ModBlocks.VOXEL_DESIGN_TABLE.get(),new Item.Properties()));
+    public static final DeferredHolder<Item, Item> VOXEL_PROP = ITEMS.register("voxel_prop",
+            () -> new Item(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredHolder<Item, BlockItem> CANNON_DESIGN_TABLE = ITEMS.register("cannon_design_table",
+            () -> new BlockItem(ModBlocks.CANNON_DESIGN_TABLE.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, Item> CANNON_BLUEPRINT = ITEMS.register("cannon_blueprint",
+            () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, BlockItem> AMMUNITION_DESIGN_TABLE = ITEMS.register("ammunition_design_table",
+            () -> new BlockItem(ModBlocks.AMMUNITION_DESIGN_TABLE.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, Item> AMMUNITION_BLUEPRINT = ITEMS.register("ammunition_blueprint",
+            () -> new com.ruskserver.moveearth_addtional.flight.AmmunitionBlueprintItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> CHAIN_GUN_ROUND = ITEMS.register("chain_gun_round",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> FORMED_SHELL_BLANK = ordnanceMaterial("formed_shell_blank");
+    public static final DeferredHolder<Item, Item> COMPRESSED_CHARGE = ordnanceMaterial("compressed_charge");
+    public static final DeferredHolder<Item, Item> BARREL_STEEL_TUBE = ordnanceMaterial("barrel_steel_tube");
+    public static final DeferredHolder<Item, Item> BREECH_UNIT = ordnanceMaterial("breech_unit");
+    public static final DeferredHolder<Item, Item> REINFORCING_COLLAR = ordnanceMaterial("reinforcing_collar");
+
+    private static DeferredHolder<Item, Item> ordnanceMaterial(String id) {
+        return ITEMS.register(id, () -> new Item(new Item.Properties()));
+    }
+
+    public static final DeferredHolder<Item, BlockItem> SHIP_ASSEMBLER = ITEMS.register("ship_assembler",
+            () -> new BlockItem(ModBlocks.SHIP_ASSEMBLER.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> SHIPYARD_FRAME = ITEMS.register("shipyard_frame",
             () -> new BlockItem(ModBlocks.SHIPYARD_FRAME.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> SHIPYARD_WORKBENCH = ITEMS.register("shipyard_workbench",
@@ -56,6 +144,11 @@ public class ModItems {
     public static final DeferredHolder<Item, Item> GAS_MASK = ITEMS.register("gas_mask",
             () -> new com.ruskserver.moveearth_addtional.oxygen.GasMaskItem(new Item.Properties().durability(240).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
 
+    public static final DeferredHolder<Item, Item> FIELD_KIT = ITEMS.register("field_kit",
+            () -> new Item(new Item.Properties().stacksTo(16)));
+    public static final DeferredHolder<Item, Item> AP_PACK = ITEMS.register("ap_pack",
+            () -> new Item(new Item.Properties().stacksTo(16)));
+
     public static final DeferredHolder<Item, Item> CARBON_FILTER = ITEMS.register("carbon_filter",
             () -> new com.ruskserver.moveearth_addtional.oxygen.CarbonFilterItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.COMMON)));
 
@@ -63,8 +156,20 @@ public class ModItems {
     public static final DeferredHolder<Item, Item> MEKA_ARMOR_MATERIAL = ITEMS.register("meka_armor_material",
             () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
 
+    public static final DeferredHolder<Item, Item> WOODEN_BRACE = ITEMS.register("wooden_brace", () -> new com.ruskserver.moveearth_addtional.flight.BraceItem(false));
+    public static final DeferredHolder<Item, Item> STEEL_BRACE = ITEMS.register("steel_brace", () -> new com.ruskserver.moveearth_addtional.flight.BraceItem(true));
+    public static final DeferredHolder<Item, Item> MAINTENANCE_WRENCH = ITEMS.register("maintenance_wrench",
+            () -> new Item(new Item.Properties().stacksTo(1)){
+                @Override public net.minecraft.world.InteractionResult onItemUseFirst(net.minecraft.world.item.ItemStack stack,net.minecraft.world.item.context.UseOnContext context){
+                    return com.ruskserver.moveearth_addtional.flight.BraceItem.wrench(context);
+                }
+                @Override public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context){
+                    return com.ruskserver.moveearth_addtional.industry.DirectFeed.configure(context);
+                }
+            });
+
     public static final DeferredHolder<Item, Item> WELDING_TOOL = ITEMS.register("welding_tool",
-            () -> new WeldingToolItem(new Item.Properties().stacksTo(1).durability(512)
+            () -> new WeldingToolItem(new Item.Properties().stacksTo(1).durability(1024)
                     .rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
 
     public static final DeferredHolder<Item, Item> PRECISION_FIRING_ASSEMBLY = ITEMS.register(

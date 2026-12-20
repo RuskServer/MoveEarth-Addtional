@@ -51,7 +51,7 @@ public final class DispatchAdminCommand {
             String line = "§b" + contract.id().toString().substring(0, 8) + " §f" + name(nations, contract.employerNation())
                     + " → " + name(nations, contract.providerNation()) + " §7" + contract.state().name()
                     + (contract.endReason().isBlank() ? "" : " (" + contract.endReason() + ")")
-                    + " / 預かり " + (contract.ownEscrow() + contract.subsidyEscrow()) + " TC";
+                    + " / 預かり " + contract.ownEscrow() + " TC";
             source.sendSuccess(() -> Component.literal(line), false);
         }
         return open.size();

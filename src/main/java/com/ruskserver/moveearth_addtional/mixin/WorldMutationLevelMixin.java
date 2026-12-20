@@ -19,9 +19,13 @@ public abstract class WorldMutationLevelMixin {
             at = @At("HEAD"), cancellable = true)
     private void moveearth$sourceBeforeReplacement(BlockPos pos, BlockState state, int flags, int recursion,
                                                    CallbackInfoReturnable<Boolean> callback) {
+        if ((Object) this instanceof ServerLevel workshop && !state.isAir()
+                && com.ruskserver.moveearth_addtional.industry.OrdnanceAccess.reservesInterior(workshop, pos)) {
+            callback.setReturnValue(false);
+            return;
+        }
         if ((Object)this instanceof ServerLevel scopedLevel
-                && (!com.ruskserver.moveearth_addtional.shipyard.ShipyardEditTransaction.beforeSet(scopedLevel,pos,state)
-                || !com.ruskserver.moveearth_addtional.shipyard.ShipyardConstruction.permitsPlacementWrite(scopedLevel,pos,state))) {
+                && !com.ruskserver.moveearth_addtional.shipyard.ShipyardEditTransaction.beforeSet(scopedLevel,pos,state)) {
             callback.setReturnValue(false);return;
         }
         if ((Object) this instanceof ServerLevel level && !WorldMutationGuard.allowsMutation(level, pos, state)) {

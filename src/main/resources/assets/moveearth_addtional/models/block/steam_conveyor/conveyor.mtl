@@ -1,0 +1,23 @@
+newmtl iron
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_conveyor/iron
+
+newmtl edge
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_conveyor/edge
+
+newmtl wood
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_conveyor/wood
+
+newmtl wood_lite
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_conveyor/wood_lite
+
+newmtl copper
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_conveyor/copper
+
+newmtl dark
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_conveyor/dark

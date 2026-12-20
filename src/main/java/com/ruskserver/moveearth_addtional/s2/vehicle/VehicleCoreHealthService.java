@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import com.ruskserver.moveearth_addtional.s2.siege.SiegeService;
-import com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData;
+import com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData;
 import com.ruskserver.moveearth_addtional.s2.time.OpenTimeService;
 
 /** Applies and presents server-authoritative damage to mobile vehicle cores. */

@@ -1,6 +1,5 @@
 package com.ruskserver.moveearth_addtional.network.c2s.nation;
 
-import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_OpenTerritoryCoreScreenPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_S2ActionResultPacket;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
@@ -13,7 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public record C2S_CreateNationPacket(int requestId, long expectedRevision, String name, String tag,
-                                     ResourceLocation dimension, BlockPos corePos)
+                                     ResourceLocation dimension, BlockPos corePos, boolean democracy)
         implements CustomPacketPayload {
     public static final Type<C2S_CreateNationPacket> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(Moveearth_addtional.MODID, "nation_create"));
@@ -25,9 +24,10 @@ public record C2S_CreateNationPacket(int requestId, long expectedRevision, Strin
                 buffer.writeUtf(packet.tag, 5);
                 buffer.writeResourceLocation(packet.dimension);
                 buffer.writeBlockPos(packet.corePos);
+                buffer.writeBoolean(packet.democracy);
             },
             buffer -> new C2S_CreateNationPacket(buffer.readVarInt(), buffer.readLong(),
-                    buffer.readUtf(32), buffer.readUtf(5), buffer.readResourceLocation(), buffer.readBlockPos()));
+                    buffer.readUtf(32), buffer.readUtf(5), buffer.readResourceLocation(), buffer.readBlockPos(), buffer.readBoolean()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -38,6 +38,11 @@ public record C2S_CreateNationPacket(int requestId, long expectedRevision, Strin
             var result = com.ruskserver.moveearth_addtional.s2.nation.NationFoundationService.establish(
                     player, name, tag, expectedRevision, dimension, corePos);
             boolean success = result.success();
+            if (success) {
+                var nation = com.ruskserver.moveearth_addtional.s2.nation.NationSavedData.get(player.server)
+                        .nationIdFor(player.getUUID()).orElseThrow();
+                com.ruskserver.moveearth_addtional.s2.governance.GovernanceSavedData.get(player.server).found(nation, democracy);
+            }
             String messageKey = switch (result.status()) {
                 case CREATED -> "screen.moveearth_addtional.nation.created";
                 case INVALID -> "screen.moveearth_addtional.nation.invalid";
@@ -61,9 +66,9 @@ public record C2S_CreateNationPacket(int requestId, long expectedRevision, Strin
                     .Status.FORMER_NATION_BOUND) {
                 com.ruskserver.moveearth_addtional.s2.nation.MembershipCooldownService.notifyFoundingBound(player);
             }
-            if (success && result.core() != null) {
-                PacketDistributor.sendToPlayer(player,
-                        S2C_OpenTerritoryCoreScreenPacket.of(player.server, result.core()));
+            if (com.ruskserver.moveearth_addtional.s2.nation.NationOnboardingService.pending(player)) {
+                if (success) com.ruskserver.moveearth_addtional.s2.nation.NationOnboardingService.complete(player);
+                else com.ruskserver.moveearth_addtional.s2.nation.NationOnboardingService.sendOnboarding(player, messageKey, false);
             }
             PacketDistributor.sendToPlayer(player, new S2C_S2ActionResultPacket(
                     requestId, success, result.revision(), messageKey));

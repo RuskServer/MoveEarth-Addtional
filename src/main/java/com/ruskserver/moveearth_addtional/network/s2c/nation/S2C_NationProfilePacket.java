@@ -19,7 +19,12 @@ import java.util.function.Function;
  */
 public record S2C_NationProfilePacket(UUID nationId, String name, String tag, String owner, int chunks,
                                       int outposts, boolean onlineShown, List<Member> members, List<Ref> allies,
-                                      List<Ref> hostiles, List<War> wars) implements CustomPacketPayload {
+                                      List<Ref> hostiles, List<War> wars,List<Exit> exits) implements CustomPacketPayload {
+    public record Exit(String title,boolean paid){}
+    public S2C_NationProfilePacket(UUID nationId,String name,String tag,String owner,int chunks,int outposts,boolean onlineShown,
+                                   List<Member> members,List<Ref> allies,List<Ref> hostiles,List<War> wars){
+        this(nationId,name,tag,owner,chunks,outposts,onlineShown,members,allies,hostiles,wars,List.of());
+    }
     private static final int MAX_ENTRIES = 512;
 
     public record Member(String name, boolean online) { }
@@ -52,13 +57,14 @@ public record S2C_NationProfilePacket(UUID nationId, String name, String tag, St
                     b.writeBoolean(w.attacking);
                     b.writeBoolean(w.solo);
                 });
+                writeList(buf,p.exits,(b,e)->{b.writeUtf(e.title,64);b.writeBoolean(e.paid);});
             },
             buf -> new S2C_NationProfilePacket(buf.readUUID(), buf.readUtf(128), buf.readUtf(32), buf.readUtf(32),
                     buf.readVarInt(), buf.readVarInt(), buf.readBoolean(),
                     readList(buf, b -> new Member(b.readUtf(32), b.readBoolean())),
                     readList(buf, S2C_NationProfilePacket::readRef),
                     readList(buf, S2C_NationProfilePacket::readRef),
-                    readList(buf, b -> new War(b.readUtf(128), b.readUtf(32), b.readBoolean(), b.readBoolean()))));
+                    readList(buf, b -> new War(b.readUtf(128), b.readUtf(32), b.readBoolean(), b.readBoolean())),readList(buf,b->new Exit(b.readUtf(64),b.readBoolean()))));
 
     private static void writeRef(FriendlyByteBuf buf, Ref ref) {
         buf.writeUUID(ref.id);

@@ -1,0 +1,11 @@
+{
+  "loader": "neoforge:obj",
+  "model": "moveearth_addtional:models/block/accumulator/back3.obj",
+  "automatic_culling": false,
+  "flip_v": false,
+  "shade_quads": true,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "moveearth_addtional:block/accumulator"
+  }
+}

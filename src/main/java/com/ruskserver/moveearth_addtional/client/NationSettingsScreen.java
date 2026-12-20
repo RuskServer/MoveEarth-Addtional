@@ -90,6 +90,10 @@ public final class NationSettingsScreen extends Screen implements SuppressesChat
         graphics.drawString(font, Component.translatable(
                         "screen.moveearth_addtional.nation.settings.owner", snapshot.ownerName()),
                 panel.x() + 282, panel.y() + 66, GOLD, false);
+        if (snapshot.home().democracy()) {
+            drawWrapped(graphics,font,Component.translatable("governance.moveearth_addtional.use_election"),
+                    panel.x()+282,panel.y()+84,panel.width()-296,MUTED);
+        } else {
         graphics.drawString(font, Component.translatable("screen.moveearth_addtional.nation.settings.successor"),
                 panel.x() + 282, panel.y() + 82, MUTED, false);
         Rect members = memberListBounds(panel);
@@ -112,6 +116,7 @@ public final class NationSettingsScreen extends Screen implements SuppressesChat
         drawButton(graphics, font, transfer,
                 Component.translatable("screen.moveearth_addtional.nation.settings.transfer"), GOLD,
                 transferEnabled && transfer.contains(mouseX, mouseY), transferEnabled);
+        }
 
         Rect back = backBounds(panel);
         Rect notifications = notificationsBounds(panel);
@@ -179,7 +184,7 @@ public final class NationSettingsScreen extends Screen implements SuppressesChat
             return true;
         }
         Rect members = memberListBounds(panel);
-        if (members.contains(mouseX, mouseY)) {
+        if (!snapshot.home().democracy() && members.contains(mouseX, mouseY)) {
             List<S2NationSnapshot.MemberView> candidates = candidates();
             for (int index = 0; index < candidates.size(); index++) {
                 S2NationSnapshot.MemberView member = candidates.get(index);
@@ -190,7 +195,7 @@ public final class NationSettingsScreen extends Screen implements SuppressesChat
                 }
             }
         }
-        if (selectedSuccessor != null && transferBounds(panel).contains(mouseX, mouseY)) {
+        if (!snapshot.home().democracy() && selectedSuccessor != null && transferBounds(panel).contains(mouseX, mouseY)) {
             confirm = Confirm.TRANSFER;
             return true;
         }

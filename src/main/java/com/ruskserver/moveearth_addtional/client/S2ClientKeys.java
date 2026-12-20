@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.ruskserver.moveearth_addtional.client.worldmap.WorldMapClient;
 import com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_RequestS2HubPacket;
 import com.ruskserver.moveearth_addtional.network.c2s.other.C2S_RequestReinforcementScanPacket;
 import com.ruskserver.moveearth_addtional.network.c2s.siege.C2S_RequestPrisonerScreenPacket;
@@ -22,15 +23,19 @@ public final class S2ClientKeys {
             "key.moveearth_addtional.territory_preview_clear", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_V, "key.categories.moveearth_addtional");
     public static final KeyMapping TOGGLE_REINFORCEMENT_OVERLAY = new KeyMapping(
-            "key.moveearth_addtional.reinforcement_overlay", InputConstants.Type.KEYSYM,
+            "key.moveearth_addtional.reinforcement_overlay", com.ruskserver.moveearth_addtional.client.flight.FlightWheel.Context.FOOT, InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_G, "key.categories.moveearth_addtional");
     public static final KeyMapping TOGGLE_MAP_TERRITORIES = new KeyMapping(
             "key.moveearth_addtional.map_territories", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_UNKNOWN, "key.categories.moveearth_addtional");
+    public static final KeyMapping OPEN_WORLD_MAP = new KeyMapping(
+            "key.moveearth_addtional.world_map", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_M, "key.categories.moveearth_addtional");
     public static final KeyMapping OPEN_PRISONERS = new KeyMapping(
             "key.moveearth_addtional.prisoners", InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_J, "key.categories.moveearth_addtional");
+            GLFW.GLFW_KEY_I, "key.categories.moveearth_addtional");
     private static final ReinforcementScanSchedule REINFORCEMENT_SCANS = new ReinforcementScanSchedule();
+    private static boolean worldMapKeyChecked;
     private static boolean wasHoldingWelder;
     private static net.minecraft.core.BlockPos lastReinforcementScanPos;
     private static net.minecraft.resources.ResourceLocation lastReinforcementScanDimension;
@@ -44,14 +49,15 @@ public final class S2ClientKeys {
         event.register(TOGGLE_REINFORCEMENT_OVERLAY);
         event.register(TOGGLE_MAP_TERRITORIES);
         event.register(OPEN_PRISONERS);
+        event.register(OPEN_WORLD_MAP);
         event.register(com.ruskserver.moveearth_addtional.client.wiki.WikiKeys.OPEN_WIKI);
     }
 
     public static void clientTick() {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.getConnection() == null) {
+            WorldMapClient.disconnect();
             TerritoryPreviewClientState.clear();
-            VaultClientState.clear();
             ReinforcementClientState.clear();
             TerritoryMapClientState.clear();
             WeldingBrushClientState.clear();
@@ -62,13 +68,21 @@ public final class S2ClientKeys {
             lastReinforcementScanDimension = null;
             return;
         }
+        if (!worldMapKeyChecked) {
+            worldMapKeyChecked = true;
+            moveLegacyPrisonerKey(minecraft);
+        }
         while (OPEN_HUB.consumeClick()) {
             if (minecraft.player != null && minecraft.getConnection() != null && minecraft.screen == null) {
                 PacketDistributor.sendToServer(new C2S_RequestS2HubPacket(S2HubTab.OVERVIEW));
             }
         }
         com.ruskserver.moveearth_addtional.client.wiki.WikiKeys.clientTick();
+        while (OPEN_WORLD_MAP.consumeClick()) {
+            if (minecraft.screen == null) WorldMapClient.open(minecraft);
+        }
         while (OPEN_PRISONERS.consumeClick()) {
+            if (com.ruskserver.moveearth_addtional.client.flight.FlightHud.usesEngineKey(OPEN_PRISONERS)) continue;
             if (minecraft.player != null && minecraft.screen == null) {
                 PacketDistributor.sendToServer(new C2S_RequestPrisonerScreenPacket(null));
             }
@@ -91,7 +105,7 @@ public final class S2ClientKeys {
         }
         wasHoldingWelder = holdingWelder;
         while (TOGGLE_REINFORCEMENT_OVERLAY.consumeClick()) {
-            if (minecraft.screen == null && holdingWelder) {
+            if (TOGGLE_REINFORCEMENT_OVERLAY.getKeyConflictContext().isActive() && holdingWelder) {
                 ReinforcementClientState.toggleOverlay();
                 requestReinforcementScan(minecraft);
             }
@@ -116,6 +130,16 @@ public final class S2ClientKeys {
             REINFORCEMENT_SCANS.reset();
             lastReinforcementScanPos = null;
             lastReinforcementScanDimension = null;
+        }
+    }
+
+    private static void moveLegacyPrisonerKey(Minecraft minecraft) {
+        var legacyKey = InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_J);
+        if (!OPEN_PRISONERS.getKey().equals(legacyKey)) return;
+        if (OPEN_WORLD_MAP.getKey().equals(legacyKey)) {
+            OPEN_PRISONERS.setKey(OPEN_PRISONERS.getDefaultKey());
+            KeyMapping.resetMapping();
+            minecraft.options.save();
         }
     }
 

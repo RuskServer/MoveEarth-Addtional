@@ -280,9 +280,7 @@ public final class TerritoryCoreWizardScreen extends Screen implements Suppresse
     }
 
     private Rect panelBounds() {
-        int panelWidth = Math.min(PANEL_WIDTH, width - 20);
-        int panelHeight = Math.min(PANEL_HEIGHT, height - 20);
-        return new Rect((width - panelWidth) / 2, (height - panelHeight) / 2, panelWidth, panelHeight);
+        return centeredPanel(width, height, PANEL_WIDTH, PANEL_HEIGHT);
     }
 
     private static Rect radiusBounds(Rect panel, int radius, int cardWidth, int gap) {

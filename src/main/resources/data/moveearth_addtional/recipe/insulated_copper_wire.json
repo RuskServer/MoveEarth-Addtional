@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "moveearth_addtional:bare_copper_wire"
+    },
+    {
+      "item": "moveearth_addtional:raw_resin"
+    }
+  ],
+  "result": {
+    "id": "moveearth_addtional:insulated_copper_wire",
+    "count": 2
+  }
+}

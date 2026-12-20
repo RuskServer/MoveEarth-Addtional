@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MFB",
+    "BUB",
+    "RBR"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:furnace"
+    },
+    "U": {
+      "item": "minecraft:bucket"
+    },
+    "R": {
+      "item": "moveearth_addtional:firebrick"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_ingot"
+    },
+    "M": {
+      "item": "moveearth_addtional:steam_machine_frame"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_boiler",
+    "count": 1
+  }
+}

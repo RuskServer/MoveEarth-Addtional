@@ -41,7 +41,7 @@ public final class PlantEvents {
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void interact(PlayerInteractEvent.RightClickBlock event){
         if(!(event.getLevel() instanceof ServerLevel level)||PlantService.writing()||!(event.getEntity() instanceof ServerPlayer player))return;
         var block=level.getBlockState(event.getPos()).getBlock();
-        if(block instanceof PlantCoreBlock||block instanceof PlantCargoBlock)return;
+        if(block instanceof PlantCoreBlock || block instanceof MiningDrillBlock || block instanceof PlantCargoBlock)return;
         if(PlantService.at(level,event.getPos())!=null&&!PlantService.allowsEdit(level,event.getPos(),PlantService.nation(player))){event.setCanceled(true);event.setCancellationResult(InteractionResult.FAIL);PlantService.deny(player,"protected");}
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void explosion(ExplosionEvent.Detonate event){

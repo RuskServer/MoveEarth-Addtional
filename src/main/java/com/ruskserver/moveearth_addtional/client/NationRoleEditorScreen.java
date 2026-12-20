@@ -10,7 +10,6 @@ import com.ruskserver.moveearth_addtional.s2.S2HubTab;
 import com.ruskserver.moveearth_addtional.s2.S2NationSnapshot;
 import com.ruskserver.moveearth_addtional.s2.S2Permission;
 import com.ruskserver.moveearth_addtional.s2.nation.RoleNamePolicy;
-import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -25,25 +24,21 @@ import static com.ruskserver.moveearth_addtional.client.ui.MoveEarthUi.*;
 public final class NationRoleEditorScreen extends Screen implements SuppressesChatOverlay {
     private static final int PANEL_WIDTH = 470;
     private static final int PANEL_HEIGHT = 322;
-    private static int nextRequestId;
     private static final List<S2Permission> EDITABLE_PERMISSIONS = Arrays.stream(S2Permission.values())
             .filter(permission -> permission != S2Permission.OWNER).toList();
 
-    private long revision;
+    private final NationActionState requests;
     private final String roleId;
     private final int roleMemberCount;
     private long permissionMask;
     private MoveEarthTextField nameEdit;
-    private int pendingRequestId = -1;
-    private Component toast;
-    private int toastTicks;
     private boolean confirmingDelete;
 
     public NationRoleEditorScreen(long revision, S2NationSnapshot.RoleView role) {
         super(Component.translatable(role == null
                 ? "screen.moveearth_addtional.nation.role.create_title"
                 : "screen.moveearth_addtional.nation.role.edit_title"));
-        this.revision = revision;
+        requests = new NationActionState(revision);
         this.roleId = role == null ? "" : role.id();
         this.roleMemberCount = role == null ? 0 : role.memberCount();
         this.permissionMask = role == null ? 0L : role.permissionMask();
@@ -64,15 +59,10 @@ public final class NationRoleEditorScreen extends Screen implements SuppressesCh
     }
 
     public void handleResult(S2C_S2ActionResultPacket packet) {
-        if (packet.requestId() != pendingRequestId) return;
-        pendingRequestId = -1;
-        revision = packet.latestRevision();
-        if (packet.success()) return;
-        toast = MoveEarthMessage.error(Component.translatable(packet.messageKey()));
-        toastTicks = 80;
+        requests.accept(packet);
     }
 
-    @Override public void tick() { super.tick(); if (toastTicks > 0) toastTicks--; }
+    @Override public void tick() { super.tick(); requests.tick(); }
     @Override public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) { }
 
     @Override
@@ -114,18 +104,18 @@ public final class NationRoleEditorScreen extends Screen implements SuppressesCh
                 cancel.contains(mouseX, mouseY), true);
         if (!roleId.isBlank()) {
             Rect delete = deleteBounds(panel);
-            boolean canDelete = pendingRequestId < 0;
+            boolean canDelete = requests.ready();
             drawButton(graphics, font, delete,
                     Component.translatable("screen.moveearth_addtional.nation.role.delete"), DANGER,
                     canDelete && delete.contains(mouseX, mouseY), canDelete);
         }
-        boolean canSave = validation.valid() && pendingRequestId < 0;
+        boolean canSave = validation.valid() && requests.ready();
         drawButton(graphics, font, save,
                 Component.translatable("screen.moveearth_addtional.nation.role.save"), SUCCESS,
                 canSave && save.contains(mouseX, mouseY), canSave);
         super.render(graphics, mouseX, mouseY, partialTick);
         if (confirmingDelete) drawDeleteConfirmation(graphics, mouseX, mouseY);
-        if (toastTicks > 0 && toast != null) drawToast(graphics, font, width, height, toast, DANGER);
+        if (requests.toast() != null) drawToast(graphics, font, width, height, requests.toast(), DANGER);
     }
 
     @Override
@@ -135,11 +125,11 @@ public final class NationRoleEditorScreen extends Screen implements SuppressesCh
                 Rect modal = deleteModalBounds();
                 if (modalCancelBounds(modal).contains(mouseX, mouseY)) {
                     confirmingDelete = false;
-                } else if (modalConfirmBounds(modal).contains(mouseX, mouseY) && pendingRequestId < 0) {
+                } else if (modalConfirmBounds(modal).contains(mouseX, mouseY) && requests.ready()) {
                     confirmingDelete = false;
-                    pendingRequestId = ++nextRequestId;
+                    int pendingRequestId = requests.begin();
                     PacketDistributor.sendToServer(new C2S_NationRolePacket(
-                            pendingRequestId, revision, C2S_NationRolePacket.Action.DELETE,
+                            pendingRequestId, requests.revision(), C2S_NationRolePacket.Action.DELETE,
                             roleId, "", 0L, new UUID(0L, 0L)));
                 }
                 return true;
@@ -149,7 +139,7 @@ public final class NationRoleEditorScreen extends Screen implements SuppressesCh
                 returnToHub();
                 return true;
             }
-            if (pendingRequestId < 0) {
+            if (requests.ready()) {
                 if (!roleId.isBlank() && deleteBounds(panel).contains(mouseX, mouseY)) {
                     confirmingDelete = true;
                     return true;
@@ -162,9 +152,9 @@ public final class NationRoleEditorScreen extends Screen implements SuppressesCh
                 }
                 RoleNamePolicy.Validation validation = RoleNamePolicy.validate(nameEdit.getValue());
                 if (validation.valid() && saveBounds(panel).contains(mouseX, mouseY)) {
-                    pendingRequestId = ++nextRequestId;
+                    int pendingRequestId = requests.begin();
                     PacketDistributor.sendToServer(new C2S_NationRolePacket(
-                            pendingRequestId, revision, C2S_NationRolePacket.Action.SAVE,
+                            pendingRequestId, requests.revision(), C2S_NationRolePacket.Action.SAVE,
                             roleId, validation.name(), permissionMask, new UUID(0L, 0L)));
                     return true;
                 }
@@ -180,9 +170,7 @@ public final class NationRoleEditorScreen extends Screen implements SuppressesCh
     @Override public void onClose() { returnToHub(); }
 
     private Rect panelBounds() {
-        int panelWidth = Math.min(PANEL_WIDTH, width - 20);
-        int panelHeight = Math.min(PANEL_HEIGHT, height - 20);
-        return new Rect((width - panelWidth) / 2, (height - panelHeight) / 2, panelWidth, panelHeight);
+        return centeredPanel(width, height, PANEL_WIDTH, PANEL_HEIGHT);
     }
     private static Rect closeBounds(Rect panel) { return new Rect(panel.right() - 28, panel.y() + 8, 20, 20); }
     private static Rect permissionBounds(Rect panel, int index) {

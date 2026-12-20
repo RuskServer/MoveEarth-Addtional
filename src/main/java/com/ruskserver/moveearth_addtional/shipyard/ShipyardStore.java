@@ -12,16 +12,20 @@ import java.util.*;
 
 /** A dedicated synchronous journal. Failure aborts the action instead of forgetting its receipt. */
 public final class ShipyardStore {
+    private static final String PALETTE_RULES = "PaletteRules";
+    private static final String PALETTE_RULES_KEY = "00000000-0000-0000-0000-000000000000";
+    private static final List<String> SECTIONS = List.of("Designs", "Plots", "Sessions", "Jobs", "Palettes", PALETTE_RULES);
     private static final Map<MinecraftServer,ShipyardStore> STORES=new WeakHashMap<>();
     public static ShipyardStore get(MinecraftServer s) { return STORES.computeIfAbsent(s,ShipyardStore::new); }
     private final MinecraftServer server;
     private final Path path;
     private CompoundTag root;
+    private ShipyardPaletteSettings palette;
     private final Map<UUID,ShipBlueprint> blueprintCache=new HashMap<>();
     private ShipyardStore(MinecraftServer s) {
         server=s; path=s.getWorldPath(LevelResource.ROOT).resolve("data/moveearth_shipyard");root=new CompoundTag();
         try {
-            for(String section:List.of("Designs","Plots","Sessions","Jobs","Palettes")) {
+            for(String section:SECTIONS) {
                 CompoundTag group=new CompoundTag();Path directory=path.resolve(section);
                 if(Files.isDirectory(directory))try(var files=Files.list(directory)){
                     for(Path file:files.filter(f->f.getFileName().toString().endsWith(".dat")).toList()) {
@@ -34,7 +38,13 @@ public final class ShipyardStore {
                 }
                 root.put(section,group);
             }
+            palette = ShipyardPaletteCodec.decode(root.getCompound(PALETTE_RULES).getCompound(PALETTE_RULES_KEY));
         } catch(IOException e){throw new IllegalStateException("Cannot load shipyard records; refusing unsafe operation",e);}
+    }
+    public ShipyardPaletteSettings palette() { return palette; }
+    void savePalette(ShipyardPaletteSettings next) {
+        put(PALETTE_RULES, PALETTE_RULES_KEY, ShipyardPaletteCodec.encode(next));
+        palette = next;
     }
     public static void clear(MinecraftServer s){STORES.remove(s);}
     /** Session routing data only: never copy the original inventory for routine editor packets. */
@@ -54,7 +64,7 @@ public final class ShipyardStore {
     public CompoundTag section(String name) { return root.getCompound(name).copy(); }
     public CompoundTag entry(String section,String key){return root.getCompound(section).getCompound(key).copy();}
     public void put(String section,String key,CompoundTag value) {
-        UUID.fromString(key);if(!List.of("Designs","Plots","Sessions","Jobs","Palettes").contains(section))throw new IllegalArgumentException("Unknown section");
+        UUID.fromString(key);if(!SECTIONS.contains(section))throw new IllegalArgumentException("Unknown section");
         CompoundTag next=value.copy();next.putInt("ShipyardFormat",1);
         try {
             var bytes=new java.io.ByteArrayOutputStream();NbtIo.write(next,new java.io.DataOutputStream(bytes));
@@ -68,7 +78,7 @@ public final class ShipyardStore {
         }catch(IOException e){throw new IllegalStateException("Could not persist shipyard record",e);}
     }
     public void remove(String section,String key) {
-        UUID.fromString(key);if(!List.of("Designs","Plots","Sessions","Jobs","Palettes").contains(section))throw new IllegalArgumentException("Unknown section");
+        UUID.fromString(key);if(!SECTIONS.contains(section))throw new IllegalArgumentException("Unknown section");
         try{Files.deleteIfExists(path.resolve(section).resolve(key+".dat"));root.getCompound(section).remove(key);if(section.equals("Designs"))blueprintCache.remove(UUID.fromString(key));}
         catch(IOException e){throw new IllegalStateException("Could not finish shipyard record",e);}
     }

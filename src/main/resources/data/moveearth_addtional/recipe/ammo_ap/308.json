@@ -1,0 +1,43 @@
+{
+  "materials": [
+    {
+      "item": {
+        "tag": "c:ingots/copper"
+      },
+      "count": 30
+    },
+    {
+      "item": {
+        "tag": "c:gunpowders"
+      },
+      "count": 10
+    },
+    {
+      "item": {
+        "tag": "c:gems/lapis"
+      }
+    },
+    {
+      "item": {
+        "item": "moveearth_addtional:steel_plate"
+      },
+      "count": 4
+    },
+    {
+      "item": {
+        "item": "moveearth_addtional:copper_plate"
+      },
+      "count": 4
+    }
+  ],
+  "result": {
+    "type": "ammo",
+    "group": "ifp_rifle_cartridges",
+    "id": "tacz:308",
+    "count": 60,
+    "components": {
+      "minecraft:custom_data": "{moveearth_ap:1b}"
+    }
+  },
+  "type": "tacz:gun_smith_table_crafting"
+}

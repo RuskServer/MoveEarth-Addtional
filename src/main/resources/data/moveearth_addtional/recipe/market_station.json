@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": ["BIB", "CRC", "BIB"],
   "key": {
-    "B": { "item": "create:brass_casing" },
+    "B": { "item": "minecraft:copper_block" },
     "I": { "item": "minecraft:iron_block" },
     "C": { "item": "minecraft:chest" },
     "R": { "item": "minecraft:comparator" }

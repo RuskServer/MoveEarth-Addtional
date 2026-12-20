@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "moveearth_addtional:models/block/thrusters/ship_wing_nose.obj",
+  "automatic_culling": false,
+  "flip_v": false,
+  "emissive_ambient": true,
+  "render_type": "minecraft:solid",
+  "textures": {
+    "particle": "moveearth_addtional:block/thrusters/titanium"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        215,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  }
+}

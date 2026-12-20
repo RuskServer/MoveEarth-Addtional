@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.advancement;
 
+import com.ruskserver.moveearth_addtional.data.PlayerPersistentData;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.economy.EconomyLedgerSavedData;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
@@ -17,7 +18,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -124,10 +124,8 @@ public final class AdvancementEvents {
 
     private static boolean isFreightVehicle(ServerPlayer player) {
         var vehicle = player.getRootVehicle();
-        if (vehicle == player) return false;
-        if (vehicle instanceof AbstractMinecart) return true;
-        return vehicle.getClass().getName().equals(
-                "com.simibubi.create.content.trains.entity.CarriageContraptionEntity");
+        return vehicle instanceof AbstractMinecart || vehicle instanceof net.minecraft.world.entity.vehicle.Boat
+                || com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace.isStandingOnVehicle(player.serverLevel(), player);
     }
 
     @SubscribeEvent
@@ -201,11 +199,7 @@ public final class AdvancementEvents {
     }
 
     private static CompoundTag persisted(ServerPlayer player) {
-        CompoundTag root = player.getPersistentData();
-        if (!root.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
-            root.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
-        }
-        return root.getCompound(Player.PERSISTED_NBT_TAG);
+        return PlayerPersistentData.getOrCreate(player);
     }
 
     private record Travel(double x, double z) {

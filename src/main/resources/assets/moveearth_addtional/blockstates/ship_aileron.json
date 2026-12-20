@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,leading=false,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron",
+      "y": 0
+    },
+    "facing=east,leading=false,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron",
+      "y": 90
+    },
+    "facing=south,leading=false,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron",
+      "y": 180
+    },
+    "facing=west,leading=false,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron",
+      "y": 270
+    },
+    "facing=north,leading=true,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron",
+      "y": 0
+    },
+    "facing=east,leading=true,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron",
+      "y": 90
+    },
+    "facing=south,leading=true,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron",
+      "y": 180
+    },
+    "facing=west,leading=true,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron",
+      "y": 270
+    },
+    "facing=north,leading=false,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron_fin",
+      "y": 0
+    },
+    "facing=east,leading=false,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron_fin",
+      "y": 90
+    },
+    "facing=south,leading=false,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron_fin",
+      "y": 180
+    },
+    "facing=west,leading=false,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron_fin",
+      "y": 270
+    },
+    "facing=north,leading=true,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron_fin",
+      "y": 0
+    },
+    "facing=east,leading=true,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron_fin",
+      "y": 90
+    },
+    "facing=south,leading=true,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron_fin",
+      "y": 180
+    },
+    "facing=west,leading=true,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_aileron_fin",
+      "y": 270
+    }
+  }
+}

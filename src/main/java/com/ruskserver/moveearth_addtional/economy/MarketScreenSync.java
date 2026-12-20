@@ -23,7 +23,7 @@ public final class MarketScreenSync {
     static final String NEW_ACCOUNT_LIMIT_KEY = NewAccountTransferSavedData.LIMIT_KEY;
     static final String TOO_FAST_KEY = "message.moveearth_addtional.market.too_fast";
     private static final java.util.Set<String> ACTIONS = java.util.Set.of(
-            "WAYPOINT", "CLEAR_WAYPOINT", "SELL", "BUY_ORDER", "PURCHASE", "DELIVER", "CANCEL", "CLAIM");
+            "CONTRACT", "WAREHOUSE", "WAYPOINT", "CLEAR_WAYPOINT", "SELL", "BUY_ORDER", "PURCHASE", "DELIVER", "CANCEL", "CLAIM");
     private static final MarketResponseThrottle THROTTLE = new MarketResponseThrottle();
     /** Latest search per player; every snapshot, including coalesced ones, is filtered by it. */
     private static final java.util.Map<UUID, MarketSearch> SEARCHES = new java.util.HashMap<>();
@@ -84,8 +84,12 @@ public final class MarketScreenSync {
             return;
         }
         if (!com.ruskserver.moveearth_addtional.config.MarketConfig.enabled()
-                && !"CANCEL".equals(action) && !"CLAIM".equals(action)) {
+                && !"WAREHOUSE".equals(action) && !"CANCEL".equals(action) && !"CLAIM".equals(action)) {
             reply(player, target, "市場取引はサーバー設定で一時停止中です");
+            return;
+        }
+        if("CONTRACT".equals(action)||"WAREHOUSE".equals(action)){
+            reply(player,null,ledger.contracts.act(player,target,"WAREHOUSE".equals(action),packet.unitPrice()));
             return;
         }
         UUID selected = NONE;
@@ -214,7 +218,7 @@ public final class MarketScreenSync {
         }).toList();
         PacketDistributor.sendToPlayer(player, new S2C_MarketSnapshotPacket(
                 ledger.balance(EconomyLedgerSavedData.Account.player(player.getUUID())), selected,
-                stationEntries, orders, claims, fit(result, 160)));
+                stationEntries, orders, claims, fit(result, 160),ledger.contracts.view(player)));
     }
 
     private static String fit(String value, int max) {

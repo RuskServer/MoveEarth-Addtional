@@ -1,11 +1,12 @@
 package com.ruskserver.moveearth_addtional.s2.siege;
 
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.block.ModBlocks;
-import com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology;
 import com.ruskserver.moveearth_addtional.s2.dispatch.AttributionSnapshotService;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
-import com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData;
+import com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData;
 import com.ruskserver.moveearth_addtional.s2.time.OpenTimeService;
 import com.ruskserver.moveearth_addtional.s2.vehicle.VehicleLootSavedData;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
@@ -84,10 +85,10 @@ public final class StorageWreckageService {
             UUID vehicleId = null;
             UUID owner = explicitOwner != null ? explicitOwner : access.ownerNation();
             try {
-                var vehicle = SableVehicleTopology.at(level, pos).orElse(null);
+                var vehicle = VehicleSpace.movingVehicleAt(level, pos).orElse(null);
                 if (vehicle != null) {
-                    vehicleId = vehicle.vehicle().id();
-                    owner = vehicle.vehicle().nationId();
+                    vehicleId = vehicle.id();
+                    owner = vehicle.nationId();
                 }
             } catch (RuntimeException | LinkageError ignored) { }
             UUID destroyer = attack == null ? null

@@ -85,14 +85,14 @@ public final class ReinforcementSavedData extends SavedData {
         setDirty();
     }
 
-    /** Preserve battle damage when an assembly relocates a block into a Sable plot. */
+    /** Preserve battle damage when an assembly relocates a block into a vehicle storage chunk. */
     public void copyRepairDelay(BlockPos source, BlockPos destination, long now) {
         long until = repairBlockedUntil(source, now);
         if (until > now) recordDamage(destination, now, until - now);
     }
 
     /**
-     * Moves reinforcement with blocks Sable relocated (assembly, disassembly, merge). {@code moves} maps each
+     * Moves reinforcement with blocks Lunar relocated (assembly, disassembly, merge). {@code moves} maps each
      * moved source block to its destination; the entries are written to {@code target} (the destination
      * level's data, usually this one). All sources are read and cleared before any destination is written,
      * so overlapping source and destination sets never lose an entry. Battle damage history is copied for
@@ -245,30 +245,6 @@ public final class ReinforcementSavedData extends SavedData {
         return List.copyOf(result);
     }
 
-    /** Recovery accounting is not a client scan: never truncate it at MAX_SYNC_ENTRIES or load chunks. */
-    public RecoveryWalls recoveryHealth(ServerLevel level, BlockPos center, int radius, int cap,
-                              boolean maximum, java.util.function.Predicate<BlockPos> owned) {
-        int cx = center.getX() >> 4;
-        int cz = center.getZ() >> 4;
-        var values = java.util.stream.IntStream.builder();
-        for (int x = cx - radius; x <= cx + radius; x++) {
-            for (int z = cz - radius; z <= cz + radius; z++) {
-                var positions = entriesByChunk.get(net.minecraft.world.level.ChunkPos.asLong(x, z));
-                if (positions == null) continue;
-                for (BlockPos pos : positions) {
-                    ReinforcementEntry entry = entries.get(pos);
-                    if (entry == null || !entry.enabled() || entry.durability() <= 0 || !owned.test(pos)) continue;
-                    if (level.hasChunkAt(pos) ? level.getBlockState(pos).isAir() : !maximum) continue;
-                    values.add(maximum ? entry.maxDurability() : entry.durability());
-                }
-            }
-        }
-        int[] health = values.build().toArray();
-        return new RecoveryWalls(com.ruskserver.moveearth_addtional.s2.recovery.RecoveryObjectivePolicy
-                .wallHealth(java.util.Arrays.stream(health), cap), Math.min(Math.max(0, cap), health.length));
-    }
-
-    public record RecoveryWalls(int health, int blocks) { }
 
     /**
      * One construction/cleanup pass. {@link AdvanceResult#progressed()} lists only entries whose stored state

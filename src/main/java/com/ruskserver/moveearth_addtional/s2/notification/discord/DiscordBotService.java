@@ -270,7 +270,7 @@ public final class DiscordBotService implements DiscordLinkAccess {
 
     void replyAccountUnlink(SlashCommandInteractionEvent event) {
         MinecraftServer activeServer = server;
-        if (activeServer == null) { event.replyEmbeds(MoveEarthDiscordEmbeds.unavailable()).setEphemeral(true).queue(); return; }
+        if (activeServer == null || event.getGuild() == null) { event.replyEmbeds(MoveEarthDiscordEmbeds.unavailable()).setEphemeral(true).queue(); return; }
         long discordId = event.getUser().getIdLong();
         event.deferReply(true).queue(hook -> activeServer.execute(() -> {
             NationNotificationSavedData data = NationNotificationSavedData.get(activeServer);
@@ -338,7 +338,7 @@ public final class DiscordBotService implements DiscordLinkAccess {
 
     void replyAudit(SlashCommandInteractionEvent event) {
         MinecraftServer activeServer = server;
-        if (activeServer == null) { event.replyEmbeds(MoveEarthDiscordEmbeds.unavailable()).setEphemeral(true).queue(); return; }
+        if (activeServer == null || event.getGuild() == null) { event.replyEmbeds(MoveEarthDiscordEmbeds.unavailable()).setEphemeral(true).queue(); return; }
         long guildId = event.getGuild().getIdLong();
         long discordId = event.getUser().getIdLong();
         event.deferReply(true).queue(hook -> activeServer.execute(() -> {
@@ -351,7 +351,7 @@ public final class DiscordBotService implements DiscordLinkAccess {
 
     void replyTest(SlashCommandInteractionEvent event) {
         MinecraftServer activeServer = server;
-        if (activeServer == null) { event.replyEmbeds(MoveEarthDiscordEmbeds.unavailable()).setEphemeral(true).queue(); return; }
+        if (activeServer == null || event.getGuild() == null) { event.replyEmbeds(MoveEarthDiscordEmbeds.unavailable()).setEphemeral(true).queue(); return; }
         long guildId = event.getGuild().getIdLong();
         long discordId = event.getUser().getIdLong();
         event.deferReply(true).queue(hook -> activeServer.execute(() -> {
@@ -404,33 +404,43 @@ public final class DiscordBotService implements DiscordLinkAccess {
         });
     }
 
+    private record OperationResult(boolean success, String detail) {}
+
+    // Resolve membership inside the server task, after Discord has acknowledged the interaction.
+    private static OperationResult executeAuthorized(MinecraftServer activeServer, long guildId, long discordId,
+                                                     String action, AuthorizedOperation operation, String unlinked) {
+        NationNotificationSavedData data = NationNotificationSavedData.get(activeServer);
+        UUID minecraft = data.minecraftForDiscord(discordId).orElse(null);
+        UUID nationId = data.nationForGuild(guildId).orElse(null);
+        NationSavedData nations = NationSavedData.get(activeServer);
+        boolean authorized = minecraft != null && nationId != null
+                && nations.nationIdFor(minecraft).filter(nationId::equals).isPresent()
+                && nations.can(minecraft, S2Permission.MANAGE_NOTIFICATIONS);
+        String detail;
+        boolean success = false;
+        if (!authorized) detail = minecraft == null
+                ? unlinked
+                : "国家が未連携か、ゲーム内の通知管理権限がありません。";
+        else try {
+            detail = operation.run(data, nationId, minecraft);
+            success = true;
+        } catch (RuntimeException exception) {
+            detail = exception.getMessage() == null ? "操作に失敗しました。" : exception.getMessage();
+        }
+        data.audit(action, nationId, minecraft, discordId, success, detail);
+        return new OperationResult(success, detail);
+    }
+
     private void runAuthorized(SlashCommandInteractionEvent event, String action, AuthorizedOperation operation) {
         MinecraftServer activeServer = server;
-        if (activeServer == null) { event.replyEmbeds(MoveEarthDiscordEmbeds.unavailable()).setEphemeral(true).queue(); return; }
+        if (activeServer == null || event.getGuild() == null) { event.replyEmbeds(MoveEarthDiscordEmbeds.unavailable()).setEphemeral(true).queue(); return; }
         long guildId = event.getGuild().getIdLong();
         long discordId = event.getUser().getIdLong();
         event.deferReply(true).queue(hook -> activeServer.execute(() -> {
-            NationNotificationSavedData data = NationNotificationSavedData.get(activeServer);
-            UUID minecraft = data.minecraftForDiscord(discordId).orElse(null);
-            UUID nationId = data.nationForGuild(guildId).orElse(null);
-            NationSavedData nations = NationSavedData.get(activeServer);
-            boolean authorized = minecraft != null && nationId != null
-                    && nations.nationIdFor(minecraft).filter(nationId::equals).isPresent()
-                    && nations.can(minecraft, S2Permission.MANAGE_NOTIFICATIONS);
-            String detail;
-            boolean success = false;
-            if (!authorized) detail = minecraft == null
-                    ? "先に /moveearth account link でアカウントを連携してください。"
-                    : "国家が未連携か、ゲーム内の通知管理権限がありません。";
-            else try {
-                detail = operation.run(data, nationId, minecraft);
-                success = true;
-            } catch (RuntimeException exception) {
-                detail = exception.getMessage() == null ? "操作に失敗しました。" : exception.getMessage();
-            }
-            data.audit(action, nationId, minecraft, discordId, success, detail);
+            var result = executeAuthorized(activeServer, guildId, discordId, action, operation,
+                    "先に /moveearth account link でアカウントを連携してください。");
             hook.editOriginalEmbeds(MoveEarthDiscordEmbeds.operation(
-                    success ? "操作を完了しました" : "操作できません", detail, success)).queue();
+                    result.success() ? "操作を完了しました" : "操作できません", result.detail(), result.success())).queue();
         }));
     }
 
@@ -444,24 +454,10 @@ public final class DiscordBotService implements DiscordLinkAccess {
         long guildId = event.getGuild().getIdLong();
         long discordId = event.getUser().getIdLong();
         event.deferReply(true).queue(hook -> activeServer.execute(() -> {
-            NationNotificationSavedData data = NationNotificationSavedData.get(activeServer);
-            UUID minecraft = data.minecraftForDiscord(discordId).orElse(null);
-            UUID nationId = data.nationForGuild(guildId).orElse(null);
-            NationSavedData nations = NationSavedData.get(activeServer);
-            boolean authorized = minecraft != null && nationId != null
-                    && nations.nationIdFor(minecraft).filter(nationId::equals).isPresent()
-                    && nations.can(minecraft, S2Permission.MANAGE_NOTIFICATIONS);
-            boolean success = false;
-            String detail;
-            if (!authorized) detail = minecraft == null
-                    ? "先に個人アカウント連携を完了してください。"
-                    : "国家が未連携か、ゲーム内の通知管理権限がありません。";
-            else try { detail = operation.run(data, nationId, minecraft); success = true; }
-            catch (RuntimeException exception) { detail = exception.getMessage() == null
-                    ? "操作に失敗しました。" : exception.getMessage(); }
-            data.audit(action, nationId, minecraft, discordId, success, detail);
+            var result = executeAuthorized(activeServer, guildId, discordId, action, operation,
+                    "先に個人アカウント連携を完了してください。");
             hook.editOriginalEmbeds(MoveEarthDiscordEmbeds.operation(
-                    success ? "操作を完了しました" : "操作できません", detail, success))
+                    result.success() ? "操作を完了しました" : "操作できません", result.detail(), result.success()))
                     .setComponents(List.of()).queue();
         }));
     }

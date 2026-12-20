@@ -4,9 +4,9 @@
 
 # MoveEarth-Addtional
 
-**工業の鼓動、砲煙たなびく戦場、そして台頭する国家。**
+**国を興し、工場で作った物資を運び、仲間と領土を守る。**
 
-Createの機構美 × CBCの重砲撃 × TaCZの銃撃戦 を統合する、<br>本格国家運営・領土攻城戦・工業物流プラットフォーム
+Lunarの物理移動体とTaCZの戦闘を、<br>国家運営・攻城戦・工業・物流に組み込んだMOD
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62B47A?logo=minecraft&logoColor=white)
@@ -20,12 +20,19 @@ Createの機構美 × CBCの重砲撃 × TaCZの銃撃戦 を統合する、<br>
 ---
 
 > [!NOTE]
-> プロジェクト名およびMOD IDの `Addtional` という綴りは、既存環境およびセーブデータとの互換性維持のため意図して保持しています。
+> 既存の環境やセーブデータとの互換性を保つため、プロジェクト名とMOD IDには意図的に `Addtional` という綴りを使っています。
 
-MoveEarth-Addtional は、Minecraft 1.21.1 (NeoForge) 上で稼働する大規模マルチプレイ国家戦略・工業戦争統合MODです。<br>
-Create の歯車と動力機構、Create Big Cannons の重砲撃、TaCZ の戦術銃撃戦、Sable / Create Aeronautics の物理移動体を一つのゲーム進行へとシームレスに結びつけ、プレイヤー主導の国家運営とリアルタイム攻城戦を実現します。
+MoveEarth-Addtional は Minecraft 1.21.1 (NeoForge) 向けの大規模マルチプレイ用MODです。国を作ったら、仲間と役割を決めて工業や交易を進めます。車両や貨物は独自の物理エンジンLunarで動きます。攻城戦ではTaCZを使って戦えます。
 
-現在の宣言バージョンは `3.3.0` です。最新の変更内容については [変更履歴](changelog.md) を参照してください。
+`v4.0` ブランチは開発中です。最新の変更は [変更履歴](changelog.md) を参照してください。
+
+**目次**
+
+[主なシステム](#主なシステム) ・ [動作環境](#動作環境) ・ [配布物と導入方法](#配布物と導入方法)
+
+[主な設定ファイル](#主な設定ファイル) ・ [開発環境](#開発環境) ・ [ドキュメントポータル](#ドキュメントポータル)
+
+[コントリビューション・ライセンス](#コントリビューションライセンス)
 
 ---
 
@@ -42,21 +49,17 @@ graph TD
     end
 
     subgraph Industry ["工業・兵器連携"]
-        Create["Create 6.0+ (応力・回転機構)"]
-        CBC["Create Big Cannons (重砲撃・弾道計算)"]
-        Warn["Create Warnautics (爆発物・航空兵器)"]
         TaCZ["TaCZ (戦術銃撃戦・弾薬)"]
     end
 
     subgraph Mobility ["移動体・物理演算"]
-        Sable["Sable (物理挙動・移動体)"]
-        Aero["Create Aeronautics (飛行船・航空機)"]
+        Lunar["Lunar (物理挙動・移動体)"]
     end
 
     subgraph Survival ["過酷環境・戦闘"]
         Cold["Cold Sweat (体温・極地適応)"]
         Revive["PlayerRevive (ダウン・護送)"]
-        Jade["Jade / JEI (HUD・レシピ情報)"]
+        Jade["Jade / EMI (HUD・レシピ情報)"]
     end
 
     Industry --> Core
@@ -66,27 +69,27 @@ graph TD
 ```
 
 ### 🏛️ 国家・領土システム (Nation & Territory)
-- **建国と組織運営**: プレイヤー自身による国家の創設、役職階層、権限設定、国民の招待・申請管理。
-- **領土コアと密閉保護 (Enclosure Seal)**: 各領土に領土コアを設置。コアの全周囲を防壁ブロック等で完全に密閉・防護することで「密閉保護（無敵）」状態が維持されます。
-- **24時間領土維持費**: 領土規模に応じた維持費が国庫から自動徴収されます。残高不足時は無防備化・放棄リスクが発生します。
-- **外交と戦争**: 宣戦布告、停戦条約、無条件降伏、賠償金交渉など、国家間の外交関係を包括的に管理。
-- **直感的な2ペインGUI**: `N` キーまたは `/nation` で開く統一デザイン（MoveEarthUi）のダッシュボードを搭載。
+- **建国と組織運営**: 国を作り、役職の階層と権限を設定できます。国民の招待や加入申請も管理できます。
+- **領土コアと密閉保護 (Enclosure Seal)**: 領土ごとにコアを設置します。防壁ブロックなどでコアを完全に囲んでいる間は「密閉保護（無敵）」が続きます。
+- **24時間領土維持費**: 領土の規模に応じて国庫から維持費が自動で引かれます。残高が足りないと、領土の保護を失ったり、領土を放棄することになったりするおそれがあります。
+- **外交と戦争**: 宣戦布告、停戦条約の締結、無条件降伏、賠償金の交渉などを行えます。
+- **2ペインGUI**: `N` キーまたは `/nation` で国家のダッシュボードを開けます。画面はMoveEarthUiのデザインで統一しています。
 
 ### ⚔️ 攻城戦・防壁補強・捕虜 (Siege, Reinforcement & Prisoner)
 - **溶接機による段階的補強**: 専用の溶接機（Welding Tool）を使い、ブロックを木材から鉄、耐爆複合装甲へと段階的に強化。段階ごとに異なるHPと耐爆特性が付与されます。
-- **リアルタイム攻城戦**: Create Big Cannons の大砲による直撃弾・榴弾や、Create Warnautics の航空爆発物に対する耐性・破壊計算。
+- **リアルタイム攻城戦**: 領土攻撃の告知、補強防壁、攻城時間と陥落を管理します。
 - **コア破壊工作 (Sabotage) と陥落**: 防壁を破り敵コアへ侵入して工作を完了させることで、領土を制圧・陥落。
 - **ダウン・捕虜護送・収監**: 戦闘でダウンした敵兵を拘束・護送して牢獄に収監。味方による護送中の救出や、講和での捕虜返還をめぐる駆け引きが発生。
 - **主権復興クエスト (Recovery Dispatch)**: 敗北国が主権を取り戻すための復興ミッション群を実装。
-- **交戦タイマー (Combat Tag)**: Bossbar付きの交戦管理。タイマー中にログアウトするとその場で即死し、所持品をドロップします。
+- **交戦タイマー (Combat Tag)**: 交戦の残り時間をBossbarに表示します。時間内にログアウトするとその場で即死し、所持品をドロップします。
 
 ### 🚢 移動体・車両コア・兵器連携 (Vehicles & Weaponry)
-- **車両コア (Vehicle Core)**: Sable や Create Aeronautics によって組み立てられた移動体（戦車、装甲車両、飛行船、水上艦）に車両コアを登録。領土外の荒野でも一定の防護と権限保護を付与。
-- **移動体兵器の統合**: 移動体上に搭載した Create Big Cannons や工業機構の安定動作をサポート。
+- **車両コア**　造船所で建造したLunar船体に国家の車両コアを登録し、所有権や補強を管理します。
+- **移動体と物流**　バニラのレッドストーンで履帯を駆動し、リードで採掘貨物を車両につないで運べます。
 
 ### 📈 リアル物流経済・市場ステーション・職業 (Market & Trade Credit)
-- **独自台帳通貨 Trade Credit (TC)**: 外部通貨MODに依存しない、完全自律型のインゲーム経済基盤。
-- **物理市場ステーション (Market Station)**: 各国家に物理的な市場ステーションを設置。注文自体は遠隔からでも可能ですが、商品の納品・代金の預託・現物の受け取りは「自国のステーション」で行うリアルな物流網を再現。
+- **独自台帳通貨 Trade Credit (TC)**: ゲーム内の取引には独自の台帳で管理する通貨を使います。外部の通貨MODは不要です。
+- **物理市場ステーション (Market Station)**: 各国に市場ステーションを設置します。離れた場所からでも注文できます。商品の納品、代金の預託、現物の受け取りには自国のステーションまで行く必要があります。
 - **職業システム (Jobs)**: 採掘・農業・軍事などの職業活動によって経験値と TC を獲得し、国家経済へ還元。職業収入と収穫祭・資源発見の報酬は、国家に所属し放置していないプレイヤーだけが対象です。
 
 ### ❄️ 過酷環境・レイド・PvPアリーナ (Cold Sweat, Raids & PvP)
@@ -96,7 +99,7 @@ graph TD
 - **専用PvPアリーナ**: 領土戦とは独立した競技用アリーナ（`/pvp`）。ロードアウト選択とマップ投票に対応。
 
 ### 🤖 Discord Bot・サーバー運用統合 (Discord & Operations)
-- **JDA完全内蔵Bot**: 外部プラグイン不要で、国家チャンネルへの領土防衛アラート（開戦・コア被弾・陥落等）の配信、緊急メンション、アカウント連携、スラッシュコマンド（`/moveearth setup` 等）を完備。
+- **JDA内蔵Bot**: 開戦、コア被弾、陥落などを国家チャンネルに通知します。外部プラグインなしで緊急メンション、アカウント連携、スラッシュコマンド（`/moveearth setup` 等）を使えます。
 - **サーバー開放時間**: 毎日 19:00〜23:00（日本時間）だけ開放。時間外はログインできず、23:00 になると全員が切断されます。Siege・停戦・捕虜などのタイマーは開放時間中だけ進みます。
 - **近接チャット**: 同じディメンションの100ブロック以内にだけ届く、所属国家表示付きのチャット。国家チャットはなく、個別の相手には `/msg` を使います。
 - **Web Analytics & Anti-ESP**: プレイヤー行動分析と負荷・不正対策。
@@ -110,21 +113,17 @@ graph TD
 | Minecraft | 1.21.1 |
 | NeoForge | 21.1.238（依存定義: 21以上） |
 | Java | 21 |
-| MoveEarth-Addtional | 3.3.0 |
+| MoveEarth-Addtional | 4.0.0-dev.56-assembler |
 
 ### 必須MOD
+
+Lunarはサーバー用・クライアント用の配布JARに同梱されています。この開発版は新規ワールド向けです。
 
 クライアントおよび専用サーバーの両方に、同一バージョンの MoveEarth-Addtional と以下の必須MODを導入してください。
 
 | MOD | 推奨バージョン | 役割 |
 |---|---|---|
-| **Create** | 6.0.x（6.0.10以上） | 工業・回転力・機構基盤 |
 | **TaCZ** | 本家1.2.0 beta（1.21.1 NeoForge）以上 | 銃火器・弾薬・戦術戦闘 |
-| **Sable** | 2.0.x（2.0.3以上） | 物理挙動・移動体基盤 |
-| **Create Aeronautics** | 1.3.0以上 | 航空機・飛行船建造 |
-| **Mekanism** | 10.7.19 | 後半の工業・核分裂・MekaSuit（レシピと解放順はMoveEarthが調整） |
-| **Mekanism Generators** | 10.7.19 | 発電・核融合設備（MoveEarthが一部を無効化） |
-| **Create: Electro Energetics** | 任意のバージョン | 電圧・電流を模擬する電力網（Createの回転力との変換を含む） |
 
 > [!TIP]
 > - **通貨**: 国庫、維持費、取引所には MoveEarth 独自の **Trade Credit (TC)** 台帳を使用します。Lightman's Currency への依存は完全に撤去されており、不要です。
@@ -134,12 +133,11 @@ graph TD
 
 | MOD | 追加される連携機能 |
 |---|---|
-| **Create Big Cannons** | 大砲の直撃・榴弾による装甲補強ブロックへの弾道ダメージ計算 |
-| **Create Warnautics** | 航空爆弾・特殊爆発物と防壁補強のダメージ連携 |
+| **Mekanism・Mekanism Generators** | 導入時にレシピ、放射線、MekaSuitを調整 |
 | **PlayerRevive** | 戦闘不能時のダウン、救助、敵兵の護送・捕虜収監連携 |
 | **Cold Sweat** (2.4以上) | 極寒・極熱環境アラートHUD、防寒対策のバニラ進捗 |
 | **Jade** (15.1.0以上) | 補強ブロックの段階・現在HP・密閉状態のHUD表示 |
-| **JEI** (19.21.1.248以上) | Warehouseレイド報酬および独自アイテムのレシピ閲覧 |
+| **EMI** (1.1.24以上) | 倉庫報酬・工業レシピの閲覧とレシピツリー |
 | **Farmer's Delight** (1.3.3以上) | 農業・調理行動のJobs経験値連携 |
 | **Curios** (9.5.1以上) | 特殊装備スロットの連携 |
 
@@ -172,17 +170,17 @@ Antique Atlas、Immersive Minimaps、Oaks Minimap、Project Minimap HUD
 | `moveearth_addtional-<version>-server.jar` | **専用サーバーの `mods/`** | サーバー用JAR。内蔵 Discord Bot ランタイム（JDA）や地形生成データを含む完全版。 |
 
 - **同時更新**: クライアントとサーバーで必ず同一バージョンの JAR を使用してください。
+- どちらの配布 JAR にも Lunar を同梱しています。NeoForge の MOD 一覧には Lunar（`moveearth_physics_probe`）が表示されます。以前の単体版 Lunar が入っている場合は、同梱版への更新時に単体 JAR を外してください。
 - Discord RPC（クライアント側）および JDA（サーバー側）は MOD 内部に組み込まれているため、外部ライブラリを追加導入する必要はありません。
 
 ### 専用サーバーのセットアップ手順
 
 1. Java 21 対応の Minecraft 1.21.1 / NeoForge 専用サーバー環境を構築します。
 2. `moveearth_addtional-<version>-server.jar` および必須MODを `mods/` へ配置します。
-3. 専用の地形タイルをワールドの `moveearth_terrain/` または `config/moveearth_terrain/` へ配置します。
-4. サーバーを一度起動して設定ファイルを自動生成させ、必要に応じて編集後に再起動します。
+3. サーバーを一度起動して設定ファイルを自動生成させ、必要に応じて編集後に再起動します。
 
 > [!IMPORTANT]
-> server JAR は起動時に MoveEarth 地形タイルを検証します。有効なタイルが存在しない場合は起動が中断されるため、事前に [地形ツールの手順](tools/terrain/README.md) を確認してください。既存ワールドへの途中導入は境界の乱れが生じるため、新規ワールドでの事前検証を推奨します。
+> 新規ワールドでは標準プリセットで空島が生成されます。外部の地形タイルや Python の事前処理は不要です。旧大陸の `map_field` を参照するワールドやデータパックは読み込めません。
 
 ---
 
@@ -205,7 +203,6 @@ Antique Atlas、Immersive Minimaps、Oaks Minimap、Project Minimap HUD
 | `startup.toml` | 初回セットアップの完了状態、動きを減らす |
 | `display.toml` | HUDの表示、重撃シールドのフラッシュ、死亡画面、実況・通知の音量 |
 | `scope-pip.toml` | PiPスコープの有効化、レンズ解像度・補間・更新頻度、最低倍率 |
-| `particles.toml` | CBCパーティクルの計測と装飾砲煙の上限 |
 | `upscale.toml` | アンチエイリアス（SMAA）とアップスケーリング（FSR 1.0）のモード・品質・エッジ検出・シャープネス |
 
 **専用サーバーの運用**（`config/moveearth/server/`）
@@ -225,15 +222,12 @@ Antique Atlas、Immersive Minimaps、Oaks Minimap、Project Minimap HUD
 | `economy-guard.toml` | 放置中の職業収入の停止秒数、新規アカウント扱いの活動時間（`newAccountActiveHours`）と1日の送金上限 |
 | `chat.toml` | 近接チャットの配信半径（既定値: 100） |
 | `schedule.toml` | 開放時間外（専用サーバーのみ）に昼夜・天候サイクルを止めるか（既定値: true）。Ecliptic Seasons の季節も開放中にしか進まなくなる |
-| `nether-gate.toml` | ゲート生成器（応力・最低回転数・チャージ時間・開門半径）、ネザーゲート戦（制限時間・敵数・体力／攻撃倍率・引き戻し半径・シャード数）、ブレイズロッド精製装置（応力・最低回転数・1本あたりの時間） |
-| `sentry.toml` | Create: Sentry Mechanical Arm のタレット（最大俯角・応力・搭載できる銃の1発あたり最大ダメージ） |
+| `nether-gate.toml` | レッドストーンで動くゲート生成器とブレイズロッド精製装置、ネザーゲート戦の設定 |
 | `tips.toml` | 定期Tipsの配信間隔、Wiki案内TIPが開くURL（`wikiUrl`、既定は [MoveEarth ガイド](https://rusklabo.github.io/moveearth-web/guide/start/)。空にするとWiki案内は出さない） |
 | `regions.toml` | 地域ごとの排他素材・共通素材と採掘の応力 |
 | `oxygen.toml` | 酸素欠乏・有害ガスが始まる高度とフィルター消費 |
-| `create-industry.toml` | 蒸気機関の負荷比例燃費、ファンの鉱石処理時間 |
 | `mekanism.toml` | 放射線の領土ルール、MekaSuit の吸収率と重撃シールド |
-| `water-wheels.toml` | 水車の応力容量と密集ルール |
-| `aeronautics.toml` | Create: Simulated / Aeronautics との互換とバランス |
+| `lunar-density.toml` | 船体の密集上限と、車両コアのない船体の整理設定 |
 | `dcc.toml` | Delayed Chunk Cache（離れたチャンクをクライアントに保持して再送信を減らす） |
 
 > Discord Bot のトークンは必ずサーバー側設定に記入し、Git コミットや公開 Issue に含めないでください。運用の詳細は [Discord Bot 運用ガイド](DISCORD_BOT_OPERATIONS.md) を参照してください。
@@ -256,10 +250,9 @@ cd MoveEarth-Addtional
 
 | 取得元 | 対象 |
 | --- | --- |
-| Modrinth Maven | Create、TaCZ（本家1.2.0 beta・1.21.1 NeoForge版）、PlayerRevive、Farmer's Delight、Create Aeronautics、Jade、Create: Rock & Stone、Create: Diesel Generators |
-| CreateMod Maven | Ponder、Flywheel |
+| Modrinth Maven | TaCZ、PlayerRevive、Farmer’s Delight、Jade |
 | FirstDark Maven | `discord-rpc` |
-| その他 | Sable、JEI、Cold Sweat、Curios、JDA、SQLite JDBC |
+| その他 | EMI、Cold Sweat、Curios、JDA、SQLite JDBC |
 
 各バージョンは`build.gradle`で固定しています。`discord-rpc`はクライアント機能のためにMod本体へ
 クラスを統合するライブラリであり、単体の導入MODではありません。依存JARをコミットしたり
@@ -284,6 +277,8 @@ Pull Requestへ添付したりしないでください。
 ./gradlew buildServerJar
 ```
 
+Lunar のソースは `lunar/` サブプロジェクトにあります。本体からは `com.ruskserver.lunar.api` を利用します。
+
 成果物は `build/libs/` 配下に生成されます。自動テストには国家・領土、補強、Jade、UI、地形生成、サーバー機能などの単体テストが含まれます。
 
 > [!TIP]
@@ -298,7 +293,6 @@ Pull Requestへ添付したりしないでください。
 
 - [Discord Bot 運用・設定ガイド](DISCORD_BOT_OPERATIONS.md)
 - [攻城戦・防壁補強プレイガイド](siege_gameplay_guide.md)
-- [地形生成ツール・タイル配置手順](tools/terrain/README.md)
 - [変更履歴](changelog.md)
 
 ---
@@ -315,5 +309,7 @@ Pull Requestへ添付したりしないでください。
 ### ライセンス
 
 MoveEarth-Addtional のオリジナルコードおよび素材は [GNU General Public License version 3 only (GPL-3.0-only)](LICENSE) の下で提供されています。
+
+Lunar サブプロジェクトは [MIT License](lunar/LICENSE) の下で提供されています。
 
 一部のコンポーネント、ライブラリ、音声、画像素材には個別のライセンスが適用されます。詳細は [第三者ライセンスと帰属表示](THIRD_PARTY_NOTICES.md) および [LICENSES/](LICENSES/) を参照してください。

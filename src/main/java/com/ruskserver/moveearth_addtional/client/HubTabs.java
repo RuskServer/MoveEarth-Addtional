@@ -29,7 +29,7 @@ public final class HubTabs {
     private HubTabs() { }
 
     public enum Tab {
-        NATION("nation"), MARKET("market"), BALANCE("balance"), JOBS("jobs"), STATS("stats"), EVENT("event"), WIKI("wiki"),
+        NATION("nation"), MARKET("market"), BALANCE("balance"), JOBS("jobs"), EVENT("event"), WIKI("wiki"),
         /** Only while a PvP event is being hosted, or on the PvP screen itself. */
         PVP("pvp");
 
@@ -57,14 +57,14 @@ public final class HubTabs {
             boolean hovered = !selected && rect.contains(mouseX, mouseY);
             if (hovered) UiSounds.hoveredControl(rect);
             graphics.fill(rect.x(), rect.y(), rect.right(), rect.bottom(),
-                    selected ? 0xF21A2430 : hovered ? MoveEarthUi.CARD_HOVER : 0xE0121820);
+                    selected ? MoveEarthUi.CARD_SELECTED : hovered ? MoveEarthUi.CARD_HOVER : MoveEarthUi.PANEL);
             int edge = selected ? MoveEarthUi.ACCENT : hovered ? MoveEarthUi.BORDER_HOVER : MoveEarthUi.BORDER;
             graphics.fill(rect.x(), rect.y(), rect.right(), rect.y() + (selected ? 2 : 1), edge);
             graphics.fill(rect.x(), rect.y(), rect.x() + 1, rect.bottom(), MoveEarthUi.BORDER);
             graphics.fill(rect.right() - 1, rect.y(), rect.right(), rect.bottom(), MoveEarthUi.BORDER);
             Component label = tab == pending ? Component.empty().append(tab.label()).append("…") : tab.label();
             int color = selected ? MoveEarthUi.ACCENT : tab == pending ? MoveEarthUi.MUTED : MoveEarthUi.TEXT;
-            graphics.drawCenteredString(font, label, rect.x() + rect.width() / 2,
+            MoveEarthUi.drawCenteredText(graphics, font, label, rect.x() + rect.width() / 2,
                     rect.y() + (rect.height() - 8) / 2 + 1, color);
         }
     }
@@ -121,7 +121,6 @@ public final class HubTabs {
             case MARKET -> minecraft.player.connection.sendCommand("market");
             case BALANCE -> minecraft.player.connection.sendCommand("balance");
             case JOBS -> minecraft.player.connection.sendCommand("jobs");
-            case STATS -> minecraft.player.connection.sendCommand("stats");
             case EVENT -> minecraft.player.connection.sendCommand("event");
             case WIKI -> com.ruskserver.moveearth_addtional.client.wiki.WikiScreen.openFromTabs();
             case PVP -> minecraft.player.connection.sendCommand("pvp");

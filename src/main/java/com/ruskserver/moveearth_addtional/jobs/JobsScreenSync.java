@@ -104,6 +104,7 @@ public final class JobsScreenSync {
                 send(viewer, viewer);
             }
             case LEAVE -> {
+                if(packet.amount()!=1) return; // Legacy clients did not confirm the loss.
                 if (definition.isEmpty()) return;
                 data.leave(viewer.getUUID(), definition.get().id());
                 send(viewer, viewer);

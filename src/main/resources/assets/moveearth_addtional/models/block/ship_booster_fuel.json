@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "moveearth_addtional:block/ship_booster_fuel_side",
+    "end": "moveearth_addtional:block/ship_booster_fuel"
+  }
+}

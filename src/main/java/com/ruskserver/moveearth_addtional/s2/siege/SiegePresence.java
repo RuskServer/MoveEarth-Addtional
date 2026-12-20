@@ -1,10 +1,12 @@
 package com.ruskserver.moveearth_addtional.s2.siege;
 
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 
 import java.util.UUID;
@@ -41,8 +43,8 @@ public final class SiegePresence {
         if (server == null || siege == null) {
             return false;
         }
-        TerritorySavedData.CoreRecord core = TerritorySavedData.get(server)
-                .coreById(siege.coreId()).orElse(null);
+        var territories = TerritorySavedData.get(server);
+        TerritorySavedData.CoreRecord core = territories.coreById(siege.coreId()).orElse(null);
         if (core == null) {
             return false;
         }
@@ -56,8 +58,11 @@ public final class SiegePresence {
                 // defender's nation out of its own affairs for no reason.
                 continue;
             }
-            if (inside(core, player.level().dimension().location(),
-                    player.chunkPosition())) {
+            if (core.dimension().equals(player.level().dimension().location()) && (
+                    territories.usesChunkClaims()
+                            ? territories.coreControlsChunk(server, core,
+                                    new ChunkPos(BlockPos.containing(VehicleSpace.worldPosition(player))))
+                            : insideLegacySquare(core, player.chunkPosition()))) {
                 return true;
             }
         }
@@ -74,18 +79,8 @@ public final class SiegePresence {
         return nation != null && nation.equals(siege.attackerNation());
     }
 
-    /** Whether a chunk lies in the core's claimed square. */
-    private static boolean inside(TerritorySavedData.CoreRecord core, ResourceLocation dimension,
-                                  ChunkPos chunk) {
-        if (!core.dimension().equals(dimension)) {
-            return false;
-        }
-        // The claim is a square of chunks around the core, so the test is on
-        // chunk coordinates rather than blocks: a player one block outside the
-        // last claimed chunk is outside, and the edge has to agree with what
-        // the territory itself calls its own.
-        ChunkPos centre = new ChunkPos(core.pos());
-        int radius = core.radius();
-        return Math.abs(chunk.x - centre.x) <= radius && Math.abs(chunk.z - centre.z) <= radius;
+    private static boolean insideLegacySquare(TerritorySavedData.CoreRecord core, ChunkPos chunk) {
+        var centre = new ChunkPos(core.pos());
+        return Math.abs(chunk.x - centre.x) <= core.radius() && Math.abs(chunk.z - centre.z) <= core.radius();
     }
 }

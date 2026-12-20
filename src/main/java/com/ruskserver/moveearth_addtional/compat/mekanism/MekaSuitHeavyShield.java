@@ -1,6 +1,5 @@
 package com.ruskserver.moveearth_addtional.compat.mekanism;
 
-import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.compat.mekanism.MekaSuitHeavyShieldPolicy.Outcome;
 import com.ruskserver.moveearth_addtional.compat.mekanism.MekaSuitHeavyShieldPolicy.Settings;
 import com.ruskserver.moveearth_addtional.compat.mekanism.MekaSuitHeavyShieldPolicy.State;
@@ -21,7 +20,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -44,7 +42,6 @@ import java.util.Map;
  * <p>State lives in the player's persistent data, so logging out does not
  * restore spent charges.
  */
-@EventBusSubscriber(modid = Moveearth_addtional.MODID)
 public final class MekaSuitHeavyShield {
     private static final String DATA_KEY = "MoveEarthMekaSuitShield";
     private static final String KEY = "message.moveearth_addtional.mekasuit.shield.";

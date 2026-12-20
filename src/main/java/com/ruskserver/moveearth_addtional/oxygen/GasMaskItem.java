@@ -105,16 +105,12 @@ public class GasMaskItem extends ArmorItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         int current = getFilterTicks(stack);
-        int max = getMaxFilterTicks();
         int pct = Math.round(getFilterPercentage(stack) * 100.0f);
 
         ChatFormatting color = pct > 50 ? ChatFormatting.GREEN : (pct > 20 ? ChatFormatting.YELLOW : ChatFormatting.RED);
 
         tooltipComponents.add(Component.translatable("tooltip.moveearth_addtional.gas_mask.filter", pct, current / 20)
                 .withStyle(color));
-        tooltipComponents.add(Component.translatable("tooltip.moveearth_addtional.gas_mask.desc")
-                .withStyle(ChatFormatting.GRAY));
-
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
 }

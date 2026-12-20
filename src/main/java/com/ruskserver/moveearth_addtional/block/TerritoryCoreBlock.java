@@ -42,10 +42,12 @@ public final class TerritoryCoreBlock extends Block implements EntityBlock {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && placer instanceof ServerPlayer player
                 && level.getBlockEntity(pos) instanceof TerritoryCoreBlockEntity core) {
+            var territories = TerritorySavedData.get(player.server);
+            if (territories.usesChunkClaims()) return;
             NationSavedData data = NationSavedData.get(player.server);
             UUID nationId = data.nationIdFor(player.getUUID()).orElse(null);
             if (nationId == null) return;
-            TerritorySavedData.RegistrationResult result = TerritorySavedData.get(player.server).register(
+            TerritorySavedData.RegistrationResult result = territories.register(
                     nationId, player.getUUID(), level.dimension().location(), pos, core.radius());
             if (result.success()) {
                 core.bind(result.core());
@@ -92,14 +94,15 @@ public final class TerritoryCoreBlock extends Block implements EntityBlock {
                     "message.moveearth_addtional.territory_core.no_permission")));
             return InteractionResult.CONSUME;
         }
-        TerritorySavedData.CoreRecord record = TerritorySavedData.get(serverPlayer.server)
-                .core(level.dimension().location(), pos).orElse(null);
-        if (record != null) core.bind(record);
-        PacketDistributor.sendToPlayer(serverPlayer, record != null
-                ? S2C_OpenTerritoryCoreScreenPacket.of(serverPlayer.server, record)
-                : new S2C_OpenTerritoryCoreScreenPacket(pos, core.radius(), core.coreState(),
-                        core.health(), core.maximumHealth(),
-                        com.ruskserver.moveearth_addtional.s2.territory.ConfiguringReservationPolicy.NO_RESERVATION));
+        var territories = TerritorySavedData.get(serverPlayer.server);
+        var record = territories.core(level.dimension().location(), pos).orElse(null);
+        if (record == null || !playerNation.equals(record.nationId())) {
+            player.sendSystemMessage(MoveEarthMessage.error(Component.translatable(
+                    "message.moveearth_addtional.territory_core.not_registered")));
+            return InteractionResult.CONSUME;
+        }
+        core.bind(record);
+        PacketDistributor.sendToPlayer(serverPlayer, S2C_OpenTerritoryCoreScreenPacket.of(serverPlayer.server, record));
         return InteractionResult.SUCCESS;
     }
 }

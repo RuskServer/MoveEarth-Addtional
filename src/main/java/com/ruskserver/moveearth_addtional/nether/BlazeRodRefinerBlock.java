@@ -1,7 +1,6 @@
 package com.ruskserver.moveearth_addtional.nether;
 
-import com.simibubi.create.content.kinetics.base.HorizontalAxisKineticBlock;
-import com.simibubi.create.foundation.block.IBE;
+import com.ruskserver.moveearth_addtional.block.PoweredPillarBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -24,9 +23,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Right-click with sticks or shards to load it, with an empty hand to take the
  * rods; belts, funnels and chutes work as well.
  */
-public final class BlazeRodRefinerBlock extends HorizontalAxisKineticBlock implements IBE<BlazeRodRefinerBlockEntity> {
+public final class BlazeRodRefinerBlock extends PoweredPillarBlock<BlazeRodRefinerBlockEntity> {
     public BlazeRodRefinerBlock(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+        return defaultBlockState().setValue(AXIS, context.getHorizontalDirection().getAxis());
     }
 
     /**
@@ -58,7 +62,7 @@ public final class BlazeRodRefinerBlock extends HorizontalAxisKineticBlock imple
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(HORIZONTAL_AXIS) == net.minecraft.core.Direction.Axis.Z ? SHAPE_Z : SHAPE_X;
+        return state.getValue(AXIS) == net.minecraft.core.Direction.Axis.Z ? SHAPE_Z : SHAPE_X;
     }
 
     @Override
@@ -68,7 +72,9 @@ public final class BlazeRodRefinerBlock extends HorizontalAxisKineticBlock imple
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (level.isClientSide) return ItemInteractionResult.SUCCESS;
-        withBlockEntityDo(level, pos, refiner -> player.setItemInHand(hand, refiner.insertByHand(stack)));
+        if (player instanceof net.minecraft.server.level.ServerPlayer server
+                && level.getBlockEntity(pos) instanceof BlazeRodRefinerBlockEntity refiner)
+            player.setItemInHand(hand, refiner.insertByHand(stack, server));
         return ItemInteractionResult.SUCCESS;
     }
 
@@ -76,23 +82,20 @@ public final class BlazeRodRefinerBlock extends HorizontalAxisKineticBlock imple
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        withBlockEntityDo(level, pos, refiner -> refiner.giveOutput(player));
+        if (level.getBlockEntity(pos) instanceof BlazeRodRefinerBlockEntity refiner) refiner.giveOutput(player);
         return InteractionResult.SUCCESS;
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) withBlockEntityDo(level, pos, BlazeRodRefinerBlockEntity::dropContents);
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof BlazeRodRefinerBlockEntity refiner)
+            refiner.dropContents();
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
-    @Override
-    public Class<BlazeRodRefinerBlockEntity> getBlockEntityClass() {
-        return BlazeRodRefinerBlockEntity.class;
-    }
 
     @Override
-    public BlockEntityType<? extends BlazeRodRefinerBlockEntity> getBlockEntityType() {
+    protected BlockEntityType<BlazeRodRefinerBlockEntity> blockEntityType() {
         return NetherGateRegistry.BLAZE_ROD_REFINER_ENTITY.get();
     }
 }

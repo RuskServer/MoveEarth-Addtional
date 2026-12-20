@@ -2,7 +2,22 @@ package com.ruskserver.moveearth_addtional.plant;
 
 /** Pure geometry, throughput and battle-window decisions shared by server validation and tests. */
 public final class PlantRules {
+    public static final int STRUCTURE_HEIGHT = 12;
+    public static final int TOWER_HEIGHT = 20;
+
     private PlantRules() { }
+
+    /** Feet in the site footprint, from the top of the foundation through the roof and jump clearance. */
+    public static boolean captureArea(double x, double y, double z, int chunkX, int chunkZ, int floorY) {
+        return captureArea(x, y, z, chunkX, chunkZ, floorY, STRUCTURE_HEIGHT);
+    }
+
+    static boolean captureArea(double x, double y, double z, int chunkX, int chunkZ, int floorY, int height) {
+        double minX = chunkX * 16.0;
+        double minZ = chunkZ * 16.0;
+        return x >= minX && x < minX + 16 && z >= minZ && z < minZ + 16
+                && y >= floorY + 1 && y < floorY + height + 2;
+    }
     public static boolean core(int x, int z, int chunkX, int chunkZ) { return (x >> 4) == chunkX && (z >> 4) == chunkZ; }
     public static boolean ring(int x, int z, int chunkX, int chunkZ) {
         return Math.abs((long)(x >> 4) - chunkX) <= 1 && Math.abs((long)(z >> 4) - chunkZ) <= 1;

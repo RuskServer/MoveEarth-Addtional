@@ -1,5 +1,7 @@
 package com.ruskserver.moveearth_addtional.shipyard;
 
+import com.ruskserver.lunar.api.LunarShips;
+import com.ruskserver.lunar.api.ShipTransform;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.block.ModBlocks;
 import com.ruskserver.moveearth_addtional.block.entity.VehicleCoreBlockEntity;
@@ -9,15 +11,12 @@ import com.ruskserver.moveearth_addtional.s2.S2Permission;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.provenance.*;
 import com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData;
-import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
-import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
-import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.*;
 
@@ -26,28 +25,13 @@ public final class ShipyardConstruction {
     private record Quote(long token,UUID design,int revision,BlockPos bench,String dimension,long cost,int expires) { }
     private static final Map<ServerPlayer,Quote> QUOTES=new WeakHashMap<>();
     private static final Map<ServerPlayer,Task> TASKS=new WeakHashMap<>();
-    private static final ThreadLocal<Task> PLACING=new ThreadLocal<>();
-    public static boolean isBuilding(ServerLevel level,BlockPos pos) {
-        if(TASKS.isEmpty())return false;
-        for(var task:TASKS.values())if(task.level==level&&box(task.design,task.origin).contains(pos.getX()+0.5,pos.getY()+0.5,pos.getZ()+0.5))return true;
-        return false;
-    }
-    /** Placement callbacks may initialize only the states already recorded in the paid blueprint. */
-    public static boolean permitsPlacementWrite(ServerLevel level,BlockPos pos,net.minecraft.world.level.block.state.BlockState state) {
-        var task=PLACING.get();if(task==null)return true;
-        boolean allowed=level==task.level&&state.equals(task.design.blocks().get(pos.subtract(task.origin)));
-        if(!allowed)task.placementRejected=true;
-        return allowed;
-    }
-    private static final class Task {
-        final ServerLevel level;final UUID job,nation;final ShipBlueprint design;final BlockPos bench,origin;
-        final List<BlockPos> relative;final CompoundTag receipt;int cursor;boolean placementRejected;
-        Task(ServerPlayer p,UUID j,ShipBlueprint d,BlockPos b,BlockPos o,CompoundTag r){level=p.serverLevel();job=j;nation=d.nation();design=d;bench=b;origin=o;receipt=r;relative=new ArrayList<>(d.blocks().keySet());}
-    }
+    private record Task(ServerLevel level, UUID job, UUID nation, ShipBlueprint design,
+                        BlockPos bench, BlockPos origin, CompoundTag receipt) { }
     private ShipyardConstruction() { }
     public static void action(ServerPlayer p,ShipyardPackets.Request request){
         var store=ShipyardStore.get(p.server);var d=store.design(request.design());
         if(d==null||!d.nation().equals(ShipyardService.nation(p))||!d.buildable()){ShipyardService.notice(p,"not_buildable");return;}
+        if(d.hasExcludedParts(store.palette())){ShipyardService.notice(p,"palette_excluded_design");return;}
         var result=ShipyardService.inspect(p.serverLevel(),request.bench());
         if(!result.ready()||!ShipyardService.ownsBounds(p,result.bounds())||d.width()>result.bounds().width()||d.height()>result.bounds().height()||d.depth()>result.bounds().depth()){
             ShipyardService.notice(p,"invalid_structure");return;}
@@ -77,7 +61,7 @@ public final class ShipyardConstruction {
         if(obstruction!=null){p.sendSystemMessage(com.ruskserver.moveearth_addtional.ui.MoveEarthMessage.warning(obstruction));return;}
         if(TASKS.values().stream().anyMatch(t->t.level==p.serverLevel()&&box(t.design,t.origin).intersects(box(d,o)))){p.sendSystemMessage(com.ruskserver.moveearth_addtional.ui.MoveEarthMessage.warning(spaceMessage("build_overlap")));return;}
         // The density limiter already sends its specific translated refusal to the actor.
-        if(SableBodyDensityLimit.review(p.serverLevel(),o,p)!=null)return;
+        if(LunarBodyDensityLimit.review(p.serverLevel(),o,p)!=null)return;
         UUID job=UUID.randomUUID();CompoundTag receipt=new CompoundTag();receipt.putUUID("Nation",d.nation());receipt.putUUID("Actor",p.getUUID());receipt.putUUID("Design",d.id());receipt.putInt("Revision",d.revision());receipt.putLong("Cost",q.cost());receipt.putString("Dimension",q.dimension());receipt.putLong("Origin",o.asLong());receipt.put("Blueprint",ShipyardStore.encode(d));receipt.putString("Stage","PREPARED");receipt.putLong("CreatedAt",System.currentTimeMillis());
         store.put("Jobs",job.toString(),receipt);
         var ledger=EconomyLedgerSavedData.get(p.server);
@@ -86,7 +70,7 @@ public final class ShipyardConstruction {
         // Persist before any paid output exists. Unknown failures keep the journal for operator review.
         persistLedger(p);
         receipt.putString("Stage","PAID");store.put("Jobs",job.toString(),receipt);
-        TASKS.put(p,new Task(p,job,d,request.bench(),o,receipt));ShipyardService.notice(p,"building");
+        TASKS.put(p,new Task(p.serverLevel(),job,d.nation(),d,request.bench(),o,receipt));ShipyardService.notice(p,"building");
     }
     public static void disconnect(ServerPlayer p){
         QUOTES.remove(p);Task task=TASKS.remove(p);
@@ -114,32 +98,18 @@ public final class ShipyardConstruction {
             var state=level.getBlockState(pos);
             if(!state.isAir())return spaceMessage("space_block",state.getBlock().getName(),pos.getX(),pos.getY(),pos.getZ());
         }
-        if(!cannonConnectionsContained(level,design,origin))return spaceMessage("space_cannon");
         var entities=level.getEntities(null,bounds);
         if(!entities.isEmpty()){
             var entity=entities.getFirst();var pos=entity.blockPosition();
             return spaceMessage("space_entity",entity.getName(),pos.getX(),pos.getY(),pos.getZ());
         }
-        var container=SubLevelContainer.getContainer(level);
-        if(container!=null)for(var body:container.getAllSubLevels()){
-            if(body.isRemoved())continue;
-            var b=body.boundingBox();
-            if(ShipyardBuildSpace.overlaps(bounds.minX,bounds.minY,bounds.minZ,bounds.maxX,bounds.maxY,bounds.maxZ,
-                    b.minX(),b.minY(),b.minZ(),b.maxX(),b.maxY(),b.maxZ())){
-                return spaceMessage("space_body",(int)Math.floor(b.minX()),(int)Math.floor(b.minY()),(int)Math.floor(b.minZ()));
-            }
+        var hull = VehicleSpace.overlappingHull(level, bounds);
+        if (hull.isPresent()) {
+            var area = hull.get();
+            return spaceMessage("space_body", (int) Math.floor(area.minX), (int) Math.floor(area.minY),
+                    (int) Math.floor(area.minZ));
         }
         return null;
-    }
-    private static boolean cannonConnectionsContained(ServerLevel level,ShipBlueprint design,BlockPos origin){
-        for(var entry:design.blocks().entrySet())if(ShipyardBlockAdapters.isCannon(entry.getValue().getBlock()))
-            for(var direction:net.minecraft.core.Direction.values()){
-                var rel=entry.getKey().relative(direction);
-                if(design.blocks().containsKey(rel))continue;
-                var pos=origin.offset(rel);
-                if(!level.hasChunkAt(pos)||ShipyardBlockAdapters.isCannon(level.getBlockState(pos).getBlock()))return false;
-            }
-        return true;
     }
     private static void persistLedger(ServerPlayer p){
         var ledger=EconomyLedgerSavedData.get(p.server);CompoundTag root=new CompoundTag();root.put("data",ledger.save(new CompoundTag(),p.registryAccess()));
@@ -160,44 +130,22 @@ public final class ShipyardConstruction {
                     ||task.origin.getX()+task.design.width()>structure.bounds().max().x()
                     ||task.origin.getZ()+task.design.depth()>structure.bounds().max().z()
                     ||task.origin.getY()+task.design.height()>structure.bounds().max().y())throw new IllegalStateException("Shipyard changed");
-            PLACING.set(task);
-            try {
-                for(int i=0;i<128&&task.cursor<task.relative.size();i++,task.cursor++){
-                    BlockPos rel=task.relative.get(task.cursor),pos=task.origin.offset(rel);
-                    var expected=task.design.blocks().get(rel);
-                    if(!task.level.hasChunkAt(pos))throw new IllegalStateException("Build position unloaded");
-                    var current=task.level.getBlockState(pos);
-                    // A normal multi-block placement callback may already have created this exact secondary part.
-                    if(current.equals(expected))continue;
-                    if(!current.isAir()||!task.level.setBlock(pos,expected,2|16))throw new IllegalStateException("Build position obstructed or rejected");
-                    if(task.placementRejected)throw new IllegalStateException("Placement callback changed an unplanned block");
-                }
-            }finally{PLACING.remove();}
-            if(task.cursor!=task.relative.size())return;
-            for(var rel:task.relative)if(!task.level.getBlockState(task.origin.offset(rel)).equals(task.design.blocks().get(rel)))throw new IllegalStateException("Placed ship was modified");
-            if(!task.level.getEntities(null,box(task.design,task.origin)).isEmpty())throw new IllegalStateException("Entity entered build space");
-            List<BlockPos> blocks=task.relative.stream().map(task.origin::offset).toList();
-            if(!cannonConnectionsContained(task.level,task.design,task.origin))
-                throw new IllegalStateException("Cannon would connect outside the built ship");
-            for(var pos:blocks)ShipyardBlockAdapters.connected(task.level,pos);
-            BlockPos core=blocks.stream().filter(pos->task.level.getBlockEntity(pos) instanceof VehicleCoreBlockEntity).findFirst().orElseThrow();
-            var record=VehicleSavedData.get(p.server).register(task.nation,p.getUUID(),task.level.dimension().location(),core);
-            ((VehicleCoreBlockEntity)task.level.getBlockEntity(core)).bind(record);
-            var review=SableAssemblyCoordinator.review(task.level,task.origin,blocks,p);if(review!=null)throw new IllegalStateException("Assembly refused");
-            task.receipt.putUUID("Vehicle",record.id());task.receipt.putString("Stage","ASSEMBLING");ShipyardStore.get(p.server).put("Jobs",task.job.toString(),task.receipt);
-            AssemblyRequests.open(new AssemblyRequests.Request(task.origin,p,blocks));
-            dev.ryanhcode.sable.sublevel.ServerSubLevel body;
-            try{body=SubLevelAssemblyHelper.assembleBlocks(task.level,task.origin,blocks,new BoundingBox3i(task.origin.getX(),task.origin.getY(),task.origin.getZ(),task.origin.getX()+task.design.width()-1,task.origin.getY()+task.design.height()-1,task.origin.getZ()+task.design.depth()-1));}
-            finally{AssemblyRequests.close();}
-            if(body==null)throw new IllegalStateException("Assembly returned no ship");
-            // Explicit block assembly does not need glue in the world beforehand. Restore directly
-            // into the new plot, avoiding stale world glue or capture of neighbouring structures.
-            ShipyardGlue.restore(task.level,task.design,body.getPlot().getCenterBlock());
-            body.setName(task.design.name());CompoundTag tag=body.getUserDataTag()==null?new CompoundTag():body.getUserDataTag().copy();tag.putUUID("MoveEarthShipyardJob",task.job);body.setUserDataTag(tag);
-            SableVehicleTopology.bind(task.level,body,record.id());
-            task.receipt.putUUID("Body",body.getUniqueId());task.receipt.putString("Stage","SPAWNED");ShipyardStore.get(p.server).put("Jobs",task.job.toString(),task.receipt);
-            p.server.saveEverything(false,true,true);
-            if(body.getLastSerializationPointer()==null)throw new IllegalStateException("Sable save not confirmed");
+            var obstruction = spaceProblem(task.level, task.design, task.origin);
+            if (obstruction != null) throw new IllegalStateException(obstruction.getString());
+            var store = ShipyardStore.get(p.server);
+            task.receipt.putUUID("Vehicle", task.job);
+            task.receipt.putUUID("Body", task.job);
+            task.receipt.putString("Stage", "ASSEMBLING");
+            store.put("Jobs", task.job.toString(), task.receipt);
+
+            launch(task.level, task.job, task.design, task.origin, p.getUUID());
+            task.receipt.putString("Stage", "SPAWNED");
+            store.put("Jobs", task.job.toString(), task.receipt);
+            if (!p.server.saveEverything(false, true, true)) {
+                throw new IllegalStateException("Could not save the constructed Lunar ship");
+            }
+            net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+
             // Keep the recovery blueprint and incomplete flag until the terminal write succeeds.
             var completed=task.receipt.copy();completed.putBoolean("Completed",true);completed.putString("Stage","COMPLETED");completed.remove("Blueprint");
             ShipyardStore.get(p.server).put("Jobs",task.job.toString(),completed);
@@ -210,6 +158,29 @@ public final class ShipyardConstruction {
         // Notification failures must not rewrite a committed build as an uncertain transaction.
         notifySafely(p,"completed");
     }
+    static UUID launch(ServerLevel level, UUID job, ShipBlueprint design, BlockPos origin, UUID builder) {
+        var states = design.blocks();
+        var coreLocal = states.entrySet().stream().filter(entry -> entry.getValue().is(ModBlocks.VEHICLE_CORE.get()))
+                .map(Map.Entry::getKey).findFirst().orElseThrow();
+        var vehicleData = VehicleSavedData.get(level.getServer());
+        if (vehicleData.vehicle(job).isPresent()) throw new IllegalStateException("Shipyard job already issued a vehicle");
+
+        LunarShips.create(level, job, ShipTransform.at(Vec3.atLowerCornerOf(origin)), states);
+        var coreBacking = LunarShips.backingBlock(level, job, coreLocal).orElseThrow();
+        if (!(level.getBlockEntity(coreBacking) instanceof VehicleCoreBlockEntity core)) {
+            throw new IllegalStateException("The Lunar hull has no vehicle core");
+        }
+        var record = vehicleData.restore(job, design.nation(), builder, level.dimension().location(), coreBacking, job);
+        core.bind(record);
+        var backingOrigin = LunarShips.backingBlock(level, job, BlockPos.ZERO).orElseThrow();
+        for (BlockPos local : states.keySet()) {
+            var backing = backingOrigin.offset(local);
+            ShipyardBlockAdapters.connected(level, backing);
+            ShipyardBlockAdapters.built(level, backing, builder);
+        }
+        return job;
+    }
+
     private static void notifySafely(ServerPlayer p,String message){
         try{ShipyardService.notice(p,message);}catch(RuntimeException failure){Moveearth_addtional.LOGGER.warn("Could not deliver shipyard notification to {}",p.getUUID(),failure);}
     }

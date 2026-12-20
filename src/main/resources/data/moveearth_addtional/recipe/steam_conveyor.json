@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "IBI"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_plate"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_conveyor",
+    "count": 8
+  }
+}

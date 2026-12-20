@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.entity;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
@@ -35,6 +36,7 @@ public final class WarehouseRaiderEntity extends AirshipRaiderEntity {
 
     @Override
     public void tick() {
+        if (!level().isClientSide() && tickCount == 0) updateLegacyHealth();
         super.tick();
         if (level().isClientSide() || tickCount % 20 != 0
                 || !getPersistentData().contains(ANCHOR_X)) return;
@@ -45,6 +47,17 @@ public final class WarehouseRaiderEntity extends AirshipRaiderEntity {
             getNavigation().stop();
             teleportTo(anchor.getX() + 0.5D, anchor.getY(), anchor.getZ() + 0.5D);
         }
+    }
+
+    /** Convert old saved guards once, preserving damage already sustained. */
+    private void updateLegacyHealth() {
+        var maximum = getAttribute(Attributes.MAX_HEALTH);
+        if (maximum == null) return;
+        double previous = maximum.getBaseValue();
+        if (previous != 360.0D && previous != 72.0D) return;
+        float fraction = getHealth() / getMaxHealth();
+        maximum.setBaseValue(previous * 0.5D);
+        setHealth(getMaxHealth() * fraction);
     }
 
     @Override

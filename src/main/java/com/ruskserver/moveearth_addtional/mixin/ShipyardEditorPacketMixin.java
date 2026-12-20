@@ -49,17 +49,9 @@ public abstract class ShipyardEditorPacketMixin {
         PacketUtils.ensureRunningOnSameThread(packet,(ServerGamePacketListenerImpl)(Object)this,player.serverLevel());
         int slot=packet.getSlot();
         if(!ShipyardCreativeInventory.authorized(player)||slot<0||slot>=36
-                ||!ShipyardPalette.allowedStack(player.getInventory().getItem(slot))){
+                ||!ShipyardCreativeInventory.allowedStack(player,player.getInventory().getItem(slot))){
             ShipyardCreativeInventory.resync(player);ci.cancel();
         }
     }
 
-    @Inject(method="handleCustomPayload",at=@At("HEAD"),cancellable=true)
-    private void moveearth$editorPayload(ServerboundCustomPayloadPacket packet,CallbackInfo ci){
-        if(moveearth$isolated()&&!packet.payload().type().id().equals(ShipyardPackets.Request.TYPE.id())){
-            PacketUtils.ensureRunningOnSameThread(packet,(ServerGamePacketListenerImpl)(Object)this,player.serverLevel());
-            ShipyardGlue.handle(player,packet.payload());
-            ci.cancel();
-        }
-    }
 }

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "moveearth_addtional:block/steam_ordnance/press_face",
+    "east": "moveearth_addtional:block/steam_ordnance/frame_panel",
+    "south": "moveearth_addtional:block/steam_ordnance/frame_panel",
+    "west": "moveearth_addtional:block/steam_ordnance/controller_steam_face",
+    "up": "moveearth_addtional:block/steam_ordnance/frame_deck",
+    "down": "moveearth_addtional:block/steam_ordnance/frame_panel",
+    "particle": "moveearth_addtional:block/steam_ordnance/frame_panel"
+  }
+}

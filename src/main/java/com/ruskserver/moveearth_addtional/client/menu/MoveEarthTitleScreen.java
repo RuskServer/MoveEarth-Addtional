@@ -1,11 +1,11 @@
 package com.ruskserver.moveearth_addtional.client.menu;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
+import com.ruskserver.moveearth_addtional.client.ui.MoveEarthLinkConfirmationScreen;
 import com.ruskserver.moveearth_addtional.client.ui.MoveEarthUi;
 import com.ruskserver.moveearth_addtional.config.StartupClientConfig;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
@@ -177,7 +177,7 @@ public final class MoveEarthTitleScreen extends Screen {
         }
         if (layout.discord().contains(mouseX, mouseY)) {
             playClick();
-            ConfirmLinkScreen.confirmLinkNow(this, DISCORD_INVITE, true);
+            MoveEarthLinkConfirmationScreen.open(this, DISCORD_INVITE.toString());
             return true;
         }
         MoveEarthUi.Rect track = scrollbarTrack(layout.changelog());

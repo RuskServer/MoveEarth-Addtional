@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "moveearth_addtional:steel_plate"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steel_armor",
+    "count": 2
+  }
+}

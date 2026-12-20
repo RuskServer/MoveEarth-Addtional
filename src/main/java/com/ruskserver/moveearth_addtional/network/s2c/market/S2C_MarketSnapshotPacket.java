@@ -15,7 +15,7 @@ import java.util.UUID;
 
 public record S2C_MarketSnapshotPacket(long balance, UUID selectedStation,
                                        List<StationEntry> stations, List<OrderEntry> orders,
-                                       List<ClaimEntry> claims, String result) implements CustomPacketPayload {
+                                       List<ClaimEntry> claims, String result,net.minecraft.nbt.CompoundTag national) implements CustomPacketPayload {
     public static final Type<S2C_MarketSnapshotPacket> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(Moveearth_addtional.MODID, "market_snapshot"));
     public static final StreamCodec<RegistryFriendlyByteBuf, S2C_MarketSnapshotPacket> STREAM_CODEC = StreamCodec.of(
@@ -48,7 +48,7 @@ public record S2C_MarketSnapshotPacket(long balance, UUID selectedStation,
             if (c.gunId != null) buf.writeResourceLocation(c.gunId);
             buf.writeVarInt(c.quantity); buf.writeUtf(c.nation, 64); buf.writeBoolean(c.local);
         }
-        buf.writeUtf(p.result, 160);
+        buf.writeUtf(p.result, 160);buf.writeNbt(p.national);
     }
 
     private static S2C_MarketSnapshotPacket decode(RegistryFriendlyByteBuf buf) {
@@ -80,7 +80,7 @@ public record S2C_MarketSnapshotPacket(long balance, UUID selectedStation,
                     buf.readVarInt(), buf.readUtf(64), buf.readBoolean()));
         }
         return new S2C_MarketSnapshotPacket(balance, station, List.copyOf(stations), List.copyOf(orders),
-                List.copyOf(claims), buf.readUtf(160));
+                List.copyOf(claims), buf.readUtf(160),buf.readNbt());
     }
 
     private static int count(RegistryFriendlyByteBuf buf, int max) {

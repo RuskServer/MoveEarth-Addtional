@@ -1,0 +1,60 @@
+{
+  "loader": "neoforge:obj",
+  "model": "moveearth_addtional:models/block/machinery/steam_crusher.obj",
+  "automatic_culling": false,
+  "flip_v": false,
+  "shade_quads": true,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "moveearth_addtional:block/steam_casing_side"
+  },
+  "parent": "minecraft:block/block",
+  "display": {
+    "gui": {
+      "rotation": [
+        27,
+        150,
+        0
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        150,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ],
+      "translation": [
+        -0.5,
+        1.65,
+        0
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        150,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ],
+      "translation": [
+        -0.5,
+        1.65,
+        0
+      ]
+    }
+  }
+}

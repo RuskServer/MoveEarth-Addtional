@@ -16,6 +16,12 @@ Previously distributed copies that were received under `LGPL-3.0-only` remain
 available to their recipients under that license. This notice applies to the
 current source tree and distributions built from it.
 
+## Lunar
+
+The Lunar subproject under `lunar/` is licensed under the MIT License.
+The license is available in [lunar/LICENSE](lunar/LICENSE) in the source
+tree and at `META-INF/LICENSE` inside the Lunar JAR bundled with MoveEarth.
+
 ## WARLORD announcer audio
 
 Files under:
@@ -165,42 +171,21 @@ relicense them.
 
 | Mod | Upstream license | Source / license |
 | --- | --- | --- |
-| Create | MIT for code; upstream assets are All Rights Reserved | https://github.com/Creators-of-Create/Create/blob/mc1.21.1/dev/LICENSE.md |
-| Create Aeronautics / Simulated | MIT for code; upstream assets are All Rights Reserved | https://github.com/Creators-of-Aeronautics/Simulated-Project/blob/main/LICENSE.md |
-| Sable | PolyForm Shield License 1.0.0; **not MIT or an open-source license** | https://github.com/ryanhcode/sable/blob/main/LICENSE.md |
-| Sable Companion | MIT | https://github.com/ryanhcode/sable-companion/blob/main/LICENSE |
-| Create Big Cannons | MIT for source code and localization; CC BY-NC-SA 4.0 for handmade textures and models | https://github.com/Cannoneers-of-Create/CreateBigCannons/blob/create-v6-1.21.1/LICENSE.md |
 | Mekanism / Mekanism Generators | MIT | https://github.com/mekanism/Mekanism/blob/1.21.x/LICENSE |
 | TaCZ | GPL-3.0 for code; CC BY-NC-ND 4.0 for assets | https://modrinth.com/mod/timeless-and-classics-zero |
 | PlayerRevive | LGPL-3.0-only (as declared by the supplied NeoForge JAR) | https://modrinth.com/mod/playerrevive |
 | YetAnotherConfigLib (optional, client settings screen) | LGPL-3.0-or-later (as declared by the supplied NeoForge JAR) | https://github.com/isXander/YetAnotherConfigLib |
-| Create: Warnautics | GPL-3.0-or-later | https://modrinth.com/mod/create-warnautics |
-| Create: Diesel Generators | MIT | https://modrinth.com/mod/create-diesel-generators |
-| Absolute Kinematics | MIT | https://github.com/RCXcrafter/Absolute-Kinematics |
-| Create: Sentry Mechanical Arm | MIT | https://github.com/Aupoex/Create-SentryMechanicalArm |
-| Create Aeronautics: Throwable Rope Connector (optional) | MIT | https://modrinth.com/mod/create-aeronautics-throwable-rope-connector |
 | Immersive Paintings (optional) | GPL-3.0-only | https://github.com/Luke100000/ImmersivePaintings |
 | Iris Shaders (optional, client) | LGPL-3.0-only | https://github.com/IrisShaders/Iris |
 | Sodium (optional, client API) | PolyForm Shield License 1.0.0; **not an open-source license** | https://github.com/CaffeineMC/sodium |
 | Jade (optional) | CC BY-NC-SA 4.0 | https://modrinth.com/mod/jade |
-| Just Enough Items (optional) | MIT | https://github.com/mezz/JustEnoughItems |
 | Curios API (optional) | LGPL-3.0-or-later | https://github.com/TheIllusiveC4/Curios |
 
-Sable's PolyForm Shield terms are especially distinct from Sable Companion's
-MIT terms. Integration with Sable is not permission to redistribute Sable or
-to treat its code as MIT-licensed. The same holds for Sodium, whose client API
-is referenced only to cooperate with its renderer.
-
-The build compiles against Create Aeronautics' classes by extracting its code
-JAR from the bundle the modpack ships (`extractAeronauticsApi` in
-`build.gradle`). That copy exists only in the local build directory; it is
-not packaged into MoveEarth's release JARs.
-
-Classes from Immersive Paintings, Throwable Rope Connector, Warnautics,
-Absolute Kinematics, Create: Sentry Mechanical Arm and Iris are not compiled
-against at all. MoveEarth names them only by string: as `@Pseudo` mixin
-targets, registry ids or reflective lookups, which take effect when the mod is
-present and do nothing when it is absent.
+Lunar is built from the in-tree subproject and is included in both MoveEarth
+distributions as a nested mod. Mekanism is optional. Immersive Paintings and
+Iris use conditional runtime hooks, and Sodium is referenced through its
+client API. EMI, You're in Grave Danger (YIGD), and FramedBlocks are
+optional integrations supplied separately by the modpack.
 
 ## Cold Sweat API
 
@@ -213,27 +198,6 @@ project.
 - Copyright: Momo Softworks / Mikul
 - License: GNU General Public License version 3 with the upstream additional
   API/library-use permission
-
-## Create: Rock & Stone
-
-This project compiles against Create: Rock & Stone so that ore deposits can be
-confined to a region. Only its public classes are referenced at build time; the
-mod is an optional runtime dependency supplied by the target modpack, and no
-Rock & Stone code or assets are copied into or bundled with this project.
-
-- Component: Create: Rock & Stone v1.3.1 for Minecraft 1.21.1
-- Source: https://github.com/BMasta/create-rns
-- Copyright: BMasta and contributors
-- License: GNU Lesser General Public License version 3
-
-## Ponder
-
-This project compiles against Ponder because Create's block entities implement
-one of its interfaces. Ponder is a required dependency of Create itself and is
-supplied by the target modpack; no Ponder code or assets are bundled here.
-
-- Component: Ponder 2.4.0 for Minecraft 1.21.1
-- License: as published by the Create team
 
 ## Menu click and hover audio (CC0)
 
@@ -260,12 +224,6 @@ CC0: https://creativecommons.org/publicdomain/zero/1.0/
 
 ## Third-party dependencies
 
-Minecraft, NeoForge, FMIC, CIBR and other third-party libraries,
-mods, and data packs retain their respective licenses. They are not
-relicensed by this project. Bundling a separately licensed component does not
-change that component's license or attribution requirements.
-
-The FMIC-WolfeinRace, Charge into Battle: Reboot, and TaCZ: Classics Reborn
-GunPack archives are not distributed in this repository or in this project's
-release JAR. The client prompt only links to their selected official
-CurseForge file pages and copies archives the user supplies locally.
+Minecraft, NeoForge, and other third-party libraries, mods, and data packs
+retain their respective licenses. Bundled third-party components remain subject
+to their own license and attribution requirements.

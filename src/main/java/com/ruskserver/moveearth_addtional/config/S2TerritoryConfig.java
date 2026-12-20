@@ -12,21 +12,21 @@ public final class S2TerritoryConfig {
     private static final ModConfigSpec.IntValue VEHICLE_REPAIR_EMERGENCY_INTERVAL;
     private static final ModConfigSpec.IntValue VEHICLE_REPAIR_NORMAL_INTERVAL;
     private static final ModConfigSpec.IntValue BREACH_REPAIR_SECONDS;
-    private static final ModConfigSpec.DoubleValue CBC_DIRECT_CORE_MULTIPLIER;
     private static final ModConfigSpec.BooleanValue CORE_SABOTAGE_ENABLED;
 
     private static final ModConfigSpec.IntValue CHUNKS_PER_COIN;
+    private static final ModConfigSpec.LongValue UPKEEP_PER_CLAIM_CHUNK;
+    private static final ModConfigSpec.LongValue UPKEEP_PER_SKY_ISLAND;
     private static final ModConfigSpec.LongValue OUTPOST_BASE_COST;
     private static final ModConfigSpec.LongValue VEHICLE_CORE_COST;
     private static final ModConfigSpec.LongValue DETECTOR_UPKEEP_COST;
     private static final ModConfigSpec.IntValue VEHICLE_CORE_HEALTH;
-    private static final ModConfigSpec.BooleanValue SABLE_VOID_FAILSAFE_ENABLED;
-    private static final ModConfigSpec.IntValue SABLE_VOID_TRIGGER_DEPTH;
-    private static final ModConfigSpec.IntValue SABLE_RESCUE_CLEARANCE;
-    private static final ModConfigSpec.IntValue SABLE_RESCUE_COOLDOWN;
-    private static final ModConfigSpec.IntValue SABLE_RESCUE_ATTEMPTS;
-    private static final ModConfigSpec.IntValue SABLE_RESCUE_REARM;
-    private static final ModConfigSpec.IntValue CAPITAL_RELOCATION_COOLDOWN;
+    private static final ModConfigSpec.BooleanValue LUNAR_VOID_FAILSAFE_ENABLED;
+    private static final ModConfigSpec.IntValue LUNAR_VOID_TRIGGER_DEPTH;
+    private static final ModConfigSpec.IntValue LUNAR_RESCUE_CLEARANCE;
+    private static final ModConfigSpec.IntValue LUNAR_RESCUE_COOLDOWN;
+    private static final ModConfigSpec.IntValue LUNAR_RESCUE_ATTEMPTS;
+    private static final ModConfigSpec.IntValue LUNAR_RESCUE_REARM;
     private static final ModConfigSpec.IntValue UPKEEP_CYCLE_HOURS;
     private static final ModConfigSpec.IntValue UPKEEP_RETRY_MINUTES;
     private static final ModConfigSpec.IntValue UPKEEP_WEAKEN_AFTER_HOURS;
@@ -40,27 +40,6 @@ public final class S2TerritoryConfig {
     private static final ModConfigSpec.DoubleValue CORE_REGEN_PERCENT;
     private static final ModConfigSpec.DoubleValue OVERDUE_DAMAGE_MULTIPLIER;
     private static final ModConfigSpec.IntValue OVERDUE_TERRITORY_RADIUS_PERCENT;
-    private static final ModConfigSpec.IntValue CBC_SHOT_DAMAGE;
-    private static final ModConfigSpec.IntValue CBC_AP_SHOT_DAMAGE;
-    private static final ModConfigSpec.IntValue CBC_HE_SHELL_DAMAGE;
-    private static final ModConfigSpec.IntValue CBC_AP_SHELL_DAMAGE;
-    private static final ModConfigSpec.IntValue CBC_MORTAR_DAMAGE;
-    private static final ModConfigSpec.IntValue CBC_FRAGMENTATION_DAMAGE;
-    private static final ModConfigSpec.IntValue CBC_AUTOCANNON_DAMAGE;
-    private static final ModConfigSpec.IntValue CBC_AP_AUTOCANNON_VEHICLE_CORE_DAMAGE;
-    private static final ModConfigSpec.IntValue CBC_MACHINE_GUN_DAMAGE;
-    private static final ModConfigSpec.IntValue CBC_UTILITY_DAMAGE;
-    private static final ModConfigSpec.DoubleValue CBC_CORE_DAMAGE_MULTIPLIER;
-    private static final ModConfigSpec.IntValue CBC_PROTECTED_BLAST_RADIUS;
-    private static final ModConfigSpec.IntValue WARNAUTICS_SMALL_DAMAGE;
-    private static final ModConfigSpec.IntValue WARNAUTICS_SEA_DAMAGE;
-    private static final ModConfigSpec.IntValue WARNAUTICS_MEDIUM_DAMAGE;
-    private static final ModConfigSpec.IntValue WARNAUTICS_LARGE_DAMAGE;
-    private static final ModConfigSpec.IntValue WARNAUTICS_MOAB_DAMAGE;
-    private static final ModConfigSpec.IntValue WARNAUTICS_C4_PRIMARY_DAMAGE;
-    private static final ModConfigSpec.IntValue WARNAUTICS_C4_SPLASH_DAMAGE;
-    private static final ModConfigSpec.IntValue WARNAUTICS_C4_CORE_DAMAGE;
-    private static final ModConfigSpec.IntValue WARNAUTICS_CORE_RADIUS;
     private static final ModConfigSpec.IntValue SIEGE_INITIAL_LOCK_SECONDS;
     private static final ModConfigSpec.IntValue SIEGE_ROLLING_SECONDS;
     private static final ModConfigSpec.IntValue SIEGE_CONTEST_HOLD_SECONDS;
@@ -78,7 +57,6 @@ public final class S2TerritoryConfig {
     private static final ModConfigSpec.DoubleValue SIEGE_SETTLEMENT_RECOVERY_PERCENT;
     private static final ModConfigSpec.IntValue PEACE_PROPOSAL_SECONDS;
     private static final ModConfigSpec.IntValue PEACE_TRUCE_SECONDS;
-    private static final ModConfigSpec.IntValue VAULT_CHANGE_COOLDOWN_SECONDS;
     private static final ModConfigSpec.IntValue OFFLINE_DEFENSE_GRACE_MINUTES;
     private static final ModConfigSpec.IntValue OFFLINE_DEFENSE_DAMAGE_DIVISOR;
     private static final ModConfigSpec.IntValue LONG_ABSENCE_FULL_DAYS;
@@ -104,6 +82,10 @@ public final class S2TerritoryConfig {
         BUILDER.push("s2Territory");
         BUILDER.push("upkeep");
         CHUNKS_PER_COIN = BUILDER.defineInRange("chunksPerGoldCoin", 8, 1, 4096);
+        UPKEEP_PER_CLAIM_CHUNK = BUILDER.comment("Territory upkeep in TC per claimed chunk per cycle after migration.")
+                .defineInRange("tcPerClaimedChunk", 1L, 0L, 1_000_000L);
+        UPKEEP_PER_SKY_ISLAND = BUILDER.comment("Territory upkeep in TC per controlled sky island per cycle.")
+                .defineInRange("tcPerSkyIsland", 8L, 0L, 1_000_000L);
         OUTPOST_BASE_COST = BUILDER.defineInRange("outpostBaseGoldCost", 8L, 0L, 1_000_000L);
         VEHICLE_CORE_COST = BUILDER.comment("Gold coins charged per registered vehicle core each upkeep cycle.")
                 .defineInRange("vehicleCoreGoldCost", 6L, 0L, 1_000_000L);
@@ -133,8 +115,6 @@ public final class S2TerritoryConfig {
         VEHICLE_REPAIR_EMERGENCY_INTERVAL = BUILDER.defineInRange("vehicleEmergencyRepairIntervalSeconds", 5, 1, 3600);
         VEHICLE_REPAIR_NORMAL_INTERVAL = BUILDER.defineInRange("vehicleNormalRepairIntervalSeconds", 2, 1, 3600);
         CAPITAL_CORE_HEALTH = BUILDER.defineInRange("capitalMaxHealth", 2000, 1, 10_000_000);
-        CAPITAL_RELOCATION_COOLDOWN = BUILDER.comment("Open-time minutes between owner-confirmed swaps of a capital and an existing outpost.")
-                .defineInRange("capitalRelocationCooldownOpenMinutes", 1440, 0, 525600);
         OUTPOST_CORE_HEALTH = BUILDER.defineInRange("outpostMaxHealth", 1000, 1, 10_000_000);
         VEHICLE_CORE_HEALTH = BUILDER.defineInRange("vehicleMaxHealth", 600, 1, 10_000_000);
         CORE_REGEN_DELAY_SECONDS = BUILDER.defineInRange("regenDelaySeconds", 300, 0, 86400);
@@ -151,82 +131,29 @@ public final class S2TerritoryConfig {
                 .defineInRange("capitalWallSearchRange", 80, 32, 96);
         BUILDER.pop();
 
-        BUILDER.push("sableSafety");
-        SABLE_VOID_FAILSAFE_ENABLED = BUILDER.comment(
-                "Rescue Sable bodies that tunnel below the dimension build floor due to failed collision handling.",
+        BUILDER.push("lunarSafety");
+        LUNAR_VOID_FAILSAFE_ENABLED = BUILDER.comment(
+                "Rescue Lunar hulls that tunnel below the dimension build floor due to failed collision handling.",
                 "Only chains with a physical vehicle core, active raid or nearby/onboard player are rescued; detached debris is not bounced back up.")
                 .define("voidFailsafeEnabled", true);
-        SABLE_VOID_TRIGGER_DEPTH = BUILDER.comment(
+        LUNAR_VOID_TRIGGER_DEPTH = BUILDER.comment(
                 "Rescue begins after any connected body's physical bounds pass this many blocks below the build floor.")
                 .defineInRange("voidTriggerDepthBlocks", 4, 0, 64);
-        SABLE_RESCUE_CLEARANCE = BUILDER.comment(
+        LUNAR_RESCUE_CLEARANCE = BUILDER.comment(
                 "Empty vertical clearance added above the highest loaded terrain below the rescued craft.")
                 .defineInRange("voidRescueClearanceBlocks", 3, 1, 32);
-        SABLE_RESCUE_COOLDOWN = BUILDER.comment("Minimum seconds between attempts on the same connected craft, including failed attempts.")
+        LUNAR_RESCUE_COOLDOWN = BUILDER.comment("Minimum seconds between attempts on the same connected craft, including failed attempts.")
                 .defineInRange("voidRescueCooldownSeconds", 60, 5, 3600);
-        SABLE_RESCUE_ATTEMPTS = BUILDER.comment("Suspend automatic rescue after this many attempts until the craft stays above the floor long enough to rearm.")
+        LUNAR_RESCUE_ATTEMPTS = BUILDER.comment("Suspend automatic rescue after this many attempts until the craft stays above the floor long enough to rearm.")
                 .defineInRange("voidRescueMaxAttempts", 3, 1, 10);
-        SABLE_RESCUE_REARM = BUILDER.comment("Continuous seconds safely above the build floor required to clear the rescue attempt budget.")
+        LUNAR_RESCUE_REARM = BUILDER.comment("Continuous seconds safely above the build floor required to clear the rescue attempt budget.")
                 .defineInRange("voidRescueRearmSeconds", 30, 10, 3600);
         BUILDER.pop();
 
-        BUILDER.push("cbcDamage");
-        CBC_DIRECT_CORE_MULTIPLIER = BUILDER.comment(
-                "Extra multiplier for heavy projectile point hits on exposed territory cores only. No splash, vehicle or entity bonus.")
-                .defineInRange("directTerritoryCoreMultiplier", 2.5D, 0.0D, 100.0D);
+        BUILDER.push("siege");
         BREACH_REPAIR_SECONDS = BUILDER.comment(
                 "After reinforcement takes damage, repairs and replacement activation wait this long. Zero disables.")
                 .defineInRange("breachRepairDelaySeconds", 60, 0, 3600);
-        CBC_SHOT_DAMAGE = BUILDER.defineInRange("solidShotImpact", 48, 0, 100000);
-        CBC_AP_SHOT_DAMAGE = BUILDER.defineInRange("armorPiercingShotImpact", 96, 0, 100000);
-        CBC_HE_SHELL_DAMAGE = BUILDER.defineInRange("highExplosiveShellImpact", 40, 0, 100000);
-        CBC_AP_SHELL_DAMAGE = BUILDER.defineInRange("armorPiercingShellImpact", 72, 0, 100000);
-        CBC_MORTAR_DAMAGE = BUILDER.defineInRange("mortarImpact", 30, 0, 100000);
-        CBC_FRAGMENTATION_DAMAGE = BUILDER.comment(
-                "Damage per individual fragment hit. Fragment bursts are never treated as repeated area blasts.")
-                .defineInRange("fragmentHit", 1, 0, 100000);
-        CBC_AUTOCANNON_DAMAGE = BUILDER.comment(
-                "Damage per AP autocannon hit. Rapid-fire ammunition cannot damage territory cores.")
-                .defineInRange("apAutocannonHit", 3, 0, 100000);
-        CBC_AP_AUTOCANNON_VEHICLE_CORE_DAMAGE = BUILDER.comment(
-                "Damage from a direct AP autocannon hit on a vehicle core. Does not affect territory cores or blast areas.",
-                "Set to zero to disable rapid-fire vehicle core damage.")
-                .defineInRange("apAutocannonVehicleCoreDirectHit", 4, 0, 100000);
-        CBC_MACHINE_GUN_DAMAGE = BUILDER.comment(
-                "Damage per machine-gun bullet hit. Machine-gun bullets cannot damage territory cores.")
-                .defineInRange("machineGunHit", 1, 0, 100000);
-        CBC_UTILITY_DAMAGE = BUILDER.defineInRange("utilityProjectile", 1, 0, 100000);
-        CBC_CORE_DAMAGE_MULTIPLIER = BUILDER.comment(
-                "Multiplier applied only when a heavy CBC projectile directly damages an exposed territory core.")
-                .defineInRange("coreDamageMultiplier", 1.0D, 0.0D, 100.0D);
-        CBC_PROTECTED_BLAST_RADIUS = BUILDER.comment(
-                "Radius scanned before CBC explosive terrain transforms; protected hits are handled by MoveEarth.",
-                "Every unoccluded reinforcement inside this radius takes the full shell damage (there is no falloff),",
-                "so a wide radius makes shooting the ground in front of a wall beat a direct hit. Keep it small.")
-                .defineInRange("protectedBlastRadiusBlocks", 4, 1, 32);
-        BUILDER.pop();
-
-        BUILDER.push("warnauticsDamage");
-        WARNAUTICS_SMALL_DAMAGE = BUILDER.defineInRange("smallBomb", 16, 0, 100000);
-        WARNAUTICS_SEA_DAMAGE = BUILDER.defineInRange("seaBomb", 32, 0, 100000);
-        WARNAUTICS_MEDIUM_DAMAGE = BUILDER.defineInRange("mediumBomb", 40, 0, 100000);
-        WARNAUTICS_LARGE_DAMAGE = BUILDER.defineInRange("largeBomb", 72, 0, 100000);
-        WARNAUTICS_MOAB_DAMAGE = BUILDER.defineInRange("moab", 96, 0, 100000);
-        WARNAUTICS_C4_PRIMARY_DAMAGE = BUILDER.comment(
-                "Focused damage to the reinforced support face of an attributable C4 charge.")
-                .defineInRange("c4Primary", 64, 0, 100000);
-        WARNAUTICS_C4_SPLASH_DAMAGE = BUILDER.comment(
-                "Damage to other reinforced blocks in a C4 blast. Also used when its support cannot be identified.")
-                .defineInRange("c4Splash", 8, 0, 100000);
-        WARNAUTICS_C4_CORE_DAMAGE = BUILDER.comment(
-                "Maximum damage from directly adjacent C4 to an exposed core. Mines never damage cores.")
-                .defineInRange("c4ExposedCore", 16, 0, 100000);
-        WARNAUTICS_CORE_RADIUS = BUILDER.comment(
-                "Maximum radius considered for exposed-core damage from Warnautics bombs.")
-                .defineInRange("exposedCoreRadiusBlocks", 12, 1, 64);
-        BUILDER.pop();
-
-        BUILDER.push("siege");
         CORE_SABOTAGE_ENABLED = BUILDER.comment(
                 "Allow welder sabotage of exposed enemy cores: 4 TNT, 20s planting, 40s fuse, 5s defuse, 20% core HP.")
                 .define("coreSabotageEnabled", true);
@@ -291,9 +218,6 @@ public final class S2TerritoryConfig {
                 "Kept level with settlementTruceSeconds so a truce means the same length",
                 "of protection however it was reached.")
                 .defineInRange("peaceTruceSeconds", 14400, 0, 2592000);
-        VAULT_CHANGE_COOLDOWN_SECONDS = BUILDER.comment(
-                "Server-open seconds before an already configured vault chunk can be changed again.")
-                .defineInRange("vaultChangeCooldownSeconds", 3600, 0, 2592000);
         BUILDER.pop();
 
         BUILDER.push("offlineDefense");
@@ -349,6 +273,9 @@ public final class S2TerritoryConfig {
     private S2TerritoryConfig() { }
 
     public static int chunksPerCoin() { return CHUNKS_PER_COIN.getAsInt(); }
+    public static long upkeepPerSkyIsland() { return UPKEEP_PER_SKY_ISLAND.getAsLong(); }
+
+    public static long upkeepPerClaimChunk() { return UPKEEP_PER_CLAIM_CHUNK.getAsLong(); }
     public static long outpostBaseCost() { return OUTPOST_BASE_COST.getAsLong(); }
     public static long vehicleCoreCost() { return VEHICLE_CORE_COST.getAsLong(); }
     public static long upkeepCycleMillis() { return UPKEEP_CYCLE_HOURS.getAsInt() * 3_600_000L; }
@@ -368,40 +295,17 @@ public final class S2TerritoryConfig {
     public static int vehicleEmergencyRepairCap() { return VEHICLE_REPAIR_CAP.getAsInt(); }
     public static long vehicleEmergencyRepairTicks() { return VEHICLE_REPAIR_EMERGENCY_INTERVAL.getAsInt() * 20L; }
     public static long vehicleNormalRepairTicks() { return VEHICLE_REPAIR_NORMAL_INTERVAL.getAsInt() * 20L; }
-    public static boolean sableVoidFailsafeEnabled() { return SABLE_VOID_FAILSAFE_ENABLED.getAsBoolean(); }
-    public static int sableVoidTriggerDepth() { return SABLE_VOID_TRIGGER_DEPTH.getAsInt(); }
-    public static long sableRescueCooldownTicks() { return SABLE_RESCUE_COOLDOWN.getAsInt() * 20L; }
-    public static int sableRescueMaxAttempts() { return SABLE_RESCUE_ATTEMPTS.getAsInt(); }
-    public static long sableRescueRearmTicks() { return SABLE_RESCUE_REARM.getAsInt() * 20L; }
-    public static long capitalRelocationCooldownTicks() { return CAPITAL_RELOCATION_COOLDOWN.getAsInt() * 1200L; }
-    public static int sableRescueClearance() { return SABLE_RESCUE_CLEARANCE.getAsInt(); }
+    public static boolean lunarVoidFailsafeEnabled() { return LUNAR_VOID_FAILSAFE_ENABLED.getAsBoolean(); }
+    public static int lunarVoidTriggerDepth() { return LUNAR_VOID_TRIGGER_DEPTH.getAsInt(); }
+    public static long lunarRescueCooldownTicks() { return LUNAR_RESCUE_COOLDOWN.getAsInt() * 20L; }
+    public static int lunarRescueMaxAttempts() { return LUNAR_RESCUE_ATTEMPTS.getAsInt(); }
+    public static long lunarRescueRearmTicks() { return LUNAR_RESCUE_REARM.getAsInt() * 20L; }
+    public static int lunarRescueClearance() { return LUNAR_RESCUE_CLEARANCE.getAsInt(); }
     public static long coreRegenDelayTicks() { return CORE_REGEN_DELAY_SECONDS.getAsInt() * 20L; }
     public static long coreRegenIntervalTicks() { return CORE_REGEN_INTERVAL_SECONDS.getAsInt() * 20L; }
     public static double coreRegenPercent() { return CORE_REGEN_PERCENT.getAsDouble(); }
-    public static int cbcShotDamage() { return CBC_SHOT_DAMAGE.getAsInt(); }
     public static long breachRepairDelayTicks() { return BREACH_REPAIR_SECONDS.getAsInt() * 20L; }
-    public static double cbcDirectCoreMultiplier() { return CBC_DIRECT_CORE_MULTIPLIER.getAsDouble(); }
     public static boolean coreSabotageEnabled() { return CORE_SABOTAGE_ENABLED.getAsBoolean(); }
-    public static int cbcApShotDamage() { return CBC_AP_SHOT_DAMAGE.getAsInt(); }
-    public static int cbcHeShellDamage() { return CBC_HE_SHELL_DAMAGE.getAsInt(); }
-    public static int cbcApShellDamage() { return CBC_AP_SHELL_DAMAGE.getAsInt(); }
-    public static int cbcMortarDamage() { return CBC_MORTAR_DAMAGE.getAsInt(); }
-    public static int cbcFragmentationDamage() { return CBC_FRAGMENTATION_DAMAGE.getAsInt(); }
-    public static int cbcAutocannonDamage() { return CBC_AUTOCANNON_DAMAGE.getAsInt(); }
-    public static int cbcApAutocannonVehicleCoreDamage() { return CBC_AP_AUTOCANNON_VEHICLE_CORE_DAMAGE.getAsInt(); }
-    public static int cbcMachineGunDamage() { return CBC_MACHINE_GUN_DAMAGE.getAsInt(); }
-    public static int cbcUtilityDamage() { return CBC_UTILITY_DAMAGE.getAsInt(); }
-    public static double cbcCoreDamageMultiplier() { return CBC_CORE_DAMAGE_MULTIPLIER.getAsDouble(); }
-    public static int cbcProtectedBlastRadius() { return CBC_PROTECTED_BLAST_RADIUS.getAsInt(); }
-    public static int warnauticsSmallDamage() { return WARNAUTICS_SMALL_DAMAGE.getAsInt(); }
-    public static int warnauticsSeaDamage() { return WARNAUTICS_SEA_DAMAGE.getAsInt(); }
-    public static int warnauticsMediumDamage() { return WARNAUTICS_MEDIUM_DAMAGE.getAsInt(); }
-    public static int warnauticsLargeDamage() { return WARNAUTICS_LARGE_DAMAGE.getAsInt(); }
-    public static int warnauticsMoabDamage() { return WARNAUTICS_MOAB_DAMAGE.getAsInt(); }
-    public static int warnauticsC4PrimaryDamage() { return WARNAUTICS_C4_PRIMARY_DAMAGE.getAsInt(); }
-    public static int warnauticsC4SplashDamage() { return WARNAUTICS_C4_SPLASH_DAMAGE.getAsInt(); }
-    public static int warnauticsC4CoreDamage() { return WARNAUTICS_C4_CORE_DAMAGE.getAsInt(); }
-    public static int warnauticsCoreRadius() { return WARNAUTICS_CORE_RADIUS.getAsInt(); }
     public static long siegeInitialLockTicks() { return SIEGE_INITIAL_LOCK_SECONDS.getAsInt() * 20L; }
     public static long siegeRollingTicks() { return SIEGE_ROLLING_SECONDS.getAsInt() * 20L; }
     public static long siegeContestHoldTicks() {
@@ -428,7 +332,6 @@ public final class S2TerritoryConfig {
     public static double siegeSettlementRecoveryPercent() { return SIEGE_SETTLEMENT_RECOVERY_PERCENT.getAsDouble(); }
     public static long peaceProposalTicks() { return PEACE_PROPOSAL_SECONDS.getAsInt() * 20L; }
     public static long peaceTruceTicks() { return PEACE_TRUCE_SECONDS.getAsInt() * 20L; }
-    public static long vaultChangeCooldownTicks() { return VAULT_CHANGE_COOLDOWN_SECONDS.getAsInt() * 20L; }
     public static long offlineDefenseGraceMillis() { return OFFLINE_DEFENSE_GRACE_MINUTES.getAsInt() * 60_000L; }
     public static int offlineDefenseDamageDivisor() { return OFFLINE_DEFENSE_DAMAGE_DIVISOR.getAsInt(); }
     public static long longAbsenceFullStrengthMillis() { return daysToMillis(LONG_ABSENCE_FULL_DAYS.getAsInt()); }

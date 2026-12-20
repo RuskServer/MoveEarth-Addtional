@@ -42,6 +42,36 @@ public final class JobEvents {
     private static final long HARVEST_VERIFICATION_TICKS = 2L;
     private static final Map<PendingHarvestKey, PendingHarvest> PENDING_HARVESTS = new HashMap<>();
 
+    @SubscribeEvent
+    public static void onMiningSpeed(PlayerEvent.BreakSpeed event) {
+        if(event.getEntity() instanceof ServerPlayer p && event.getPosition().isPresent()
+                && SkillEffects.natural(p,event.getPosition().get(),event.getState())) {
+            event.setNewSpeed(event.getNewSpeed()*(float)(1+SkillEffects.action(p,0)/100));
+        }
+    }
+
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void onHarvestDrops(net.neoforged.neoforge.event.level.BlockDropsEvent event) {
+        if(event.isCanceled() || !(event.getBreaker() instanceof ServerPlayer p) || p.isCreative() || p.isSpectator()) return;
+        if(!new Harvest(event.getPos(),p.level().getGameTime()).equals(HARVESTS.remove(p))) return;
+        var state=event.getState();
+        var block=state.getBlock();
+        int branch;
+        if(block instanceof net.minecraft.world.level.block.CropBlock crop && crop.isMaxAge(state)) branch=13;
+        else if(state.is(net.minecraft.world.level.block.Blocks.MELON)||state.is(net.minecraft.world.level.block.Blocks.PUMPKIN)) branch=15;
+        else return;
+        for(var drop:event.getDrops()) {
+            var stack=drop.getItem();
+            if(!stack.is(net.minecraft.world.item.Items.WHEAT) && !stack.is(net.minecraft.world.item.Items.CARROT)
+                && !stack.is(net.minecraft.world.item.Items.POTATO) && !stack.is(net.minecraft.world.item.Items.MELON_SLICE)
+                && !stack.is(net.minecraft.world.item.Items.PUMPKIN)) continue;
+            if(stack.getCount()<stack.getMaxStackSize() && SkillEffects.roll(p,branch)) stack.grow(1);
+        }
+    }
+
+    private record Harvest(BlockPos pos,long tick) {}
+    private static final Map<ServerPlayer,Harvest> HARVESTS=new java.util.WeakHashMap<>();
+
     private JobEvents() {
     }
 
@@ -63,6 +93,7 @@ public final class JobEvents {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         JobProgressBossBar.tick();
+        if(event.getServer().getTickCount()%20==0) JobProgressSavedData.get(event.getServer()).refresh(event.getServer());
         GunDisassemblyAttribution.purge(event.getServer());
         verifyPendingHarvests(event.getServer());
     }
@@ -131,6 +162,7 @@ public final class JobEvents {
             if (reward > 0) {
                 JobService.INSTANCE.awardBlockBreak(player, definition, reward);
                 if ("farmer".equals(definition.id().getPath())) {
+                    HARVESTS.put(player,new Harvest(event.getPos().immutable(),level.getGameTime()));
                     ModCriteria.trigger(player, ModCriteria.CROP_HARVESTED);
                     HarvestFestival.harvest(player, state);
                 }
@@ -151,7 +183,7 @@ public final class JobEvents {
         for (JobDefinition definition : JobDefinitions.INSTANCE.all()) {
             double reward = definition.entityKillXp(event.getEntity().getType());
             if (reward > 0) {
-                JobService.INSTANCE.awardAction(player, definition, reward);
+                JobService.INSTANCE.awardAction(player, definition, reward, "討伐");
             }
         }
     }
@@ -167,7 +199,7 @@ public final class JobEvents {
         for (JobDefinition definition : JobDefinitions.INSTANCE.all()) {
             double reward = definition.entityBreedXp(event.getParentA().getType());
             if (reward > 0) {
-                JobService.INSTANCE.awardAction(player, definition, reward);
+                JobService.INSTANCE.awardAction(player, definition, reward, "繁殖");
             }
         }
     }
@@ -185,7 +217,7 @@ public final class JobEvents {
             if (reward > 0) {
                 // Reward per completed crafting action, not per output stack size. This avoids recipes
                 // producing many items at once multiplying XP unexpectedly.
-                JobService.INSTANCE.awardAction(player, definition, reward);
+                JobService.INSTANCE.awardAction(player, definition, reward, "craft:" + event.getCrafting().getItem().getDescriptionId());
             }
         }
     }
@@ -254,7 +286,7 @@ public final class JobEvents {
                     .noneMatch(reward -> reward.definition().blockBreakXp(current) > 0);
             if (harvested) {
                 for (PendingJobReward reward : pending.rewards()) {
-                    JobService.INSTANCE.awardAction(player, reward.definition(), reward.xp());
+                    JobService.INSTANCE.awardAction(player, reward.definition(), reward.xp(), "収穫");
                     if ("farmer".equals(reward.definition().id().getPath())) {
                         ModCriteria.trigger(player, ModCriteria.CROP_HARVESTED);
                         HarvestFestival.harvest(player, pending.state());

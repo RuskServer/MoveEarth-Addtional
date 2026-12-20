@@ -61,6 +61,25 @@ class TaczOfficialCompatibilityTest {
         assertEquals(1,read(ROOT+"client/renderer/scope/ScopeLensRenderer$Lens").methods.stream().filter(m->m.name.equals("<init>")).count());
     }
 
+    @Test void lunarHookStillCoversTheTaczBlockTrace() throws IOException {
+        var trace = read(ROOT + "util/block/BlockRayTrace");
+        method(trace, "canPassThrough", "(Lnet/minecraft/world/level/block/state/BlockState;)Z");
+        var target = method(trace, "rayTraceBlocks",
+                "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ClipContext;)Lnet/minecraft/world/phys/BlockHitResult;");
+        assertTrue(read(ROOT + "entity/EntityKineticBullet").methods.stream()
+                .flatMap(m -> calls(m).stream()).anyMatch(c -> c.owner.equals(trace.name)
+                        && c.name.equals(target.name) && c.desc.equals(target.desc)));
+    }
+
+    @Test void sableCompatibilityGateControlsTheBulletBlockRayTrace() throws IOException {
+        var sable = read(ROOT + "compat/sable/SableCompat");
+        method(sable, "isEnabled", "()Z");
+        var rayTrace = method(read(ROOT + "util/block/BlockRayTrace"), "rayTraceBlocks",
+                "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ClipContext;)Lnet/minecraft/world/phys/BlockHitResult;");
+        assertTrue(calls(rayTrace).stream().anyMatch(call ->
+                call.owner.equals(sable.name) && call.name.equals("isEnabled") && call.desc.equals("()Z")));
+    }
+
     @Test void upstreamInitializesStencilBeforeItemRendering() throws IOException {
         var helper=read(ROOT+"util/RenderHelper");
         var initialize=method(helper,"initializeItemEntityStencil","()V");

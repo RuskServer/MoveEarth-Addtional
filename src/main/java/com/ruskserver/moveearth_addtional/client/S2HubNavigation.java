@@ -7,14 +7,15 @@ import java.util.List;
 
 /** Client-only information architecture layered over the stable S2 network tabs. */
 final class S2HubNavigation {
-    enum Section { HOME, TERRITORY, FINANCE, PEOPLE, DIPLOMACY, WAR, RECOVERY, REGION }
+    enum Section { HOME, TERRITORY, FINANCE, PEOPLE, GOVERNANCE, DIPLOMACY, WAR, REGION }
 
     enum Page {
         HOME(Section.HOME),
         TERRITORY(Section.TERRITORY), FINANCE(Section.FINANCE),
         MEMBERS(Section.PEOPLE), ROLES(Section.PEOPLE),
         RELATIONS(Section.DIPLOMACY), PEACE(Section.DIPLOMACY),
-        SIEGES(Section.WAR), PRISONERS(Section.WAR), RECOVERY(Section.RECOVERY),
+        GOVERNANCE(Section.GOVERNANCE),
+        SIEGES(Section.WAR), PRISONERS(Section.WAR), DISPATCH(Section.WAR),
         REGION(Section.REGION);
 
         private final Section section;
@@ -37,8 +38,8 @@ final class S2HubNavigation {
         DEFAULT_PAGES.put(Section.FINANCE, Page.FINANCE);
         DEFAULT_PAGES.put(Section.PEOPLE, Page.MEMBERS);
         DEFAULT_PAGES.put(Section.DIPLOMACY, Page.RELATIONS);
+        DEFAULT_PAGES.put(Section.GOVERNANCE,Page.GOVERNANCE);
         DEFAULT_PAGES.put(Section.WAR, Page.SIEGES);
-        DEFAULT_PAGES.put(Section.RECOVERY, Page.RECOVERY);
         DEFAULT_PAGES.put(Section.REGION, Page.REGION);
         for (Section section : Section.values()) {
             PAGES.put(section, List.of(Page.values()).stream()
@@ -64,9 +65,8 @@ final class S2HubNavigation {
         return selectedPages.get(section);
     }
 
-    /** Recovery was previously a public war subpage; splitting its menu must not change access. */
     boolean allowsUnaffiliatedView() {
-        return section == Section.WAR || section == Section.RECOVERY;
+        return section == Section.WAR;
     }
 
     List<Page> pages() {
@@ -95,8 +95,8 @@ final class S2HubNavigation {
             case HOME, TERRITORY, FINANCE -> S2HubTab.OVERVIEW;
             case MEMBERS -> S2HubTab.MEMBERS;
             case ROLES -> S2HubTab.ROLES;
-            case RELATIONS -> S2HubTab.DIPLOMACY;
-            case PEACE, SIEGES, PRISONERS, RECOVERY -> S2HubTab.SIEGE;
+            case RELATIONS, GOVERNANCE -> S2HubTab.DIPLOMACY;
+            case PEACE, SIEGES, PRISONERS, DISPATCH -> S2HubTab.SIEGE;
             case REGION -> S2HubTab.REGION;
         };
     }

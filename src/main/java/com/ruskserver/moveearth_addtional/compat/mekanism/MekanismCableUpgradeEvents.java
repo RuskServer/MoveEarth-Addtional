@@ -1,6 +1,5 @@
 package com.ruskserver.moveearth_addtional.compat.mekanism;
 
-import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -11,11 +10,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /** Server-authoritative guard for Mekanism's alloy-on-transmitter shortcut. */
-@EventBusSubscriber(modid = Moveearth_addtional.MODID)
 public final class MekanismCableUpgradeEvents {
     private MekanismCableUpgradeEvents() {
     }

@@ -3,10 +3,6 @@
     {
       "type": "neoforge:mod_loaded",
       "modid": "mekanism"
-    },
-    {
-      "type": "neoforge:mod_loaded",
-      "modid": "electroenergetics"
     }
   ],
   "type": "minecraft:crafting_shaped",
@@ -19,7 +15,7 @@
       "item": "mekanism:basic_universal_cable"
     },
     "W": {
-      "item": "electroenergetics:insulated_wire"
+      "item": "minecraft:copper_ingot"
     }
   },
   "pattern": [

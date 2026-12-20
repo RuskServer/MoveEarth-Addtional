@@ -1,0 +1,65 @@
+newmtl ink
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/black
+newmtl rubber
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/carbon
+newmtl carbon
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/body
+newmtl iron
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/iron
+newmtl steel
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/steel
+newmtl silver
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/bright
+newmtl white
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/bright
+newmtl blue
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/blue
+newmtl yellow
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/gold
+newmtl gold
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/sun
+newmtl cyan
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/ice
+newmtl green
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/green
+newmtl copper
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/utility/copper

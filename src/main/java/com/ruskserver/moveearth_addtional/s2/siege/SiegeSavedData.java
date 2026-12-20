@@ -112,14 +112,7 @@ public final class SiegeSavedData extends SavedData {
         if (elapsedTicks <= 0L) return new TickResult(List.of(), List.of());
         List<SiegeRecord> initialExpired = new ArrayList<>();
         List<SiegeRecord> rollingExpired = new ArrayList<>();
-        boolean changed = false;
-        var cooldownIterator = retryCooldowns.entrySet().iterator();
-        while (cooldownIterator.hasNext()) {
-            var entry = cooldownIterator.next();
-            long remaining = Math.max(0L, entry.getValue() - elapsedTicks);
-            if (remaining == 0L) cooldownIterator.remove(); else entry.setValue(remaining);
-            changed = true;
-        }
+        boolean changed = advanceCountdowns(retryCooldowns, elapsedTicks);
         var failedIterator = failedCooldowns.entrySet().iterator();
         while (failedIterator.hasNext()) {
             var entry = failedIterator.next();
@@ -130,7 +123,7 @@ public final class SiegeSavedData extends SavedData {
         }
         changed |= advanceCountdowns(nationTruces, elapsedTicks);
         changed |= advanceCountdowns(coreTruces, elapsedTicks);
-        changed |= advancePairCountdowns(peaceTruces, elapsedTicks);
+        changed |= advanceCountdowns(peaceTruces, elapsedTicks);
         var iterator = active.entrySet().iterator();
         while (iterator.hasNext()) {
             var entry = iterator.next();
@@ -262,6 +255,11 @@ public final class SiegeSavedData extends SavedData {
                 .sorted(Comparator.comparing(SiegeRecord::remainingTicks)).toList();
     }
 
+    public SiegeRecord activeNationAttack(UUID attacker, TerritorySavedData.CoreRecord core) {
+        if (attacker == null || core == null) return null;
+        return active.get(new SiegeKey(attacker, false, core.nationId(), core.id()));
+    }
+
     public boolean hasActiveAttack(UUID attackerId, boolean individual, UUID defenderId, UUID coreId) {
         return attackerId != null && defenderId != null && coreId != null
                 && active.containsKey(new SiegeKey(attackerId, individual, defenderId, coreId));
@@ -288,9 +286,18 @@ public final class SiegeSavedData extends SavedData {
     public boolean isCoreFallen(UUID coreId) { return fallen.containsKey(coreId); }
 
     /** Any siege footprint covering this defender's position, including initial lock and live occupation. */
-    public boolean combatAt(UUID defender, ResourceLocation dimension, BlockPos pos,
+    public boolean combatAt(MinecraftServer server, UUID defender, ResourceLocation dimension, BlockPos pos,
                             java.util.function.ToIntFunction<UUID> coreRadius) {
         int x = pos.getX() >> 4, z = pos.getZ() >> 4;
+        var territories = TerritorySavedData.get(server);
+        if (territories.usesChunkClaims()) {
+            var core = territories.controllingCore(server, dimension, pos).orElse(null);
+            if (core == null || !core.nationId().equals(defender)
+                    || !territories.coreControlsChunk(server, core, new net.minecraft.world.level.ChunkPos(pos))) return false;
+            var occupation = fallen.get(core.id());
+            return occupation != null && !occupation.finalized()
+                    || active.values().stream().anyMatch(siege -> siege.coreId().equals(core.id()));
+        }
         for (SiegeRecord siege : active.values()) {
             if (!siege.defenderNation().equals(defender) || !siege.dimension().equals(dimension)) continue;
             if (com.ruskserver.moveearth_addtional.s2.combat.PeaceTerritoryShieldPolicy.insideChunks(
@@ -345,9 +352,13 @@ public final class SiegeSavedData extends SavedData {
         return coreId == null ? 0L : coreTruces.getOrDefault(coreId, 0L);
     }
 
+    private transient MinecraftServer governanceServer;
+
     public boolean isPeaceTruceActive(UUID firstNation, UUID secondNation) {
         return firstNation != null && secondNation != null
-                && peaceTruces.getOrDefault(new DiplomaticPair(firstNation, secondNation), 0L) > 0L;
+                && (peaceTruces.getOrDefault(new DiplomaticPair(firstNation, secondNation), 0L) > 0L
+                    || governanceServer != null && com.ruskserver.moveearth_addtional.s2.governance.GovernanceSavedData
+                            .get(governanceServer).nonAggression(firstNation,secondNation));
     }
 
     public long peaceTruceRemaining(UUID firstNation, UUID secondNation) {
@@ -581,7 +592,18 @@ public final class SiegeSavedData extends SavedData {
         if (offlineDamageCarry.remove(new OfflineDamageKey(dimension, pos.asLong())) != null) setDirty();
     }
 
-    public boolean isReinforcementDisabled(ResourceLocation dimension, BlockPos pos) {
+    public boolean isReinforcementDisabled(MinecraftServer server, ResourceLocation dimension, BlockPos pos) {
+        var territories = TerritorySavedData.get(server);
+        if (territories.usesChunkClaims()) {
+            var core = territories.controllingCore(server, dimension, pos).orElse(null);
+            if (core == null) return false;
+            var chunk = new net.minecraft.world.level.ChunkPos(pos);
+            var record = fallen.get(core.id());
+            if (record == null || !territories.coreControlsChunk(server, core, chunk)) return false;
+            int ring = Math.max(Math.abs(chunk.x - (core.pos().getX() >> 4)),
+                    Math.abs(chunk.z - (core.pos().getZ() >> 4)));
+            return SiegeFallPolicy.protectionDisabled(record.stage(), territories.claimedRadius(core), ring);
+        }
         int chunkX = pos.getX() >> 4;
         int chunkZ = pos.getZ() >> 4;
         for (FallenRecord record : fallen.values()) {
@@ -599,21 +621,7 @@ public final class SiegeSavedData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag activeTag = new ListTag();
-        for (SiegeRecord record : active.values()) {
-            CompoundTag value = new CompoundTag();
-            value.putUUID("Id", record.id());
-            value.putUUID("Attacker", record.attackerNation());
-            value.putBoolean("IndividualAttacker", record.individualAttacker());
-            value.putUUID("Defender", record.defenderNation());
-            value.putUUID("Core", record.coreId());
-            value.putString("Dimension", record.dimension().toString());
-            value.putLong("Pos", record.corePos().asLong());
-            value.putString("Phase", record.phase().name());
-            value.putLong("Remaining", record.remainingTicks());
-            value.putBoolean("OfflineDefenseAllowed", record.offlineDefenseAllowed());
-            value.putLong("HeldTicks", record.heldTicks());
-            activeTag.add(value);
-        }
+        for (SiegeRecord record : active.values()) activeTag.add(saveSiege(record));
         tag.put("Active", activeTag);
         ListTag cooldownTag = new ListTag();
         for (var entry : retryCooldowns.entrySet()) {
@@ -694,13 +702,7 @@ public final class SiegeSavedData extends SavedData {
         for (int index = 0; index < activeTag.size(); index++) {
             CompoundTag value = activeTag.getCompound(index);
             try {
-                SiegeRecord record = new SiegeRecord(value.getUUID("Id"), value.getUUID("Attacker"),
-                        value.getUUID("Defender"), value.getUUID("Core"),
-                        ResourceLocation.parse(value.getString("Dimension")), BlockPos.of(value.getLong("Pos")),
-                        SiegeTimerPolicy.Phase.valueOf(value.getString("Phase")),
-                        Math.max(1L, value.getLong("Remaining")),
-                        value.getBoolean("OfflineDefenseAllowed"), value.getBoolean("IndividualAttacker"),
-                        value.getLong("HeldTicks"));
+                SiegeRecord record = loadSiege(value);
                 data.active.put(new SiegeKey(record.attackerNation(), record.individualAttacker(),
                         record.defenderNation(), record.coreId()), record);
             } catch (RuntimeException ignored) { }
@@ -839,14 +841,16 @@ public final class SiegeSavedData extends SavedData {
     }
 
     public static SiegeSavedData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
+        var data = server.overworld().getDataStorage().computeIfAbsent(
                 new SavedData.Factory<>(SiegeSavedData::new, SiegeSavedData::load, null),
                 "moveearth_sieges");
+        data.governanceServer = server;
+        return data;
     }
 
     public enum AttemptStatus {
         INITIAL_STARTED, ROLLING_STARTED, ROLLING_EXTENDED, ACTIVE_UNCHANGED, RETRY_COOLDOWN, FAILED_COOLDOWN,
-        SETTLEMENT_TRUCE, PEACE_TRUCE, RECOVERY_PROTECTED, START_WINDOW_CLOSED, IGNORED
+        SETTLEMENT_TRUCE, PEACE_TRUCE, START_WINDOW_CLOSED, IGNORED
     }
 
     public record AttemptResult(AttemptStatus status, SiegeRecord siege) {
@@ -925,18 +929,7 @@ public final class SiegeSavedData extends SavedData {
         }
     }
 
-    private static boolean advanceCountdowns(Map<UUID, Long> countdowns, long elapsedTicks) {
-        if (countdowns.isEmpty()) return false;
-        var iterator = countdowns.entrySet().iterator();
-        while (iterator.hasNext()) {
-            var entry = iterator.next();
-            long remaining = Math.max(0L, entry.getValue() - elapsedTicks);
-            if (remaining == 0L) iterator.remove(); else entry.setValue(remaining);
-        }
-        return true;
-    }
-
-    private static boolean advancePairCountdowns(Map<DiplomaticPair, Long> countdowns, long elapsedTicks) {
+    private static <K> boolean advanceCountdowns(Map<K, Long> countdowns, long elapsedTicks) {
         if (countdowns.isEmpty()) return false;
         var iterator = countdowns.entrySet().iterator();
         while (iterator.hasNext()) {

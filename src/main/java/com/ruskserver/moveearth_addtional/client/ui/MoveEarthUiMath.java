@@ -2,6 +2,10 @@ package com.ruskserver.moveearth_addtional.client.ui;
 
 /** Pure layout calculations that can be tested without a Minecraft runtime. */
 public final class MoveEarthUiMath {
+    static int panelExtent(int screen, int maximum) {
+        return Math.max(0, Math.min(maximum, screen - 20));
+    }
+
     private MoveEarthUiMath() {
     }
 

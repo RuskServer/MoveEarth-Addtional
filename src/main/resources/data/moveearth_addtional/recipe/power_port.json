@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["ICI","PWP","ICI"],"key":{"C":{"item":"moveearth_addtional:copper_plate"},"I":{"item":"moveearth_addtional:iron_plate"},"W":{"item":"moveearth_addtional:insulated_copper_wire"},"P":{"item":"moveearth_addtional:power_terminal"}},"result":{"id":"moveearth_addtional:power_port","count":1}}

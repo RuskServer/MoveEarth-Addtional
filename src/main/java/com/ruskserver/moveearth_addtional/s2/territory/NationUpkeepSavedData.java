@@ -19,6 +19,11 @@ public final class NationUpkeepSavedData extends SavedData {
         return accounts.computeIfAbsent(nationId, ignored -> new AccountState());
     }
 
+    long overdueSince(UUID nationId) {
+        AccountState account = accounts.get(nationId);
+        return account == null ? 0L : account.overdueSince();
+    }
+
     public Map<UUID, AccountState> accounts() {
         return Map.copyOf(accounts);
     }

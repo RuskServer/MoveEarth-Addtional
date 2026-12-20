@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    " B "
+  ],
+  "key": {
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_plate"
+    },
+    "P": {
+      "item": "moveearth_addtional:steam_pipe"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:ship_steam_aileron",
+    "count": 1
+  }
+}

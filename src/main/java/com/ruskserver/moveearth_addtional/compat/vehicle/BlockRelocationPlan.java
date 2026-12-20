@@ -10,7 +10,7 @@ import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
- * Per-position metadata that has to follow a block when Sable moves it, as one
+ * Per-position metadata that has to follow a block when Lunar moves it, as one
  * batch.
  *
  * <p>Every entry is read before any is written, and every source is cleared
@@ -30,8 +30,8 @@ public final class BlockRelocationPlan<P, E> {
     private BlockRelocationPlan(List<Move<P, E>> moves) { this.moves = List.copyOf(moves); }
 
     /**
-     * @param sources  positions Sable moves, in its order; duplicates are moved once
-     * @param mapping  Sable's own source-to-destination transform
+     * @param sources  positions Lunar moves, in its order; duplicates are moved once
+     * @param mapping  the source-to-destination transform
      * @param metadata value stored at a source, or null for none (that source is skipped)
      */
     public static <P, E> BlockRelocationPlan<P, E> of(Iterable<? extends P> sources, UnaryOperator<P> mapping,

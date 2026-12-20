@@ -4,6 +4,7 @@ import com.ruskserver.moveearth_addtional.s2.S2Permission;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +30,7 @@ public final class ShipyardCreativeInventory {
 
     /** Do not run vanilla's block-entity NBT lookup on client-supplied creative items. */
     public static boolean setSlot(ServerPlayer player, int slot, ItemStack stack) {
-        if (!authorized(player) || !allowedSlot(slot) || !ShipyardPalette.allowedStack(stack)) {
+        if (!authorized(player) || !allowedSlot(slot) || !allowedStack(player, stack)) {
             resync(player);
             return false;
         }
@@ -38,9 +39,26 @@ public final class ShipyardCreativeInventory {
         return true;
     }
 
-    public static void select(ServerPlayer player, int index) {
-        if (!authorized(player) || index < 0 || index >= ShipyardPalette.blocks().size()) return;
-        ItemStack stack = new ItemStack(ShipyardPalette.blocks().get(index));
+    public static boolean allowedStack(ServerPlayer player, ItemStack stack) {
+        return ShipyardPalette.allowedStack(stack, ShipyardStore.get(player.server).palette());
+    }
+
+    public static void select(ServerPlayer player, String part) {
+        if (!authorized(player)) return;
+        ItemStack stack;
+        if (part.contains(":")) {
+            var id = ResourceLocation.tryParse(part);
+            if (id == null || !BuiltInRegistries.BLOCK.containsKey(id)) return;
+            stack = new ItemStack(BuiltInRegistries.BLOCK.get(id));
+        } else {
+            // Older clients index the bundled list. Keep its order independent of world overrides.
+            int index;
+            try { index = Integer.parseInt(part); } catch (NumberFormatException e) { return; }
+            var defaults = ShipyardPalette.blocks();
+            if (index < 0 || index >= defaults.size()) return;
+            stack = new ItemStack(defaults.get(index));
+        }
+        if (stack.isEmpty() || !allowedStack(player, stack)) return;
         stack.setCount(stack.getMaxStackSize());
         player.getInventory().setItem(player.getInventory().selected, stack);
         resync(player);
@@ -51,7 +69,7 @@ public final class ShipyardCreativeInventory {
         switch (action) {
             case SWAP_ITEM_WITH_OFFHAND -> {
                 ItemStack main = player.getMainHandItem(), off = player.getOffhandItem();
-                if (ShipyardPalette.allowedStack(main) && ShipyardPalette.allowedStack(off)) {
+                if (allowedStack(player, main) && allowedStack(player, off)) {
                     player.setItemInHand(InteractionHand.MAIN_HAND, off.copy());
                     player.setItemInHand(InteractionHand.OFF_HAND, main.copy());
                 }
@@ -72,14 +90,16 @@ public final class ShipyardCreativeInventory {
 
     public static void loadHotbar(ServerPlayer player, java.util.UUID designId) {
         CompoundTag saved = ShipyardStore.get(player.server).entry("Palettes", designId.toString());
+        var defaults = saved.isEmpty() ? ShipyardPalette.blocks(ShipyardStore.get(player.server).palette())
+                : java.util.List.<net.minecraft.world.level.block.Block>of();
         for (int i = 0; i < 9; i++) {
             ItemStack stack = ItemStack.EMPTY;
             if (saved.isEmpty()) {
-                if (i < ShipyardPalette.blocks().size()) stack = new ItemStack(ShipyardPalette.blocks().get(i));
+                if (i < defaults.size()) stack = new ItemStack(defaults.get(i));
             } else {
                 var id = net.minecraft.resources.ResourceLocation.tryParse(saved.getString("Slot" + i));
                 if (id != null) stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
-                if (!ShipyardPalette.allowedStack(stack)) stack = ItemStack.EMPTY;
+                if (!allowedStack(player, stack)) stack = ItemStack.EMPTY;
             }
             if (!stack.isEmpty()) stack.setCount(stack.getMaxStackSize());
             player.getInventory().setItem(i, stack);
@@ -92,10 +112,19 @@ public final class ShipyardCreativeInventory {
         CompoundTag saved = new CompoundTag();
         for (int i = 0; i < 9; i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (!stack.isEmpty() && ShipyardPalette.allowedStack(stack))
+            if (!stack.isEmpty() && allowedStack(player, stack))
                 saved.putString("Slot" + i, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         }
         saved.putInt("Selected", player.getInventory().selected);
         ShipyardStore.get(player.server).put("Palettes", designId.toString(), saved);
+    }
+
+    static void removeExcluded(ServerPlayer player, ShipyardPaletteSettings settings) {
+        if (!authorized(player)) return;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (!ShipyardPalette.allowedStack(inventory.getItem(i), settings)) inventory.setItem(i, ItemStack.EMPTY);
+        }
+        resync(player);
     }
 }

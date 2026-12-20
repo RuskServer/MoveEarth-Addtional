@@ -48,22 +48,21 @@ public record C2S_SetTerritoryCoreRadiusPacket(int requestId, BlockPos pos, int 
                     && player.level().getBlockEntity(pos)
                     instanceof TerritoryCoreBlockEntity found ? found : null;
             boolean allowed = core != null && playerNation.equals(core.nationId());
+            if (allowed && TerritorySavedData.get(player.server).usesChunkClaims()) {
+                PacketDistributor.sendToPlayer(player, new S2C_S2ActionResultPacket(requestId, false,
+                        data.revision(), "message.moveearth_addtional.chunk_claim.core_command"));
+                return;
+            }
             boolean siegeLocked = core != null && core.coreId() != null
                     && SiegeSavedData.get(player.server).isCoreLocked(core.coreId());
             TerritorySavedData.CoreRecord record = core == null ? null : TerritorySavedData.get(player.server)
                     .core(player.level().dimension().location(), pos).orElse(null);
-            boolean recoveryLocked = allowed && record != null
+            boolean truceLocked = allowed && record != null
                     && com.ruskserver.moveearth_addtional.s2.territory.TerritoryFallSettlementPolicy.enlargementLocked(
                     record.type() == TerritorySavedData.CoreType.CAPITAL, record.radius(), radius,
-                    SiegeSavedData.get(player.server).isNationSettlementProtected(playerNation),
-                    com.ruskserver.moveearth_addtional.s2.recovery.NationRecoverySavedData.get(player.server)
-                            .eligibleForNation(playerNation,
-                                    com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(player.server))
-                            .filter(episode -> episode.state()
-                                    == com.ruskserver.moveearth_addtional.s2.recovery.NationRecoverySavedData.State.ACTIVE)
-                            .isPresent());
+                    SiegeSavedData.get(player.server).isNationSettlementProtected(playerNation));
             TerritorySavedData.UpdateResult update = null;
-            if (validRadius && closeEnough && allowed && !siegeLocked && !recoveryLocked) {
+            if (validRadius && closeEnough && allowed && !siegeLocked && !truceLocked) {
                 TerritorySavedData territories = TerritorySavedData.get(player.server);
                 if (territories.core(player.level().dimension().location(), pos).isEmpty()) {
                     TerritorySavedData.RegistrationResult repaired = territories.register(
@@ -86,7 +85,9 @@ public record C2S_SetTerritoryCoreRadiusPacket(int requestId, BlockPos pos, int 
                     : !closeEnough ? "message.moveearth_addtional.territory_core.too_far"
                     : !allowed ? "message.moveearth_addtional.territory_core.no_permission"
                     : siegeLocked ? "message.moveearth_addtional.territory_core.siege_locked"
-                    : recoveryLocked ? "message.moveearth_addtional.territory.radius_locked_recovery"
+                    : truceLocked ? "message.moveearth_addtional.territory.radius_locked_truce"
+                    : update != null && update.status() == TerritorySavedData.Status.CHUNK_CLAIMS_REQUIRED
+                    ? "message.moveearth_addtional.chunk_claim.core_command"
                     : update != null && update.status() == TerritorySavedData.Status.FOREIGN_TERRITORY_CONFLICT
                     ? "message.moveearth_addtional.territory_core.foreign_conflict"
                     : "message.moveearth_addtional.territory_core.not_registered";

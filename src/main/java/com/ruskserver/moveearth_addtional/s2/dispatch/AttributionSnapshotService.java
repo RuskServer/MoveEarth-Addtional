@@ -31,7 +31,6 @@ public final class AttributionSnapshotService {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         Entity entity = event.getEntity();
         // CBC fires with no owner at all; its munitions are attributed from the firing cannon instead.
-        if (com.ruskserver.moveearth_addtional.compat.cbc.CbcShotAttribution.attach(level, entity)) return;
         Entity owner = entity instanceof Projectile projectile ? projectile.getOwner()
                 : entity instanceof PrimedTnt tnt ? tnt.getOwner() : null;
         if (owner instanceof ServerPlayer player) write(entity, capture(player));

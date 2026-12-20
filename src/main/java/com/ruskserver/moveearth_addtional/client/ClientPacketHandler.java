@@ -1,5 +1,7 @@
 package com.ruskserver.moveearth_addtional.client;
 
+import com.ruskserver.moveearth_addtional.s2.vehicle.VehicleNamePackets;
+
 import com.ruskserver.moveearth_addtional.client.pvp.PvpClientState;
 import com.ruskserver.moveearth_addtional.client.pvp.PvpDeployScreen;
 import com.ruskserver.moveearth_addtional.client.pvp.PvpHardpointClientState;
@@ -22,7 +24,6 @@ import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_OpenJobsScreenPa
 import com.ruskserver.moveearth_addtional.network.s2c.pvp.S2C_OpenLoadoutEditorPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.pvp.S2C_OpenPvpScreenPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.pvp.S2C_OpenPvpTasksPacket;
-import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_OpenStatsScreenPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_OpenTerritoryCoreScreenPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.pvp.S2C_PvpEntryStatePacket;
 import com.ruskserver.moveearth_addtional.network.s2c.pvp.S2C_PvpHudPacket;
@@ -43,8 +44,8 @@ import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_TerritoryPreview
 import com.ruskserver.moveearth_addtional.network.s2c.pvp.S2C_UpdateMapVotePacket;
 import com.ruskserver.moveearth_addtional.network.s2c.siege.S2C_PrisonerActionResultPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.siege.S2C_PrisonerSnapshotPacket;
-import com.ruskserver.moveearth_addtional.network.s2c.siege.S2C_RecoveryDispatchActionResultPacket;
-import com.ruskserver.moveearth_addtional.network.s2c.siege.S2C_RecoveryDispatchSnapshotPacket;
+import com.ruskserver.moveearth_addtional.network.s2c.siege.S2C_DispatchActionResultPacket;
+import com.ruskserver.moveearth_addtional.network.s2c.siege.S2C_DispatchSnapshotPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.vehicle.S2C_OpenVehicleCoreScreenPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.vehicle.S2C_WeldingTargetPacket;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
@@ -81,11 +82,13 @@ public class ClientPacketHandler {
         TerritoryPreviewClientState.updateClosure(packet);
         if (Minecraft.getInstance().screen instanceof TerritoryCoreWizardScreen screen) {
             screen.handleClosure(packet);
+        } else if (Minecraft.getInstance().screen instanceof TerritoryCorePanel panel) {
+            panel.handleClosure(packet);
         }
     }
 
     public static void handleOpenTerritoryCore(S2C_OpenTerritoryCoreScreenPacket packet) {
-        Minecraft.getInstance().setScreen(new TerritoryCoreWizardScreen(
+        Minecraft.getInstance().setScreen(packet.chunks() >= 0 ? new TerritoryCorePanel(packet) : new TerritoryCoreWizardScreen(
                 packet.pos(), packet.radius(), packet.coreState(), packet.health(), packet.maximumHealth(),
                 packet.reservationMinutes()));
     }
@@ -97,11 +100,24 @@ public class ClientPacketHandler {
     public static void handleTerritoryCoreHealth(S2C_TerritoryCoreHealthPacket packet) {
         if (Minecraft.getInstance().screen instanceof TerritoryCoreWizardScreen screen) {
             screen.updateHealth(packet);
+        } else if (Minecraft.getInstance().screen instanceof TerritoryCorePanel panel) {
+            panel.updateHealth(packet);
         }
     }
 
     public static void handleOpenVehicleCore(S2C_OpenVehicleCoreScreenPacket packet) {
         Minecraft.getInstance().setScreen(new VehicleCoreScreen(packet));
+    }
+
+    public static void handleNamedVehicleCore(VehicleNamePackets.Open packet) {
+        Minecraft.getInstance().setScreen(new VehicleCoreScreen(packet.status(), packet.vehicle(),
+                packet.name(), packet.editable()));
+    }
+
+    public static void handleVehicleRenamed(VehicleNamePackets.Renamed packet) {
+        if (Minecraft.getInstance().screen instanceof VehicleCoreScreen screen) {
+            screen.updateName(packet.vehicle(), packet.name());
+        }
     }
 
     public static void handlePrisonerSnapshot(S2C_PrisonerSnapshotPacket packet) {
@@ -117,14 +133,14 @@ public class ClientPacketHandler {
         if (Minecraft.getInstance().screen instanceof PrisonerScreen screen) screen.handleResult(packet);
     }
 
-    public static void handleRecoveryDispatch(S2C_RecoveryDispatchSnapshotPacket packet) {
+    public static void handleDispatch(S2C_DispatchSnapshotPacket packet) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.screen instanceof RecoveryDispatchScreen screen) screen.update(packet);
-        else if (packet.openScreen()) minecraft.setScreen(new RecoveryDispatchScreen(packet));
+        if (minecraft.screen instanceof DispatchScreen screen) screen.update(packet);
+        else if (packet.openScreen()) minecraft.setScreen(new DispatchScreen(packet));
     }
 
-    public static void handleRecoveryDispatchResult(S2C_RecoveryDispatchActionResultPacket packet) {
-        if (Minecraft.getInstance().screen instanceof RecoveryDispatchScreen screen) screen.handleResult(packet);
+    public static void handleDispatchResult(S2C_DispatchActionResultPacket packet) {
+        if (Minecraft.getInstance().screen instanceof DispatchScreen screen) screen.handleResult(packet);
     }
 
     public static void handleReinforcementSnapshot(S2C_ReinforcementSnapshotPacket packet) {
@@ -137,8 +153,8 @@ public class ClientPacketHandler {
 
     public static void handleS2HubSnapshot(S2C_S2HubSnapshotPacket packet) {
         Minecraft minecraft = Minecraft.getInstance();
-        VaultClientState.update(packet.snapshot());
         if (minecraft.screen instanceof S2HubScreen screen) screen.update(packet);
+        else if (minecraft.screen instanceof TechnologyScreen screen) screen.updateNation(packet);
         // A background refresh sent by the hub must not reopen it after the player has moved on.
         else if (!S2HubScreen.consumeBackgroundRefresh()) minecraft.setScreen(new S2HubScreen(packet));
     }
@@ -284,10 +300,6 @@ public class ClientPacketHandler {
         else minecraft.setScreen(new PvpTaskScreen(packet));
     }
 
-    public static void handleOpenStatsScreen(S2C_OpenStatsScreenPacket packet) {
-        Minecraft.getInstance().setScreen(new StatsScreen(packet));
-    }
-
     public static void handleAnnouncement(S2C_AnnouncementPacket packet) {
         AnnouncementOverlay.showAnnouncement(packet.message());
     }
@@ -332,8 +344,7 @@ public class ClientPacketHandler {
 
     public static void handleRegionSnapshot(
             com.ruskserver.moveearth_addtional.region.RegionSnapshot snapshot) {
-        // Only ever an answer to the hub asking. Nothing is opened here: the
-        // tab is already on screen, waiting for something to draw.
+        // The hub can request this snapshot or receive it when the player changes regions.
         if (Minecraft.getInstance().screen instanceof S2HubScreen screen) {
             screen.updateRegions(snapshot);
         }

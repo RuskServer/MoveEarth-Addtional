@@ -102,7 +102,7 @@ public final class NetherGateConfig {
     }
 
     /**
-     * Values for JEI and goggles, which also run on a client: server configs are
+     * Values for EMI and goggles, which also run on a client: server configs are
      * synced to it in a world, and before that the defaults stand in.
      */
     public record Display(int gateMinRpm, double chargeMinutes, int fightSeconds, int shards, int waves,

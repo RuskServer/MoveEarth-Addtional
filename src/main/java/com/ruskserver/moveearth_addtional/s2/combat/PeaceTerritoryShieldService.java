@@ -1,5 +1,7 @@
 package com.ruskserver.moveearth_addtional.s2.combat;
 
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.pvp.PvpMatchManager;
 import com.ruskserver.moveearth_addtional.s2.dispatch.AttributionSnapshotService;
@@ -67,7 +69,20 @@ public final class PeaceTerritoryShieldService {
         return block(victim, origin(ActionContext.current()));
     }
 
+    /** Projectile follow-up effects that use a vanilla damage type or apply a status directly. */
+    public static boolean blocksSecondaryHit(Entity victim, Object cause) {
+        return victim instanceof ServerPlayer player && RealPlayers.real(player) != null && block(player, origin(cause));
+    }
+
     private static boolean block(ServerPlayer victim, Origin origin) {
+        return block(victim, origin, true);
+    }
+
+    static boolean blocksSuppression(ServerPlayer victim, Entity bullet) {
+        return block(victim, origin(bullet), false);
+    }
+
+    private static boolean block(ServerPlayer victim, Origin origin, boolean notify) {
         var manager = PvpMatchManager.INSTANCE;
         if (manager.isActive(victim) || victim.level().dimension().equals(PvpMatchManager.ARENA)) return false;
         ActionSource source = origin.source();
@@ -79,7 +94,8 @@ public final class PeaceTerritoryShieldService {
         if (home == null) return false;
         var territories = TerritorySavedData.get(victim.server);
         var dimension = victim.level().dimension().location();
-        var position = victim.blockPosition();
+        var position = net.minecraft.core.BlockPos.containing(
+                VehicleSpace.worldPosition(victim));
         UUID land = territories.controllingNation(victim.server, dimension, position).orElse(null);
         if (!home.equals(land)) return false;
         // A valid frozen dispatch contract supplies the combat side, just like existing vehicle damage.
@@ -90,11 +106,11 @@ public final class PeaceTerritoryShieldService {
         if(com.ruskserver.moveearth_addtional.plant.PlantService.combat(victim.serverLevel(),position,home,attackingNation))return false;
         if (!PeaceTerritoryShieldPolicy.blocks(victim.getUUID(), home, land, source.actor(), attackingNation,
                 true, false, false, false)) return false;
-        boolean combat = SiegeSavedData.get(victim.server).combatAt(home, dimension, position,
+        boolean combat = SiegeSavedData.get(victim.server).combatAt(victim.server, home, dimension, position,
                 coreId -> territories.coreById(coreId).map(core -> NationUpkeepService.effectiveTerritoryRadius(
                         victim.server, core.nationId(), core.radius())).orElse(-1));
         if (combat) return false;
-        if (attacker != null) explain(attacker);
+        if (notify && attacker != null) explain(attacker);
         return true;
     }
 

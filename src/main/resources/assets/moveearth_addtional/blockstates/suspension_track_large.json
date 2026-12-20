@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "moveearth_addtional:block/tracks/suspension_track_large"
+    },
+    "axis=z": {
+      "model": "moveearth_addtional:block/tracks/suspension_track_large",
+      "y": 90
+    },
+    "axis=y": {
+      "model": "moveearth_addtional:block/tracks/suspension_track_large",
+      "x": 90
+    }
+  }
+}

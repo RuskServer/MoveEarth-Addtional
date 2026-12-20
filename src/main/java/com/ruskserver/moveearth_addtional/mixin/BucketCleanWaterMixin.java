@@ -3,6 +3,7 @@ package com.ruskserver.moveearth_addtional.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.ruskserver.moveearth_addtional.compat.mekanism.CleanWaterSavedData;
+import com.ruskserver.moveearth_addtional.compat.mekanism.MekanismCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
@@ -31,7 +32,7 @@ public abstract class BucketCleanWaterMixin {
     private boolean moveearth$markCleanWater(@Nullable Player player, Level level, BlockPos pos,
                                              @Nullable BlockHitResult hit, @Nullable ItemStack container,
                                              Operation<Boolean> original) {
-        boolean tracked = level instanceof ServerLevel && content.isSame(Fluids.WATER);
+        boolean tracked = level instanceof ServerLevel && content.isSame(Fluids.WATER) && MekanismCompat.coreLoaded();
         boolean wasWater = tracked && level.getFluidState(pos).is(FluidTags.WATER);
         boolean placed = original.call(player, level, pos, hit, container);
         if (placed && tracked && !wasWater) {

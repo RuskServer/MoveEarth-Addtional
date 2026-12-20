@@ -67,6 +67,10 @@ public final class NationProfileService {
         TerritorySavedData territories = TerritorySavedData.get(server);
         PacketDistributor.sendToPlayer(viewer, new S2C_NationProfilePacket(nationId, nation.name(), nation.tag(),
                 owner == null ? "" : owner.lastKnownName(), territories.controlledChunkCount(nationId),
-                territories.activeOutpostCount(nationId), onlineShown, members, allies, hostiles, wars));
+                territories.activeOutpostCount(nationId), onlineShown, members, allies, hostiles, wars,
+                com.ruskserver.moveearth_addtional.s2.governance.GovernanceSavedData.get(viewer.server).proposals().stream()
+                        .filter(p->nationId.equals(p.leaving)&&p.state==com.ruskserver.moveearth_addtional.s2.governance.GovernancePolicy.State.REPEALED)
+                        .sorted((a,b)->Long.compare(b.effectiveAt,a.effectiveAt)).limit(12)
+                        .map(p->new S2C_NationProfilePacket.Exit(p.terms.title(),p.paidExit)).toList()));
     }
 }

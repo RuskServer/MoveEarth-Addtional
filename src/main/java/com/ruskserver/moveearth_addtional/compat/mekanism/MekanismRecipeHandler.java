@@ -5,8 +5,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
@@ -17,7 +15,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /** Applies MoveEarth's curated Mekanism recipe surface on start and datapack reload. */
-@EventBusSubscriber(modid = Moveearth_addtional.MODID)
 public final class MekanismRecipeHandler {
     private MekanismRecipeHandler() {
     }
@@ -35,11 +32,6 @@ public final class MekanismRecipeHandler {
     }
 
     private static void applyPolicy(RecipeManager recipeManager) {
-        if (!ModList.get().isLoaded(MekanismRecipePolicy.CORE_NAMESPACE)
-                && !ModList.get().isLoaded(MekanismRecipePolicy.GENERATORS_NAMESPACE)) {
-            return;
-        }
-
         Map<ResourceLocation, RecipeHolder<?>> retained = new LinkedHashMap<>();
         Map<MekanismRecipePolicy.RemovalCategory, Integer> removed =
                 new EnumMap<>(MekanismRecipePolicy.RemovalCategory.class);

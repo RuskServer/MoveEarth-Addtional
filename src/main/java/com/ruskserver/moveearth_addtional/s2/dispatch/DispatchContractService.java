@@ -3,16 +3,13 @@ package com.ruskserver.moveearth_addtional.s2.dispatch;
 import com.ruskserver.moveearth_addtional.CompatEventHandler;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.analytics.activity.PlayerActivityTracker;
-import com.ruskserver.moveearth_addtional.config.RecoveryDispatchConfig;
+import com.ruskserver.moveearth_addtional.config.DispatchConfig;
 import com.ruskserver.moveearth_addtional.s2.S2Permission;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.notification.NationNotificationSavedData;
 import com.ruskserver.moveearth_addtional.s2.notification.NationNotificationService;
-import com.ruskserver.moveearth_addtional.s2.recovery.EconomyGateway;
-import com.ruskserver.moveearth_addtional.s2.recovery.NationRecoverySavedData;
-import com.ruskserver.moveearth_addtional.s2.recovery.RecoveryFundSavedData;
-import com.ruskserver.moveearth_addtional.s2.recovery.RecoveryFundService;
-import com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData;
+import com.ruskserver.moveearth_addtional.economy.EconomyGateway;
+import com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData;
 import com.ruskserver.moveearth_addtional.s2.siege.PrisonerSavedData;
 import com.ruskserver.moveearth_addtional.s2.siege.SiegeParticipationSavedData;
 import com.ruskserver.moveearth_addtional.s2.siege.SiegeSavedData;
@@ -46,8 +43,8 @@ public final class DispatchContractService {
     public static ActionResult create(ServerPlayer actor, UUID providerNation, UUID targetCoreId,
                                       UUID requestedOpponent,
                                       DispatchContractSavedData.Side side, Set<UUID> participants,
-                                      long pricePerMinute, long maxOpenTicks, long requestedSubsidy, long flatFee) {
-        if (!RecoveryDispatchConfig.dispatchEnabled()) return ActionResult.fail("dispatch_disabled");
+                                      long pricePerMinute, long maxOpenTicks, long flatFee) {
+        if (!DispatchConfig.dispatchEnabled()) return ActionResult.fail("dispatch_disabled");
         NationSavedData nations = NationSavedData.get(actor.server);
         UUID employer = nations.nationIdFor(actor.getUUID()).orElse(null);
         if (employer == null || !nations.can(actor.getUUID(), S2Permission.MANAGE_SIEGE)
@@ -62,17 +59,15 @@ public final class DispatchContractService {
                 || side == DispatchContractSavedData.Side.OFFENSE && core.nationId().equals(employer)) {
             return ActionResult.fail("invalid_side");
         }
+        if (side == DispatchContractSavedData.Side.OFFENSE
+                && (SiegeSavedData.get(actor.server).isNationSettlementProtected(employer)
+                || SiegeSavedData.get(actor.server).isNationSettlementProtected(providerNation))) {
+            return ActionResult.fail("diplomacy_blocks");
+        }
         if (nations.isAllied(employer, opponent) || nations.isAllied(providerNation, opponent)
                 || SiegeSavedData.get(actor.server).isPeaceTruceActive(employer, opponent)
                 || SiegeSavedData.get(actor.server).isPeaceTruceActive(providerNation, opponent)) {
             return ActionResult.fail("diplomacy_blocks");
-        }
-        if (side == DispatchContractSavedData.Side.OFFENSE) {
-            NationRecoverySavedData.Episode recovery = NationRecoverySavedData.get(actor.server)
-                    .eligibleForNation(employer, OpenTimeService.now(actor.server)).orElse(null);
-            if (recovery != null && !NationRecoverySavedData.get(actor.server).protectionWaived(recovery.id())) {
-                return ActionResult.fail("recovery_protection_confirmation");
-            }
         }
         NationSavedData.Nation provider = nations.nation(providerNation).orElse(null);
         if (provider == null || participants.stream().anyMatch(id -> !provider.members().containsKey(id))) {
@@ -80,14 +75,14 @@ public final class DispatchContractService {
         }
         if (participants.stream().anyMatch(id -> DispatchContractSavedData.get(actor.server)
                 .reservedForPlayer(id).isPresent())) return ActionResult.fail("participant_busy");
-        long boundedTicks = Math.min(RecoveryDispatchConfig.dispatchMaxOpenTicks(), Math.max(1L, maxOpenTicks));
+        long boundedTicks = Math.min(DispatchConfig.dispatchMaxOpenTicks(), Math.max(1L, maxOpenTicks));
         long maximumCost = DispatchContractPolicy.escrow(flatFee, pricePerMinute, boundedTicks, participants.size());
-        if (maximumCost > 0L && !RecoveryDispatchConfig.dispatchMoneyEnabled()) {
+        if (maximumCost > 0L && !DispatchConfig.dispatchMoneyEnabled()) {
             return ActionResult.fail("dispatch_money_disabled");
         }
         DispatchContractSavedData.Contract created = DispatchContractSavedData.get(actor.server).create(
                 employer, providerNation, targetCoreId, opponent, side, participants, pricePerMinute,
-                boundedTicks, Math.min(maximumCost, Math.max(0L, requestedSubsidy)), OpenTimeService.now(actor.server),
+                boundedTicks, OpenTimeService.now(actor.server),
                 flatFee);
         WarHistorySavedData.get(actor.server).append(OpenTimeService.now(actor.server),
                 WarHistorySavedData.Type.DISPATCH_CREATED, WarHistorySavedData.Visibility.NATION,
@@ -99,28 +94,18 @@ public final class DispatchContractService {
         return ActionResult.ok(created);
     }
 
-    public static ActionResult approve(ServerPlayer actor, UUID contractId, long revision, boolean subsidyApproval) {
+    public static ActionResult approve(ServerPlayer actor, UUID contractId, long revision) {
         DispatchContractSavedData data = DispatchContractSavedData.get(actor.server);
         DispatchContractSavedData.Contract contract = data.byId(contractId).orElse(null);
         if (contract == null) return ActionResult.fail("contract_missing");
         NationSavedData nations = NationSavedData.get(actor.server);
         UUID actorNation = nations.nationIdFor(actor.getUUID()).orElse(null);
-        boolean employer = !subsidyApproval && contract.employerNation().equals(actorNation)
+        boolean employer = contract.employerNation().equals(actorNation)
                 && nations.can(actor.getUUID(), S2Permission.MANAGE_SIEGE);
-        boolean provider = !subsidyApproval && contract.providerNation().equals(actorNation)
+        boolean provider = contract.providerNation().equals(actorNation)
                 && nations.can(actor.getUUID(), S2Permission.MANAGE_DISPATCH);
-        if (provider) {
-            NationRecoverySavedData.Episode recovery = NationRecoverySavedData.get(actor.server)
-                    .eligibleForNation(contract.providerNation(), OpenTimeService.now(actor.server)).orElse(null);
-            if (recovery != null && !NationRecoverySavedData.get(actor.server)
-                    .protectionWaived(recovery.id())) {
-                return ActionResult.fail("recovery_protection_confirmation");
-            }
-        }
-        boolean adminSubsidy = subsidyApproval && actor.hasPermissions(2);
-        if (!employer && !provider && !adminSubsidy) return ActionResult.fail("no_permission");
-        DispatchContractSavedData.Contract updated = data.approve(contractId, employer, provider,
-                adminSubsidy, revision);
+        if (!employer && !provider) return ActionResult.fail("no_permission");
+        DispatchContractSavedData.Contract updated = data.approve(contractId, employer, provider, revision);
         if (updated != null) DispatchNudges.progressed(actor.server, contract, updated);
         return updated == null ? ActionResult.fail("stale") : ActionResult.ok(updated);
     }
@@ -140,46 +125,17 @@ public final class DispatchContractService {
         NationSavedData nations = NationSavedData.get(actor.server);
         if (!original.employerNation().equals(nations.nationIdFor(actor.getUUID()).orElse(null))
                 || !nations.can(actor.getUUID(), S2Permission.MANAGE_TREASURY)) return ActionResult.fail("no_permission");
-        if (RecoveryDispatchConfig.dispatchSubsidyApprovalRequired() && original.requestedSubsidy() > 0L
-                && !original.subsidyApproved()) return ActionResult.fail("subsidy_pending");
         DispatchContractSavedData.Contract funding = data.beginFunding(contractId, revision);
         if (funding == null) return ActionResult.fail("not_ready");
         long maximum = DispatchContractPolicy.escrow(funding.flatFee(), funding.pricePerOpenMinute(),
                 funding.maximumOpenTicks(), funding.participants().size());
-        long subsidy = 0L;
-        UUID fundTransaction = null;
-        NationRecoverySavedData.Episode episode = NationRecoverySavedData.get(actor.server)
-                .eligibleForNation(funding.employerNation(), OpenTimeService.now(actor.server)).orElse(null);
-        if (episode != null && funding.requestedSubsidy() > 0L) {
-            RecoveryFundService.Result reserve = RecoveryFundService.reserveAid(actor.server, episode,
-                    funding.id(), Math.min(maximum, funding.requestedSubsidy()),
-                    RecoveryFundSavedData.Type.DISPATCH_SUBSIDY);
-            if (reserve.success()) {
-                fundTransaction = reserve.transactionId();
-                subsidy = RecoveryFundSavedData.get(actor.server).transaction(fundTransaction)
-                        .map(RecoveryFundSavedData.Transaction::amount).orElse(0L);
-            }
-        }
-        if (funding.requestedSubsidy() > 0L && subsidy == 0L) {
-            data.fundingRejected(funding.id(), "requested_subsidy_unavailable");
-            return ActionResult.fail("fund_limit");
-        }
-        long own = Math.max(0L, maximum - subsidy);
+        long own = maximum;
         UUID employerTransaction = null;
         if (own > 0L) {
-            RecoveryFundSavedData journal = RecoveryFundSavedData.get(actor.server);
-            var transaction = journal.prepare(RecoveryFundSavedData.Type.DISPATCH_EMPLOYER,
-                    funding.employerNation(), funding.id(), own, OpenTimeService.now(actor.server), "dispatch_escrow");
-            employerTransaction = transaction.id();
+            employerTransaction = UUID.nameUUIDFromBytes(("dispatch_escrow:" + funding.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
             EconomyGateway.Result withdrawal = EconomyGateway.withdraw(actor.server, funding.employerNation(), own,
-                    transaction.id(), "dispatch_escrow_funding");
+                    employerTransaction, "dispatch_escrow_funding");
             if (withdrawal != EconomyGateway.Result.SUCCESS) {
-                if (withdrawal == EconomyGateway.Result.ERROR) {
-                    journal.reviewRequired(transaction.id(), "withdrawal:" + withdrawal.name());
-                } else {
-                    journal.abortPrepared(transaction.id(), "withdrawal:" + withdrawal.name());
-                }
-                if (fundTransaction != null) RecoveryFundService.refundAid(actor.server, episode.id(), fundTransaction);
                 if (withdrawal == EconomyGateway.Result.ERROR) {
                     data.review(funding.id(), "employer_withdrawal:" + withdrawal.name());
                 } else {
@@ -187,11 +143,8 @@ public final class DispatchContractService {
                 }
                 return ActionResult.fail(withdrawal.name().toLowerCase(java.util.Locale.ROOT));
             }
-            journal.markWithdrawn(transaction.id());
-            journal.completeExternal(transaction.id());
         }
-        DispatchContractSavedData.Contract funded = data.funded(funding.id(), own, subsidy,
-                employerTransaction, fundTransaction);
+        DispatchContractSavedData.Contract funded = data.funded(funding.id(), own, employerTransaction);
         fundedByCore = null;
         if (funded != null) DispatchNudges.funded(actor.server, funded);
         return funded == null ? ActionResult.fail("funding_failed") : ActionResult.ok(funded);
@@ -212,7 +165,7 @@ public final class DispatchContractService {
     }
 
     public static void bindEligible(MinecraftServer server, SiegeSavedData.SiegeRecord siege) {
-        if (!RecoveryDispatchConfig.dispatchEnabled() || siege == null || siege.individualAttacker()) return;
+        if (!DispatchConfig.dispatchEnabled() || siege == null || siege.individualAttacker()) return;
         DispatchContractSavedData data = DispatchContractSavedData.get(server);
         List<UUID> fundedOnCore = fundedByCore(data).get(siege.coreId());
         if (fundedOnCore == null) return;
@@ -229,7 +182,9 @@ public final class DispatchContractService {
                         && !SiegeSavedData.get(server).isPeaceTruceActive(contract.employerNation(), contract.opponentNation())
                         && !SiegeSavedData.get(server).isPeaceTruceActive(contract.providerNation(), contract.opponentNation()))
                 .filter(contract -> contract.side() == DispatchContractSavedData.Side.OFFENSE
-                    ? contract.employerNation().equals(siege.attackerNation())
+                    ? !SiegeSavedData.get(server).isNationSettlementProtected(contract.providerNation())
+                    && !SiegeSavedData.get(server).isNationSettlementProtected(contract.employerNation())
+                    && contract.employerNation().equals(siege.attackerNation())
                     && contract.opponentNation().equals(siege.defenderNation())
                     : contract.employerNation().equals(siege.defenderNation())
                     && contract.opponentNation().equals(siege.attackerNation()))
@@ -257,7 +212,7 @@ public final class DispatchContractService {
         MinecraftServer server = event.getServer();
         if (server.overworld().getGameTime() % 20L != 13L) return;
         DispatchContractSavedData data = DispatchContractSavedData.get(server);
-        if (!RecoveryDispatchConfig.dispatchEnabled()) {
+        if (!DispatchConfig.dispatchEnabled()) {
             for (DispatchContractSavedData.Contract contract : data.all()) {
                 if (contract.state() == DispatchContractSavedData.State.ACTIVE
                         || contract.state() == DispatchContractSavedData.State.FUNDED
@@ -278,7 +233,7 @@ public final class DispatchContractService {
                     && contract.state() != DispatchContractSavedData.State.COMPLETED
                     && contract.state() != DispatchContractSavedData.State.CANCELLED
                     && contract.state() != DispatchContractSavedData.State.REVIEW_REQUIRED
-                    && now - contract.createdAt() >= RecoveryDispatchConfig.dispatchReservationOpenTicks()) {
+                    && now - contract.createdAt() >= DispatchConfig.dispatchReservationOpenTicks()) {
                 if (contract.state() == DispatchContractSavedData.State.FUNDED
                         || contract.state() == DispatchContractSavedData.State.FUNDING) {
                     settle(server, contract.id(), "reservation_expired");
@@ -327,7 +282,7 @@ public final class DispatchContractService {
         var dimension = active != null ? active.dimension() : fallen == null ? null : fallen.dimension();
         var center = active != null ? active.corePos() : fallen == null ? null : fallen.corePos();
         if (dimension == null || center == null || !player.serverLevel().dimension().location().equals(dimension)) return false;
-        double radius = RecoveryDispatchConfig.dispatchBattlefieldRadius();
+        double radius = DispatchConfig.dispatchBattlefieldRadius();
         return player.distanceToSqr(center.getCenter()) <= radius * radius;
     }
 
@@ -370,9 +325,7 @@ public final class DispatchContractService {
                 .mapToLong(ticks -> DispatchContractPolicy.earned(settling.pricePerOpenMinute(), ticks)).sum();
         long flat = DispatchContractPolicy.flatFeeEarned(settling.siegeId() != null, reason) ? settling.flatFee() : 0L;
         long earned = timed > Long.MAX_VALUE - flat ? Long.MAX_VALUE : timed + flat;
-        earned = Math.min(earned, saturatedAdd(settling.ownEscrow(), settling.subsidyEscrow()));
-        long subsidyUsed = Math.min(earned, settling.subsidyEscrow());
-        long ownUsed = Math.max(0L, earned - subsidyUsed);
+        earned = Math.min(earned, settling.ownEscrow());
         UUID providerPayment = UUID.nameUUIDFromBytes((contractId + ":provider_payment")
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         if (EconomyGateway.deposit(server, settling.providerNation(), earned,
@@ -380,23 +333,13 @@ public final class DispatchContractService {
             data.review(contractId, "provider_deposit_failed|" + reason);
             return false;
         }
-        long ownRefund = Math.max(0L, settling.ownEscrow() - ownUsed);
+        long ownRefund = Math.max(0L, settling.ownEscrow() - earned);
         UUID employerRefund = UUID.nameUUIDFromBytes((contractId + ":employer_refund")
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         if (EconomyGateway.deposit(server, settling.employerNation(), ownRefund,
                 employerRefund, "dispatch_employer_refund") != EconomyGateway.Result.SUCCESS) {
             data.review(contractId, "employer_refund_failed|" + reason);
             return false;
-        }
-        if (settling.fundTransactionId() != null) {
-            NationRecoverySavedData.Episode episode = NationRecoverySavedData.get(server)
-                    .forNation(settling.employerNation()).stream()
-                    .filter(value -> value.aidReserved() >= settling.subsidyEscrow()).findFirst().orElse(null);
-            if (episode == null || !RecoveryFundService.consumeAid(server, episode.id(),
-                    settling.fundTransactionId(), subsidyUsed)) {
-                data.review(contractId, "fund_settlement_failed|" + reason);
-                return false;
-            }
         }
         // Only this contract's players: others hired into the same Siege fight on.
         SiegeParticipationSavedData.get(server).removeContract(contractId);
@@ -442,10 +385,6 @@ public final class DispatchContractService {
                 settle(server, contract.id(), "nation_disbanded");
             }
         }
-    }
-
-    private static long saturatedAdd(long left, long right) {
-        return left > Long.MAX_VALUE - right ? Long.MAX_VALUE : left + right;
     }
 
     private static void publishFinished(MinecraftServer server, DispatchContractSavedData.Contract finished,

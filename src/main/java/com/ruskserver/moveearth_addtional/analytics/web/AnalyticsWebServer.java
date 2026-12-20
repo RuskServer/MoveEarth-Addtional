@@ -231,7 +231,7 @@ public class AnalyticsWebServer {
             if (!checkAuthAndRateLimit(exchange)) return;
 
             Map<String, String> params = parseQueryParams(exchange.getRequestURI());
-            TimeWindow window = parseWindow(params.get("window"));
+            TimeWindow window = TimeWindow.parse(params.get("window"));
 
             try {
                 var overview = AnalyticsQueryService.INSTANCE.getOverviewSummaryAsync(window).get();
@@ -248,7 +248,7 @@ public class AnalyticsWebServer {
             if (!checkAuthAndRateLimit(exchange)) return;
 
             Map<String, String> params = parseQueryParams(exchange.getRequestURI());
-            TimeWindow window = parseWindow(params.get("window"));
+            TimeWindow window = TimeWindow.parse(params.get("window"));
             int limit = clampInt(params.get("limit"), 100, 1, 100);
 
             try {
@@ -268,7 +268,7 @@ public class AnalyticsWebServer {
 
             Map<String, String> params = parseQueryParams(exchange.getRequestURI());
             String uuidStr = params.get("uuid");
-            TimeWindow window = parseWindow(params.get("window"));
+            TimeWindow window = TimeWindow.parse(params.get("window"));
 
             if (uuidStr == null) {
                 sendResponse(exchange, 400, "{\"error\":\"Missing uuid parameter\"}", "application/json; charset=UTF-8");
@@ -295,7 +295,7 @@ public class AnalyticsWebServer {
             if (!checkAuthAndRateLimit(exchange)) return;
 
             Map<String, String> params = parseQueryParams(exchange.getRequestURI());
-            TimeWindow window = parseWindow(params.get("window"));
+            TimeWindow window = TimeWindow.parse(params.get("window"));
 
             try {
                 var groups = AnalyticsQueryService.INSTANCE.getAllGroupSummariesAsync(window).get();
@@ -320,7 +320,7 @@ public class AnalyticsWebServer {
 
             try {
                 UUID groupOwnerUuid = UUID.fromString(group);
-                TimeWindow window = parseWindow(params.get("window"));
+                TimeWindow window = TimeWindow.parse(params.get("window"));
                 var detectors = AnalyticsQueryService.INSTANCE
                         .getDetectorSummariesAsync(groupOwnerUuid, window)
                         .get();
@@ -340,7 +340,7 @@ public class AnalyticsWebServer {
 
             Map<String, String> params = parseQueryParams(exchange.getRequestURI());
             String dim = params.getOrDefault("dimension", "minecraft:overworld");
-            TimeWindow window = parseWindow(params.get("window"));
+            TimeWindow window = TimeWindow.parse(params.get("window"));
             int limit = clampInt(params.get("limit"), 100, 1, 500);
 
             try {
@@ -371,7 +371,7 @@ public class AnalyticsWebServer {
         public void handle(HttpExchange exchange) throws IOException {
             if (!checkAuthAndRateLimit(exchange)) return;
             Map<String, String> params = parseQueryParams(exchange.getRequestURI());
-            TimeWindow window = parseWindow(params.get("window"));
+            TimeWindow window = TimeWindow.parse(params.get("window"));
             int limit = clampInt(params.get("limit"), 2000, 1, 10_000);
             try {
                 var samples = AnalyticsQueryService.INSTANCE.getServerPerformanceAsync(window, limit).get();
@@ -388,7 +388,7 @@ public class AnalyticsWebServer {
         public void handle(HttpExchange exchange) throws IOException {
             if (!checkAuthAndRateLimit(exchange)) return;
             Map<String, String> params = parseQueryParams(exchange.getRequestURI());
-            TimeWindow window = parseWindow(params.get("window"));
+            TimeWindow window = TimeWindow.parse(params.get("window"));
             String dimension = params.getOrDefault("dimension", "all");
             int summaryLimit = clampInt(params.get("limit"), 20, 1, 100);
             int historyLimit = clampInt(params.get("history_limit"), 5000, 100, 20_000);
@@ -413,7 +413,7 @@ public class AnalyticsWebServer {
         public void handle(HttpExchange exchange) throws IOException {
             if (!checkAuthAndRateLimit(exchange)) return;
             Map<String, String> params = parseQueryParams(exchange.getRequestURI());
-            TimeWindow window = parseWindow(params.get("window"));
+            TimeWindow window = TimeWindow.parse(params.get("window"));
             int limit = clampInt(params.get("limit"), 200, 1, 2000);
             try {
                 Map<String, Object> response = new LinkedHashMap<>();
@@ -436,7 +436,7 @@ public class AnalyticsWebServer {
             String formatStr = params.getOrDefault("format", "csv").toLowerCase();
             String type = params.getOrDefault("type", "players").toLowerCase(Locale.ROOT);
             String dimension = params.getOrDefault("dimension", "all");
-            TimeWindow window = parseWindow(params.get("window"));
+            TimeWindow window = TimeWindow.parse(params.get("window"));
 
             AnalyticsExportService.ExportFormat format = "jsonl".equals(formatStr)
                     ? AnalyticsExportService.ExportFormat.JSONL
@@ -527,23 +527,23 @@ public class AnalyticsWebServer {
 
     private static Object events(Map<String, String> params) throws Exception {
         return AnalyticsQueryService.INSTANCE.getGameEventsAsync(params.get("type"), parseUuid(params.get("nation")),
-                parseUuid(params.get("player")), parseWindow(params.get("window")),
+                parseUuid(params.get("player")), TimeWindow.parse(params.get("window")),
                 clampInt(params.get("limit"), 200, 1, 2000)).get();
     }
 
     private static Object eventAggregate(Map<String, String> params) throws Exception {
         return AnalyticsQueryService.INSTANCE.aggregateGameEventsAsync(params.get("type"),
                 parseUuid(params.get("nation")), GameEventGroupBy.parse(params.get("group_by")),
-                parseWindow(params.get("window")), clampInt(params.get("limit"), 100, 1, 1000)).get();
+                TimeWindow.parse(params.get("window")), clampInt(params.get("limit"), 100, 1, 1000)).get();
     }
 
     private static Object nationHistory(Map<String, String> params) throws Exception {
         return AnalyticsQueryService.INSTANCE.getNationHistoryAsync(parseUuid(params.get("nation")),
-                parseWindow(params.get("window"))).get();
+                TimeWindow.parse(params.get("window"))).get();
     }
 
     private static Object economy(Map<String, String> params) throws Exception {
-        TimeWindow window = parseWindow(params.get("window"));
+        TimeWindow window = TimeWindow.parse(params.get("window"));
         AnalyticsQueryService queries = AnalyticsQueryService.INSTANCE;
         var history = queries.getEconomyHistoryAsync(window);
         var ledger = queries.aggregateGameEventsAsync(GameEventType.LEDGER.id(), null, GameEventGroupBy.DETAIL,
@@ -564,7 +564,7 @@ public class AnalyticsWebServer {
     }
 
     private static Object onboarding(Map<String, String> params) throws Exception {
-        TimeWindow window = parseWindow(params.get("window"));
+        TimeWindow window = TimeWindow.parse(params.get("window"));
         AnalyticsQueryService queries = AnalyticsQueryService.INSTANCE;
         var newPlayers = queries.countNewPlayersAsync(window);
         var byType = queries.aggregateGameEventsAsync(null, null, GameEventGroupBy.TYPE, window, 100);
@@ -576,7 +576,7 @@ public class AnalyticsWebServer {
     }
 
     private static Object wars(Map<String, String> params) throws Exception {
-        TimeWindow window = parseWindow(params.get("window"));
+        TimeWindow window = TimeWindow.parse(params.get("window"));
         S2StateSnapshot snapshot = S2StateSnapshotStore.latest();
         var recent = AnalyticsQueryService.INSTANCE.getGameEventsAsync("siege.", null, null, window, 500);
         var combat = AnalyticsQueryService.INSTANCE.aggregateGameEventsAsync("combat.", null,
@@ -593,7 +593,7 @@ public class AnalyticsWebServer {
     }
 
     private static Object provenance(Map<String, String> params) throws Exception {
-        TimeWindow window = parseWindow(params.get("window"));
+        TimeWindow window = TimeWindow.parse(params.get("window"));
         var queries = AnalyticsQueryService.INSTANCE;
         String type = GameEventType.MUTATION_REJECTED.id();
         var routes = queries.aggregateGameEventsAsync(type, null, GameEventGroupBy.DETAIL, window, 1000);
@@ -664,16 +664,6 @@ public class AnalyticsWebServer {
             }
         }
         return map;
-    }
-
-    private static TimeWindow parseWindow(String val) {
-        if (val == null) return TimeWindow.DAYS_7;
-        return switch (val.toLowerCase()) {
-            case "1d", "1day", "24h" -> TimeWindow.DAY_1;
-            case "30d", "30days" -> TimeWindow.DAYS_30;
-            case "all", "all_time" -> TimeWindow.ALL_TIME;
-            default -> TimeWindow.DAYS_7;
-        };
     }
 
     private static int clampInt(String val, int def, int min, int max) {

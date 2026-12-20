@@ -14,6 +14,9 @@ public final class ClientDisplayConfig {
         BUILDER.push("hud");
     }
 
+    public static final ModConfigSpec.IntValue HIDDEN_MAP_LAYERS = BUILDER
+            .comment("Hidden world map layers. Edit from the Layers menu on the map.")
+            .defineInRange("hiddenMapLayers", 0, 0, Integer.MAX_VALUE);
     public static final ModConfigSpec.BooleanValue SHOW_BALANCE = BUILDER
             .comment("Show the money balance in the top-right corner.")
             .define("showBalance", true);
@@ -33,6 +36,13 @@ public final class ClientDisplayConfig {
             .comment("Strength of the green screen flash when the MekaSuit heavy-hit shield blocks a hit. 0 turns it off;",
                     "the action bar message still appears.")
             .defineInRange("shieldFlashStrength", 1.0D, 0.0D, 1.0D);
+    public static final ModConfigSpec.BooleanValue MAGNETISM = BUILDER.define("bulletMagnetism", true);
+    public static final ModConfigSpec.DoubleValue FLIGHT_MOTION = BUILDER
+            .defineInRange("flightMotion", 1.0D, 0.0D, 1.0D);
+    public static final ModConfigSpec.DoubleValue SUPPRESSION_SHAKE = BUILDER
+            .defineInRange("suppressionShake", 1.0D, 0.0D, 1.0D);
+    public static final ModConfigSpec.DoubleValue SUPPRESSION_FRINGE = BUILDER
+            .defineInRange("suppressionFringe", 1.0D, 0.0D, 1.0D);
     public static final ModConfigSpec.BooleanValue CALM_DEATH_SCREEN = BUILDER
             .comment("Replace the flickering VHS noise on the death screen with a still black screen.")
             .define("calmDeathScreen", false);

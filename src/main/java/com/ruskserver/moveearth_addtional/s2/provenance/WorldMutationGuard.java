@@ -1,5 +1,7 @@
 package com.ruskserver.moveearth_addtional.s2.provenance;
 
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.s2.combat.RealPlayers;
 import com.ruskserver.moveearth_addtional.s2.dispatch.AttributionSnapshotService;
 import com.ruskserver.moveearth_addtional.s2.siege.SiegeService;
@@ -45,8 +47,6 @@ public final class WorldMutationGuard {
                 && !entity.getPersistentData().getBoolean("moveearth_unknown_origin")) {
             return ActionSource.NATURAL;
         }
-        if (entity instanceof com.simibubi.create.content.contraptions.AbstractContraptionEntity
-                && entity.level() instanceof ServerLevel level) return fromBlock(level, entity.blockPosition());
         return ActionSource.UNKNOWN;
     }
 
@@ -81,10 +81,10 @@ public final class WorldMutationGuard {
                 .at(level.dimension().location(), pos).map(com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData.VehicleRecord::nationId)
                 .orElse(null);
         try {
-            if (nation == null) nation = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology.owningNation(level, pos);
+            if (nation == null) nation = VehicleSpace.owningNation(level, pos);
         } catch (RuntimeException | LinkageError absent) { }
         if (nation == null) nation = territories.controllingNation(
-                level.getServer(), level.dimension().location(), pos).orElse(null);
+                level.getServer(), level.dimension().location(), VehicleSpace.worldPos(level, pos)).orElse(null);
         return nation == null ? ActionSource.UNKNOWN : new ActionSource(null, nation, ActionSource.Kind.ATTRIBUTED);
     }
 
@@ -108,12 +108,6 @@ public final class WorldMutationGuard {
     }
 
     public static Object captureExplosionOrigin(Explosion explosion, Object context) {
-        if (explosion instanceof ExplosionOrigin access && access.moveearth$level() instanceof ServerLevel level
-                && "com.cbc_more_content.effects.BombExplosionHandler$TerrainShellExplosion".equals(explosion.getClass().getName())) {
-            var charge = com.ruskserver.moveearth_addtional.compat.warnautics.WarnauticsC4SavedData.get(level)
-                    .peek(BlockPos.containing(explosion.center()));
-            if (charge != null) return new ActionSource(charge.placerId(), charge.nationId(), ActionSource.Kind.ATTRIBUTED);
-        }
         var damage = explosion instanceof ExplosionOrigin access ? access.moveearth$damageSource() : null;
         if (explosion.getDirectSourceEntity() == null && damage != null) {
             if (damage.getDirectEntity() != null) return damage.getDirectEntity();
@@ -164,10 +158,14 @@ public final class WorldMutationGuard {
         Object origin = ActionContext.current();
         // Natural growth/fluids/world generation and explicit system operations have no artificial context.
         if (origin == null) return true;
+        if (com.ruskserver.moveearth_addtional.vault.VaultSites.protects(level,pos)) return false;
         // A machine updating its own lit/powered state is housekeeping, not placement/replacement.
         if (origin instanceof BlockEntity block && block.getBlockPos().equals(pos)
                 && replacement != null && level.getBlockState(pos).is(replacement.getBlock())) return true;
+        if(origin instanceof com.ruskserver.moveearth_addtional.industry.SteamMachineEntity machine
+                && com.ruskserver.moveearth_addtional.industry.ComplexAssembly.releasesOwnPart(machine,level,pos,replacement))return true;
         var source=source(origin);
+        if(com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.blocksMutation(level,pos,replacement,source,origin))return false;
         if(source.attributable()&&!com.ruskserver.moveearth_addtional.plant.PlantService.writing()
                 &&replacement!=null&&!level.getBlockState(pos).is(replacement.getBlock()))
             com.ruskserver.moveearth_addtional.plant.PlantStore.get(level.getServer()).markUsed(level.dimension().location().toString(),pos.getX()>>4,pos.getZ()>>4);

@@ -22,11 +22,11 @@ public final class DispatchContractSavedData extends SavedData {
     /** The creating side has already agreed to its own offer, so it starts approved by the employer. */
     public Contract create(UUID employer, UUID provider, UUID targetCore, UUID opponent, Side side,
                            Set<UUID> participants, long pricePerOpenMinute, long maximumOpenTicks,
-                           long requestedSubsidy, long createdAt, long flatFee) {
+                           long createdAt, long flatFee) {
         Contract value = new Contract(UUID.randomUUID(), 1L, employer, provider, targetCore, opponent, side,
-                Set.copyOf(participants), Set.of(), true, false, false,
+                Set.copyOf(participants), Set.of(), true, false,
                 Math.max(0L, pricePerOpenMinute), Math.max(1L, maximumOpenTicks),
-                Math.max(0L, requestedSubsidy), 0L, 0L, null, null, null,
+                0L, null, null,
                 State.APPROVAL_PENDING, Math.max(0L, createdAt), 0L, 0L, Map.of(), "", Math.max(0L, flatFee));
         contracts.put(value.id(), value);
         setDirty();
@@ -51,16 +51,15 @@ public final class DispatchContractSavedData extends SavedData {
                 && value.state() != State.REVIEW_REQUIRED).findFirst();
     }
 
-    public Contract approve(UUID id, boolean employerApproval, boolean providerApproval, boolean subsidyApproval,
+    public Contract approve(UUID id, boolean employerApproval, boolean providerApproval,
                             long expectedRevision) {
         Contract before = contracts.get(id);
         if (before == null || before.revision() != expectedRevision || before.state() != State.APPROVAL_PENDING
                 && before.state() != State.CONSENT_PENDING) return null;
         boolean employer = before.employerApproved() || employerApproval;
         boolean provider = before.providerApproved() || providerApproval;
-        boolean subsidy = before.subsidyApproved() || subsidyApproval;
         State state = employer && provider ? State.CONSENT_PENDING : State.APPROVAL_PENDING;
-        Contract after = before.withApprovals(employer, provider, subsidy, state);
+        Contract after = before.withApprovals(employer, provider, state);
         replace(after);
         return after;
     }
@@ -86,12 +85,10 @@ public final class DispatchContractSavedData extends SavedData {
         return after;
     }
 
-    public Contract funded(UUID id, long ownEscrow, long subsidyEscrow, UUID employerTransaction,
-                           UUID fundTransaction) {
+    public Contract funded(UUID id, long ownEscrow, UUID employerTransaction) {
         Contract before = contracts.get(id);
         if (before == null || before.state() != State.FUNDING) return null;
-        Contract after = before.withFunding(ownEscrow, subsidyEscrow, employerTransaction,
-                fundTransaction, State.FUNDED);
+        Contract after = before.withFunding(ownEscrow, employerTransaction, State.FUNDED);
         replace(after);
         return after;
     }
@@ -197,14 +194,10 @@ public final class DispatchContractSavedData extends SavedData {
         putUuids(tag, "Consents", value.consents());
         tag.putBoolean("EmployerApproved", value.employerApproved());
         tag.putBoolean("ProviderApproved", value.providerApproved());
-        tag.putBoolean("SubsidyApproved", value.subsidyApproved());
         tag.putLong("Price", value.pricePerOpenMinute());
         tag.putLong("MaximumTicks", value.maximumOpenTicks());
-        tag.putLong("RequestedSubsidy", value.requestedSubsidy());
         tag.putLong("OwnEscrow", value.ownEscrow());
-        tag.putLong("SubsidyEscrow", value.subsidyEscrow());
         if (value.employerTransactionId() != null) tag.putUUID("EmployerTransaction", value.employerTransactionId());
-        if (value.fundTransactionId() != null) tag.putUUID("FundTransaction", value.fundTransactionId());
         if (value.siegeId() != null) tag.putUUID("Siege", value.siegeId());
         tag.putString("State", value.state().name());
         tag.putLong("CreatedAt", value.createdAt());
@@ -257,11 +250,10 @@ public final class DispatchContractSavedData extends SavedData {
                     value.getUUID("Employer"), value.getUUID("Provider"), value.getUUID("TargetCore"),
                     value.getUUID("Opponent"), side, readUuids(value, "Participants"), readUuids(value, "Consents"),
                     value.getBoolean("EmployerApproved"), value.getBoolean("ProviderApproved"),
-                    value.getBoolean("SubsidyApproved"), Math.max(0L, value.getLong("Price")),
-                    Math.max(1L, value.getLong("MaximumTicks")), Math.max(0L, value.getLong("RequestedSubsidy")),
-                    Math.max(0L, value.getLong("OwnEscrow")), Math.max(0L, value.getLong("SubsidyEscrow")),
+                    Math.max(0L, value.getLong("Price")),
+                    Math.max(1L, value.getLong("MaximumTicks")),
+                    Math.max(0L, value.getLong("OwnEscrow")),
                     value.hasUUID("EmployerTransaction") ? value.getUUID("EmployerTransaction") : null,
-                    value.hasUUID("FundTransaction") ? value.getUUID("FundTransaction") : null,
                     value.hasUUID("Siege") ? value.getUUID("Siege") : null, state,
                     Math.max(0L, value.getLong("CreatedAt")), Math.max(0L, value.getLong("ActivatedAt")),
                     Math.max(0L, value.getLong("LastAccountedAt")), Map.copyOf(billed), value.getString("EndReason"),
@@ -282,49 +274,49 @@ public final class DispatchContractSavedData extends SavedData {
     public record Contract(UUID id, long revision, UUID employerNation, UUID providerNation,
                            UUID targetCoreId, UUID opponentNation, Side side, Set<UUID> participants,
                            Set<UUID> consents, boolean employerApproved, boolean providerApproved,
-                           boolean subsidyApproved, long pricePerOpenMinute, long maximumOpenTicks,
-                           long requestedSubsidy, long ownEscrow, long subsidyEscrow,
-                           UUID employerTransactionId, UUID fundTransactionId, UUID siegeId,
+                           long pricePerOpenMinute, long maximumOpenTicks,
+                           long ownEscrow,
+                           UUID employerTransactionId, UUID siegeId,
                            State state, long createdAt, long activatedAt, long lastAccountedAt,
                            Map<UUID, Long> billedTicks, String endReason, long flatFee) {
-        Contract withApprovals(boolean employer, boolean provider, boolean subsidy, State next) {
-            return copy(revision + 1L, consents, employer, provider, subsidy, ownEscrow, subsidyEscrow,
-                    employerTransactionId, fundTransactionId, siegeId, next, activatedAt, lastAccountedAt,
+        Contract withApprovals(boolean employer, boolean provider, State next) {
+            return copy(revision + 1L, consents, employer, provider, ownEscrow,
+                    employerTransactionId, siegeId, next, activatedAt, lastAccountedAt,
                     billedTicks, endReason);
         }
         Contract withConsents(Set<UUID> nextConsents) {
-            return copy(revision + 1L, nextConsents, employerApproved, providerApproved, subsidyApproved,
-                    ownEscrow, subsidyEscrow, employerTransactionId, fundTransactionId, siegeId, state,
+            return copy(revision + 1L, nextConsents, employerApproved, providerApproved,
+                    ownEscrow, employerTransactionId, siegeId, state,
                     activatedAt, lastAccountedAt, billedTicks, endReason);
         }
-        Contract withFunding(long own, long subsidy, UUID employerTx, UUID fundTx, State next) {
-            return copy(revision + 1L, consents, employerApproved, providerApproved, subsidyApproved,
-                    own, subsidy, employerTx, fundTx, siegeId, next, activatedAt, lastAccountedAt,
+        Contract withFunding(long own, UUID employerTx, State next) {
+            return copy(revision + 1L, consents, employerApproved, providerApproved,
+                    own, employerTx, siegeId, next, activatedAt, lastAccountedAt,
                     billedTicks, endReason);
         }
         Contract withBinding(UUID siege, long openTick) {
-            return copy(revision + 1L, consents, employerApproved, providerApproved, subsidyApproved,
-                    ownEscrow, subsidyEscrow, employerTransactionId, fundTransactionId, siege,
+            return copy(revision + 1L, consents, employerApproved, providerApproved,
+                    ownEscrow, employerTransactionId, siege,
                     State.ACTIVE, openTick, openTick, billedTicks, "");
         }
         Contract withBilling(Map<UUID, Long> billed, long now) {
-            return copy(revision + 1L, consents, employerApproved, providerApproved, subsidyApproved,
-                    ownEscrow, subsidyEscrow, employerTransactionId, fundTransactionId, siegeId,
+            return copy(revision + 1L, consents, employerApproved, providerApproved,
+                    ownEscrow, employerTransactionId, siegeId,
                     state, activatedAt, now, billed, endReason);
         }
         Contract withState(State next, String reason) {
-            return copy(revision + 1L, consents, employerApproved, providerApproved, subsidyApproved,
-                    ownEscrow, subsidyEscrow, employerTransactionId, fundTransactionId, siegeId,
+            return copy(revision + 1L, consents, employerApproved, providerApproved,
+                    ownEscrow, employerTransactionId, siegeId,
                     next, activatedAt, lastAccountedAt, billedTicks, reason == null ? "" : reason);
         }
         private Contract copy(long nextRevision, Set<UUID> nextConsents, boolean employer, boolean provider,
-                              boolean subsidyApproved, long own, long subsidy, UUID employerTx, UUID fundTx,
+                              long own, UUID employerTx,
                               UUID siege, State nextState, long activated, long accounted,
                               Map<UUID, Long> billed, String reason) {
             return new Contract(id, nextRevision, employerNation, providerNation, targetCoreId, opponentNation,
-                    side, participants, nextConsents, employer, provider, subsidyApproved,
-                    pricePerOpenMinute, maximumOpenTicks, requestedSubsidy, own, subsidy,
-                    employerTx, fundTx, siege, nextState, createdAt, activated, accounted, billed, reason, flatFee);
+                    side, participants, nextConsents, employer, provider,
+                    pricePerOpenMinute, maximumOpenTicks, own,
+                    employerTx, siege, nextState, createdAt, activated, accounted, billed, reason, flatFee);
         }
     }
 }

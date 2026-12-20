@@ -10,10 +10,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-
-import java.util.List;
 
 public class CarbonFilterItem extends Item {
     public CarbonFilterItem(Properties properties) {
@@ -62,12 +59,5 @@ public class CarbonFilterItem extends Item {
             }
             return InteractionResultHolder.fail(heldFilter);
         }
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("tooltip.moveearth_addtional.carbon_filter.desc")
-                .withStyle(ChatFormatting.GRAY));
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
 }

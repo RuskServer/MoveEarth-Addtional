@@ -6,7 +6,7 @@ import com.ruskserver.moveearth_addtional.entity.AirshipRaiderEntity;
 import com.ruskserver.moveearth_addtional.entity.ModEntities;
 import com.ruskserver.moveearth_addtional.entity.ai.RaiderRole;
 import com.ruskserver.moveearth_addtional.entity.ai.RaiderSquadMemory;
-import com.ruskserver.moveearth_addtional.compat.SableAirshipController;
+import com.ruskserver.moveearth_addtional.compat.LunarAirshipController;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_AnnouncementPacket;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.core.BlockPos;
@@ -55,7 +55,10 @@ public final class AirshipRaidManager {
         int id = data.allocateRaidId();
         long gameTime = server.overworld().getGameTime();
         AirshipRaidInstance raid = new AirshipRaidInstance(id, target, difficulty, gameTime);
-        SableAirshipController.create(target, id).ifPresent(raid::setShipId);
+        LunarAirshipController.create(target, id).ifPresent(ship -> {
+            raid.setShipId(ship);
+            data.trackHull(ship, target.serverLevel().dimension().location());
+        });
         ACTIVE_RAIDS.put(id, raid);
         data.recordRaid(target.getUUID(), gameTime);
         String source = automatic ? "自動襲撃" : "手動襲撃";
@@ -119,7 +122,7 @@ public final class AirshipRaidManager {
         if (raid == null || (raid.phase() != AirshipRaidPhase.APPROACH && raid.phase() != AirshipRaidPhase.WARNING)) return;
         raid.damageHull(Math.min(45.0F, damage * 0.65F));
         String blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
-        if (blockId.equals("aeronautics:levitite") && raid.damageComponent(hitPos, damage) >= 100.0F) {
+        if (blockId.equals("minecraft:sea_lantern") && raid.damageComponent(hitPos, damage) >= 100.0F) {
             ServerLevel hitLevel = server.getLevel(raid.levelKey());
             if (hitLevel != null) hitLevel.removeBlock(hitPos, false);
             raid.destroyCore();
@@ -136,7 +139,7 @@ public final class AirshipRaidManager {
         discardRaiders(server, raid);
         raid.raiderIds().clear();
         ServerLevel level = server.getLevel(raid.levelKey());
-        if (level != null && raid.shipId() != null) SableAirshipController.beginCrash(level, raid.shipId(), raid.destroyedCores());
+        if (level != null && raid.shipId() != null) LunarAirshipController.beginCrash(level, raid.shipId(), raid.destroyedCores());
         raid.setPhase(AirshipRaidPhase.CRASHING, now);
         server.getPlayerList().broadcastSystemMessage(MoveEarthMessage.warning(
                 "飛行船襲撃: #" + raid.id() + " 撃墜確認。墜落地点を警戒してください。"), false);
@@ -228,12 +231,11 @@ public final class AirshipRaidManager {
     private static void tickCrash(MinecraftServer server, AirshipRaidInstance raid, long now) {
         ServerLevel level = server.getLevel(raid.levelKey());
         if (level == null || raid.shipId() == null) return;
-        if (!SableAirshipController.exists(level, raid.shipId())) {
+        if (!LunarAirshipController.exists(level, raid.shipId())) {
             raid.setPhase(AirshipRaidPhase.FINISHED, now);
             return;
         }
-        SableAirshipController.continueCrash(level, raid.shipId());
-        Vector3d position = SableAirshipController.position(level, raid.shipId());
+        Vector3d position = LunarAirshipController.position(level, raid.shipId());
         if (position == null) return;
         BlockPos surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 BlockPos.containing(position.x, 0.0D, position.z));
@@ -245,7 +247,7 @@ public final class AirshipRaidManager {
     private static boolean playersNearWreck(MinecraftServer server, AirshipRaidInstance raid) {
         ServerLevel level = server.getLevel(raid.levelKey());
         if (level == null || raid.shipId() == null) return false;
-        Vector3d position = SableAirshipController.position(level, raid.shipId());
+        Vector3d position = LunarAirshipController.position(level, raid.shipId());
         if (position == null) return false;
         return level.players().stream().anyMatch(player -> player.distanceToSqr(position.x, position.y, position.z) <= 48.0D * 48.0D);
     }
@@ -275,7 +277,7 @@ public final class AirshipRaidManager {
             return;
         }
         ServerLevel level = target.serverLevel();
-        Vector3d drop = raid.shipId() == null ? null : SableAirshipController.dropPosition(level, raid.shipId());
+        Vector3d drop = raid.shipId() == null ? null : LunarAirshipController.dropPosition(level, raid.shipId());
         for (int i = 0; i < count; i++) {
             double angle = Math.PI * 2.0D * i / count;
             double radius = 1.5D + level.random.nextDouble() * 1.5D;
@@ -331,7 +333,7 @@ public final class AirshipRaidManager {
                 || raid.phase() == AirshipRaidPhase.SALVAGE || raid.phase() == AirshipRaidPhase.DISABLED) {
             return;
         } else if (raid.phase() == AirshipRaidPhase.RETREATING) {
-            Vector3d current = SableAirshipController.dropPosition(level, raid.shipId());
+            Vector3d current = LunarAirshipController.dropPosition(level, raid.shipId());
             if (current == null) return;
             destination = current.add(0.0D, 80.0D, 80.0D);
             step = 0.5D;
@@ -341,13 +343,16 @@ public final class AirshipRaidManager {
         } else {
             return;
         }
-        SableAirshipController.moveToward(level, raid.shipId(), destination, step);
+        LunarAirshipController.moveToward(level, raid.shipId(), destination, step);
     }
 
     private static void removeAirship(MinecraftServer server, AirshipRaidInstance raid) {
         if (raid.shipId() == null) return;
         ServerLevel level = server.getLevel(raid.levelKey());
-        if (level != null) SableAirshipController.remove(level, raid.shipId());
+        if (level != null) {
+            LunarAirshipController.remove(level, raid.shipId());
+            AirshipRaidSavedData.get(server).forgetHull(raid.shipId());
+        }
     }
 
     private static void tickAutomaticScheduler(MinecraftServer server) {
@@ -377,6 +382,20 @@ public final class AirshipRaidManager {
         if (online >= 8) return AirshipRaidDifficulty.LARGE;
         if (online >= 4) return AirshipRaidDifficulty.ELITE;
         return AirshipRaidDifficulty.NORMAL;
+    }
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void removeOrphanedShips(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+        var server = event.getServer();
+        var data = AirshipRaidSavedData.get(server);
+        var vehicles = com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData.get(server);
+        data.hulls().forEach((id, dimension) -> {
+            var level = server.getLevel(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.DIMENSION, dimension));
+            if (level == null) return;
+            if (!vehicles.hasCoreOnBody(dimension, id)) LunarAirshipController.remove(level, id);
+            data.forgetHull(id);
+        });
     }
 
     @SubscribeEvent

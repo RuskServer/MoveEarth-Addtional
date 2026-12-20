@@ -1,0 +1,14 @@
+{
+  "values": [
+    "#minecraft:head_armor", "#minecraft:chest_armor", "#minecraft:leg_armor", "#minecraft:foot_armor",
+    "#minecraft:swords", "#minecraft:axes", "#minecraft:pickaxes", "#minecraft:shovels", "#minecraft:hoes",
+    "minecraft:shield", "minecraft:bow", "minecraft:crossbow", "minecraft:trident", "minecraft:mace",
+    "minecraft:elytra", "minecraft:shears", "minecraft:fishing_rod", "minecraft:brush",
+    "minecraft:flint_and_steel", "minecraft:spyglass", "minecraft:carrot_on_a_stick",
+    "minecraft:warped_fungus_on_a_stick",
+    "moveearth_addtional:flint_hatchet", "moveearth_addtional:stone_hammer",
+    "moveearth_addtional:wooden_washing_pan", "moveearth_addtional:welding_tool",
+    "moveearth_addtional:gas_mask",
+    { "id": "tacz:modern_kinetic_gun", "required": false }
+  ]
+}

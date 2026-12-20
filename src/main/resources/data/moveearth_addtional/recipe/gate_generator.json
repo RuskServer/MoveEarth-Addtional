@@ -11,10 +11,10 @@
       "item": "minecraft:obsidian"
     },
     "P": {
-      "item": "create:precision_mechanism"
+      "item": "minecraft:comparator"
     },
     "C": {
-      "item": "create:brass_casing"
+      "item": "minecraft:copper_block"
     },
     "F": {
       "item": "minecraft:flint_and_steel"

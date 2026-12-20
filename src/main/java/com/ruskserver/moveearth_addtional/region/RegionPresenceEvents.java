@@ -1,8 +1,10 @@
 package com.ruskserver.moveearth_addtional.region;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
+import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -25,8 +27,7 @@ import java.util.UUID;
  * The crossing is the moment where saying so costs nothing and explains
  * everything after it.
  *
- * <p>Nothing is recorded. The hub describes the region a player is standing in
- * and no other, so there is nothing to have learned and nothing to keep.
+ * <p>The last position is kept in memory to refresh Region Info on crossings.
  *
  * <p>Ten ticks, staggered by player, following the territory tracker next door.
  * The region lookup is cached per chunk, so the cost is a map read for a player
@@ -37,8 +38,9 @@ public final class RegionPresenceEvents {
 
     private static final int CHECK_INTERVAL_TICKS = 10;
 
-    /** Last region seen per player. Absent means "not looked yet", not "nowhere". */
-    private static final Map<UUID, Integer> LAST = new HashMap<>();
+    private record Location(ResourceKey<Level> dimension, int region) {}
+
+    private static final Map<UUID, Location> LAST = new HashMap<>();
 
     private RegionPresenceEvents() { }
 
@@ -77,25 +79,24 @@ public final class RegionPresenceEvents {
     }
 
     private static void observe(ServerPlayer player, boolean announce) {
-        if (!RegionProfiles.ready() || !Level.OVERWORLD.equals(player.level().dimension())) {
-            return;
-        }
-        int region = RegionResolver.regionAt(player.getBlockX(), player.getBlockZ());
-        if (region == RegionGrid.NONE) {
-            // Open ocean belongs to nobody. Forgetting here means stepping back
-            // ashore announces the region again, which is the useful moment.
-            LAST.remove(player.getUUID());
-            return;
-        }
-        Integer previous = LAST.put(player.getUUID(), region);
-        if (announce && previous != null && previous != region) {
-            player.displayClientMessage(describe(region), true);
+        int region = RegionViewService.regionAt(player.serverLevel(), player.getBlockX(), player.getBlockZ());
+        var current = new Location(player.level().dimension(), region);
+        Location previous = LAST.put(player.getUUID(), current);
+        if (announce && previous != null && !previous.equals(current)) {
+            RegionSnapshot view = RegionViewService.build(player);
+            RegionViewService.send(player, view);
+            if (view.known()) player.displayClientMessage(describe(view), true);
         }
     }
 
-    private static Component describe(int region) {
-        List<String> exclusives = RegionProfiles.exclusivesOf(region);
-        Component name = Component.translatable("message.moveearth_addtional.region.name", region);
+    private static Component describe(RegionSnapshot view) {
+        Component name = Component.translatable("message.moveearth_addtional.region.name", view.id());
+        if (view.plants()) {
+            return MoveEarthMessage.info(Component.translatableWithFallback(
+                    "message.moveearth_addtional.region.entered_sky",
+                    "%s · Open Region Info to see its mining plant resources", name));
+        }
+        List<String> exclusives = view.exclusives();
         if (exclusives.isEmpty()) {
             return Component.translatable("message.moveearth_addtional.region.entered_plain", name)
                     .withStyle(ChatFormatting.GRAY);

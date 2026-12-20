@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,leading=false,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing",
+      "y": 0
+    },
+    "facing=east,leading=false,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing",
+      "y": 90
+    },
+    "facing=south,leading=false,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing",
+      "y": 180
+    },
+    "facing=west,leading=false,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing",
+      "y": 270
+    },
+    "facing=north,leading=true,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_nose",
+      "y": 0
+    },
+    "facing=east,leading=true,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_nose",
+      "y": 90
+    },
+    "facing=south,leading=true,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_nose",
+      "y": 180
+    },
+    "facing=west,leading=true,vertical=false": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_nose",
+      "y": 270
+    },
+    "facing=north,leading=false,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_fin",
+      "y": 0
+    },
+    "facing=east,leading=false,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_fin",
+      "y": 90
+    },
+    "facing=south,leading=false,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_fin",
+      "y": 180
+    },
+    "facing=west,leading=false,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_fin",
+      "y": 270
+    },
+    "facing=north,leading=true,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_fin_nose",
+      "y": 0
+    },
+    "facing=east,leading=true,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_fin_nose",
+      "y": 90
+    },
+    "facing=south,leading=true,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_fin_nose",
+      "y": 180
+    },
+    "facing=west,leading=true,vertical=true": {
+      "model": "moveearth_addtional:block/thrusters/ship_steam_wing_fin_nose",
+      "y": 270
+    }
+  }
+}

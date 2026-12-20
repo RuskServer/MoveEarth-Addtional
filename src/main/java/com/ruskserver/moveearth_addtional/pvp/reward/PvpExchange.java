@@ -2,13 +2,9 @@ package com.ruskserver.moveearth_addtional.pvp.reward;
 
 import net.minecraft.world.item.ItemStack;
 
-/**
- * What PvP points buy. The blaze burner comes lit, a way to one for players who cannot take on a Nether gate;
- * points come only from tasks, a little under 100 a day, so it cannot be farmed. The weapon crate that used to
- * be here was taken out: its guns were too strong for the open world.
- */
+/** Rewards purchased with PvP challenge points. */
 public enum PvpExchange {
-    BLAZE_BURNER(150, "ブレイズバーナー");
+    BLAZE_RODS(150, "ブレイズロッド ×4");
 
     private final int cost;
     private final String displayName;
@@ -28,8 +24,7 @@ public enum PvpExchange {
 
     public ItemStack stack() {
         return switch (this) {
-            case BLAZE_BURNER -> new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "blaze_burner")));
+            case BLAZE_RODS -> new ItemStack(net.minecraft.world.item.Items.BLAZE_ROD, 4);
         };
     }
 

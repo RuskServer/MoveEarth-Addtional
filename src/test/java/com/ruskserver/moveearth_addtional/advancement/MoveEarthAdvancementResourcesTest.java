@@ -38,8 +38,7 @@ class MoveEarthAdvancementResourcesTest {
             "root", "getting_started/open_nation_hub", "getting_started/check_recipe",
             "getting_started/cold_protection", "getting_started/rest", "nation/view_territory",
             "nation/apply", "nation/citizen", "nation/found", "nation/treasury", "nation/upkeep",
-            "industry/andesite_alloy", "industry/rotation", "industry/iron_sheet", "industry/steam",
-            "industry/electricity", "industry/mekanism", "industry/freight", "engineering/welding_tool",
+            "industry/mekanism", "industry/freight", "engineering/welding_tool",
             "engineering/reinforce", "engineering/seal", "engineering/vehicle_core",
             "engineering/vehicle_repair", "engineering/siege_repair", "warfare/combat",
             "warfare/siege_participant", "warfare/artillery", "warfare/mobile_force", "warfare/revive",
@@ -49,7 +48,7 @@ class MoveEarthAdvancementResourcesTest {
     private static final List<String> NEW_ADVANCEMENTS = List.of(
             "nation/market_trade", "agriculture/harvest", "agriculture/farm_delivery",
             "agriculture/harvest_event", "industry/uranium", "industry/fissile_fuel",
-            "industry/fission", "industry/turbine", "industry/brass",
+            "industry/fission", "industry/turbine",
             "exploration/nether_gate", "exploration/nether_gate_cleared", "exploration/blaze_rod_refined");
 
     @Test
@@ -79,9 +78,9 @@ class MoveEarthAdvancementResourcesTest {
 
     @Test
     void allAdvancementsHaveResolvableParentsTranslationsAndCriteria() {
-        assertEquals(37, ADVANCEMENTS.size());
+        assertEquals(32, ADVANCEMENTS.size());
         List<String> all = java.util.stream.Stream.concat(ADVANCEMENTS.stream(), NEW_ADVANCEMENTS.stream()).toList();
-        assertEquals(49, all.size());
+        assertEquals(43, all.size());
         Set<String> ids = Set.copyOf(all);
         JsonObject ja = read("/assets/moveearth_addtional/lang/ja_jp.json");
         JsonObject en = read("/assets/moveearth_addtional/lang/en_us.json");
@@ -142,12 +141,11 @@ class MoveEarthAdvancementResourcesTest {
     @Test
     void optionalTechBranchesHaveModConditionsAndPeacefulBranchesDoNotDependOnWar() {
         Map<String, Set<String>> required = Map.of(
-                "industry/electricity", Set.of("electroenergetics"),
-                "industry/mekanism", Set.of("electroenergetics", "mekanism"),
-                "industry/uranium", Set.of("electroenergetics", "mekanism"),
-                "industry/fissile_fuel", Set.of("electroenergetics", "mekanism"),
-                "industry/fission", Set.of("electroenergetics", "mekanism", "mekanismgenerators"),
-                "industry/turbine", Set.of("electroenergetics", "mekanism", "mekanismgenerators"));
+                "industry/mekanism", Set.of("mekanism"),
+                "industry/uranium", Set.of("mekanism"),
+                "industry/fissile_fuel", Set.of("mekanism"),
+                "industry/fission", Set.of("mekanism", "mekanismgenerators"),
+                "industry/turbine", Set.of("mekanism", "mekanismgenerators"));
         for (var entry : required.entrySet()) {
             JsonObject advancement = advancement(entry.getKey());
             var conditions = advancement.getAsJsonArray("neoforge:conditions");

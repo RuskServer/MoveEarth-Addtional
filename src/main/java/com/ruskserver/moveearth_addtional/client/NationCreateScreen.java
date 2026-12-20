@@ -20,7 +20,7 @@ import static com.ruskserver.moveearth_addtional.client.ui.MoveEarthUi.*;
 
 public final class NationCreateScreen extends Screen implements SuppressesChatOverlay {
     private static final int PANEL_WIDTH = 430;
-    private static final int PANEL_HEIGHT = 286;
+    private static final int PANEL_HEIGHT = 364;
     private static int nextRequestId;
 
     private long revision;
@@ -35,13 +35,14 @@ public final class NationCreateScreen extends Screen implements SuppressesChatOv
     private final BlockPos selectedCorePos;
 
     public NationCreateScreen(long revision) {
-        this(revision, "", "", null, null);
+        this(revision, "", "", null, null, false);
     }
 
     NationCreateScreen(long revision, String initialName, String initialTag,
-                       ResourceLocation selectedDimension, BlockPos selectedCorePos) {
+                       ResourceLocation selectedDimension, BlockPos selectedCorePos, boolean democracy) {
         super(Component.translatable("screen.moveearth_addtional.nation.create_title"));
         this.revision = revision;
+        this.democracy = democracy;
         this.initialName = initialName;
         this.initialTag = initialTag;
         this.selectedDimension = selectedDimension;
@@ -97,8 +98,9 @@ public final class NationCreateScreen extends Screen implements SuppressesChatOv
                 panel.x() + 30, panel.y() + 61, MUTED, false);
         graphics.drawString(font, Component.translatable("screen.moveearth_addtional.nation.tag"),
                 panel.x() + 30, panel.y() + 112, MUTED, false);
-        graphics.drawString(font, Component.translatable("screen.moveearth_addtional.nation.tag_hint"),
-                panel.x() + 164, panel.y() + 132, MUTED, false);
+        graphics.drawString(font,Component.translatable("screen.moveearth_addtional.nation.tag_hint"),
+                panel.x()+170,panel.y()+112,MUTED,false);
+        FoundingGovernment.draw(graphics,font,panel,false,democracy,mouseX,mouseY);
 
         Rect location = locationBounds(panel);
         graphics.fill(location.x(), location.y(), location.right(), location.bottom(), CARD);
@@ -143,6 +145,8 @@ public final class NationCreateScreen extends Screen implements SuppressesChatOv
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
             Rect panel = panelBounds();
+            int mode=FoundingGovernment.hit(panel,false,mouseX,mouseY);
+            if (pendingRequestId<0 && mode>=0) { democracy=mode==1; return true; }
             if (new Rect(panel.right() - 28, panel.y() + 8, 20, 20).contains(mouseX, mouseY)
                     || cancelBounds(panel).contains(mouseX, mouseY)) {
                 returnToHub();
@@ -150,7 +154,7 @@ public final class NationCreateScreen extends Screen implements SuppressesChatOv
             }
             NationNamePolicy.Validation validation = validation();
             if (pendingRequestId < 0 && validation.valid() && selectBounds(panel).contains(mouseX, mouseY)) {
-                NationFoundationClientState.begin(revision, validation.name(), validation.tag());
+                NationFoundationClientState.begin(revision, validation.name(), validation.tag(), democracy);
                 return true;
             }
             if (pendingRequestId < 0 && validation.valid()
@@ -159,7 +163,7 @@ public final class NationCreateScreen extends Screen implements SuppressesChatOv
                 pendingRequestId = ++nextRequestId;
                 PacketDistributor.sendToServer(new C2S_CreateNationPacket(
                         pendingRequestId, revision, validation.name(), validation.tag(),
-                        selectedDimension, selectedCorePos));
+                        selectedDimension, selectedCorePos, democracy));
                 return true;
             }
         }
@@ -179,10 +183,9 @@ public final class NationCreateScreen extends Screen implements SuppressesChatOv
         returnToHub();
     }
 
+    private boolean democracy;
     private Rect panelBounds() {
-        int panelWidth = Math.min(PANEL_WIDTH, width - 20);
-        int panelHeight = Math.min(PANEL_HEIGHT, height - 20);
-        return new Rect((width - panelWidth) / 2, (height - panelHeight) / 2, panelWidth, panelHeight);
+        return centeredPanel(width, height, PANEL_WIDTH, PANEL_HEIGHT);
     }
 
     private static Rect cancelBounds(Rect panel) {

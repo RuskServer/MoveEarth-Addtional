@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.client;
 
 import com.ruskserver.moveearth_addtional.client.ui.MoveEarthUi.Rect;
+import com.ruskserver.moveearth_addtional.client.S2HubNavigation.Section;
 
 /** Shared drawing/input geometry for the nation dashboard and its compact navigation rail. */
 final class S2HubLayout {
@@ -16,7 +17,7 @@ final class S2HubLayout {
         int panelHeight = Math.min(room, Math.min(MAX_HEIGHT, Math.max(160, room)));
         Rect panel = new Rect((screenWidth - panelWidth) / 2, HubTabLayout.panelTop(screenHeight, panelHeight),
                 panelWidth, panelHeight);
-        int sidebar = panelWidth >= 760 ? 174 : 42;
+        int sidebar = panelWidth >= 760 && panelHeight >= 258 ? 174 : 42;
         Rect sections = new Rect(panel.x() + 8, panel.y() + 62, sidebar - 16,
                 Math.max(0, panel.height() - 78));
         int mainX = panel.x() + sidebar + 16;
@@ -30,10 +31,44 @@ final class S2HubLayout {
         return new Layout(panel, sections, subpages, content);
     }
 
-    static Rect navigationItem(Layout layout, int index, int count) {
-        Rect area = layout.sections();
-        int step = Math.min(38, area.height() / Math.max(1, count));
-        return new Rect(area.x(), area.y() + index * step, area.width(), Math.max(1, step - 3));
+    enum Group {
+        DOMESTIC(Section.TERRITORY), FOREIGN(Section.DIPLOMACY), OTHER(Section.REGION);
+
+        final Section first;
+        Group(Section first) { this.first = first; }
+    }
+
+    /** Technology opens a separate screen, inserted just before foreign affairs. */
+    record Sidebar(Rect area, boolean technology) {
+        private static final int SECTION_COUNT = Section.values().length;
+        private static final Group[] GROUPS = Group.values();
+
+        private int count() { return SECTION_COUNT + (technology ? 1 : 0); }
+
+        private int space() {
+            if (area.width() > 40 && area.height() >= count()*21 + GROUPS.length*18) return 18;
+            return Math.clamp((area.height()-count()*10)/GROUPS.length, 0, 7);
+        }
+
+        private Rect row(int index) {
+            int gap = space();
+            int step = Math.min(38, (area.height()-GROUPS.length*gap)/count());
+            int top = area.y() + index*step;
+            for (Group group : GROUPS) if (index >= indexOf(group.first)) top += gap;
+            return new Rect(area.x(), top, area.width(), Math.max(1,step-(step>=14?3:1)));
+        }
+
+        private int indexOf(Section section) {
+            return section.ordinal() + (technology && section.ordinal() >= Section.DIPLOMACY.ordinal() ? 1 : 0);
+        }
+
+        Rect section(Section section) { return row(indexOf(section)); }
+        Rect technologyButton() { return row(Section.DIPLOMACY.ordinal()); }
+
+        Rect heading(Group group) {
+            Rect first = section(group.first);
+            return new Rect(area.x(), first.y()-space(), area.width(), space());
+        }
     }
 
     static Rect item(Rect row, int index, int count) {

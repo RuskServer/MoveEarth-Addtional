@@ -33,7 +33,7 @@ public abstract class TaczScopePipLensMixin {
             PoseStack pose, ItemDisplayContext context, RenderType type, int light, int overlay,
             boolean selective, MultiBufferSource buffers) {
         if (!context.firstPerson()) return original.call(x, y, radius, stencil, config, ocular, reticle);
-        long previous = ScopePipRenderer.beginCapture(currentGunItem, attachmentItem, isScopeOcular, stencil);
+        long previous = ScopePipRenderer.beginCapture(currentGunItem, attachmentItem, isScopeOcular, stencil, selective);
         try { return original.call(x, y, radius, stencil, config, ocular, reticle); }
         finally { ScopePipRenderer.endCapture(previous); }
     }

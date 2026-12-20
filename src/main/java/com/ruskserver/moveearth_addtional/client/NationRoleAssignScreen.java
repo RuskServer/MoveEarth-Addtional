@@ -7,7 +7,6 @@ import com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_RequestS2HubPac
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_S2ActionResultPacket;
 import com.ruskserver.moveearth_addtional.s2.S2HubTab;
 import com.ruskserver.moveearth_addtional.s2.S2NationSnapshot;
-import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -18,20 +17,16 @@ import java.util.List;
 import static com.ruskserver.moveearth_addtional.client.ui.MoveEarthUi.*;
 
 public final class NationRoleAssignScreen extends Screen implements SuppressesChatOverlay {
-    private static int nextRequestId;
-    private long revision;
+    private final NationActionState requests;
     private final S2NationSnapshot.MemberView member;
     private final List<S2NationSnapshot.RoleView> roles;
     private String selectedRoleId;
     private int scrollOffset;
-    private int pendingRequestId = -1;
-    private Component toast;
-    private int toastTicks;
 
     public NationRoleAssignScreen(long revision, S2NationSnapshot.MemberView member,
                                   List<S2NationSnapshot.RoleView> roles) {
         super(Component.translatable("screen.moveearth_addtional.nation.role.assign_title"));
-        this.revision = revision;
+        requests = new NationActionState(revision);
         this.member = member;
         this.roles = roles.stream().filter(role -> !"owner".equals(role.id())).toList();
         this.selectedRoleId = this.roles.stream()
@@ -40,15 +35,10 @@ public final class NationRoleAssignScreen extends Screen implements SuppressesCh
     }
 
     public void handleResult(S2C_S2ActionResultPacket packet) {
-        if (packet.requestId() != pendingRequestId) return;
-        pendingRequestId = -1;
-        revision = packet.latestRevision();
-        if (packet.success()) return;
-        toast = MoveEarthMessage.error(Component.translatable(packet.messageKey()));
-        toastTicks = 80;
+        requests.accept(packet);
     }
 
-    @Override public void tick() { if (toastTicks > 0) toastTicks--; }
+    @Override public void tick() { requests.tick(); }
     @Override public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) { }
 
     @Override
@@ -80,11 +70,11 @@ public final class NationRoleAssignScreen extends Screen implements SuppressesCh
         Rect assign = assignBounds(panel);
         drawButton(graphics, font, back, Component.translatable("screen.moveearth_addtional.nation.cancel"),
                 MUTED, back.contains(mouseX, mouseY), true);
-        boolean enabled = pendingRequestId < 0 && selectedRoleId != null;
+        boolean enabled = requests.ready() && selectedRoleId != null;
         drawButton(graphics, font, assign,
                 Component.translatable("screen.moveearth_addtional.nation.role.assign"), SUCCESS,
                 enabled && assign.contains(mouseX, mouseY), enabled);
-        if (toastTicks > 0 && toast != null) drawToast(graphics, font, width, height, toast, DANGER);
+        if (requests.toast() != null) drawToast(graphics, font, width, height, requests.toast(), DANGER);
     }
 
     @Override
@@ -96,7 +86,7 @@ public final class NationRoleAssignScreen extends Screen implements SuppressesCh
             return true;
         }
         Rect list = listBounds(panel);
-        if (pendingRequestId < 0 && list.contains(mouseX, mouseY)) {
+        if (requests.ready() && list.contains(mouseX, mouseY)) {
             for (int index = 0; index < roles.size(); index++) {
                 Rect card = new Rect(list.x(), list.y() + index * 43 - scrollOffset, list.width() - 7, 38);
                 if (card.contains(mouseX, mouseY)) {
@@ -105,9 +95,9 @@ public final class NationRoleAssignScreen extends Screen implements SuppressesCh
                 }
             }
         }
-        if (pendingRequestId < 0 && selectedRoleId != null && assignBounds(panel).contains(mouseX, mouseY)) {
-            pendingRequestId = ++nextRequestId;
-            PacketDistributor.sendToServer(new C2S_NationRolePacket(pendingRequestId, revision,
+        if (requests.ready() && selectedRoleId != null && assignBounds(panel).contains(mouseX, mouseY)) {
+            int pendingRequestId = requests.begin();
+            PacketDistributor.sendToServer(new C2S_NationRolePacket(pendingRequestId, requests.revision(),
                     C2S_NationRolePacket.Action.ASSIGN, selectedRoleId, "", 0L, member.id()));
             return true;
         }

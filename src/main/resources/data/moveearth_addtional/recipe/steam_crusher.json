@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MIB",
+    "PCP",
+    "B B"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_pickaxe"
+    },
+    "C": {
+      "item": "minecraft:cobblestone"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_ingot"
+    },
+    "P": {
+      "item": "moveearth_addtional:steam_pipe"
+    },
+    "M": {
+      "item": "moveearth_addtional:steam_machine_frame"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_crusher",
+    "count": 1
+  }
+}

@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BlockRelocationPlanTest {
-    /** A 2D quarter turn around the origin, like Sable's rotated disassembly transform. */
+    /** A 2D quarter turn around the origin. */
     private static final UnaryOperator<List<Integer>> QUARTER_TURN = p -> List.of(-p.get(1), p.get(0));
 
     private static <P, E> void apply(BlockRelocationPlan<P, E> plan, Map<P, E> store) {

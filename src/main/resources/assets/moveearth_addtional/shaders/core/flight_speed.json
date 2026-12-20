@@ -1,0 +1,22 @@
+{
+  "vertex": "moveearth_addtional:upscale_fullscreen",
+  "fragment": "moveearth_addtional:flight_speed",
+  "samplers": [
+    {
+      "name": "InputTex"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "Params",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

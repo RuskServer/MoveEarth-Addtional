@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.analytics.query;
 
+import java.util.function.Supplier;
 import com.ruskserver.moveearth_addtional.analytics.query.cache.AnalyticsQueryCache;
 import com.ruskserver.moveearth_addtional.analytics.query.dto.*;
 import com.ruskserver.moveearth_addtional.analytics.model.ChunkLoadSample;
@@ -80,6 +81,47 @@ public class AnalyticsQueryService {
         return engine.exportTable(table, window.getStartEpochSec(now), now, limit, sink);
     }
 
+    @FunctionalInterface
+    private interface Query<T> {
+        T run(AnalyticsStorageEngine engine, long nowSec) throws Exception;
+    }
+
+    private <T> CompletableFuture<T> queryAsync(Query<T> query, Supplier<T> unavailable) {
+        return CompletableFuture.supplyAsync(() -> {
+            AnalyticsStorageEngine engine = getStorageEngine();
+            if (engine == null || !engine.isOpen()) return unavailable.get();
+            try {
+                return query.run(engine, System.currentTimeMillis() / 1000L);
+            } catch (Exception e) {
+                e.printStackTrace();
+                return unavailable.get();
+            }
+        }, queryExecutor);
+    }
+
+    private <T> CompletableFuture<T> cachedQuery(AnalyticsQueryCache<String, T> cache, String key,
+                                                 Supplier<T> unavailable, Query<T> query) {
+        Optional<T> cached = cache.get(key);
+        if (cached.isPresent()) return CompletableFuture.completedFuture(cached.get());
+        return queryAsync((engine, now) -> {
+            T result = query.run(engine, now);
+            cache.put(key, result);
+            return result;
+        }, unavailable);
+    }
+
+    // Missing summaries must be retried. A successful empty list, in contrast, is cacheable.
+    private <T> CompletableFuture<Optional<T>> cachedSummary(AnalyticsQueryCache<String, T> cache,
+                                                             String key, Query<Optional<T>> query) {
+        Optional<T> cached = cache.get(key);
+        if (cached.isPresent()) return CompletableFuture.completedFuture(cached);
+        return queryAsync((engine, now) -> {
+            Optional<T> result = query.run(engine, now);
+            result.ifPresent(value -> cache.put(key, value));
+            return result;
+        }, Optional::empty);
+    }
+
     /**
      * プレイヤーのサマリーKPIを非同期で取得
      */
@@ -89,27 +131,8 @@ public class AnalyticsQueryService {
         }
 
         String cacheKey = playerUuid + ":" + window.getId();
-        Optional<PlayerSummaryDto> cached = playerCache.get(cacheKey);
-        if (cached.isPresent()) {
-            return CompletableFuture.completedFuture(cached);
-        }
-
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) {
-                return Optional.empty();
-            }
-
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                Optional<PlayerSummaryDto> result = engine.queryPlayerSummary(playerUuid, window, nowSec);
-                result.ifPresent(dto -> playerCache.put(cacheKey, dto));
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Optional.empty();
-            }
-        }, queryExecutor);
+        return cachedSummary(playerCache, cacheKey,
+                (engine, nowSec) -> engine.queryPlayerSummary(playerUuid, window, nowSec));
     }
 
     /**
@@ -117,27 +140,8 @@ public class AnalyticsQueryService {
      */
     public CompletableFuture<List<PlayerSummaryDto>> getTopActivePlayersAsync(TimeWindow window, int limit) {
         String cacheKey = window.getId() + ":" + limit;
-        Optional<List<PlayerSummaryDto>> cached = topPlayersCache.get(cacheKey);
-        if (cached.isPresent()) {
-            return CompletableFuture.completedFuture(cached.get());
-        }
-
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) {
-                return Collections.emptyList();
-            }
-
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                List<PlayerSummaryDto> result = engine.queryTopActivePlayers(window, limit, nowSec);
-                topPlayersCache.put(cacheKey, result);
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.emptyList();
-            }
-        }, queryExecutor);
+        return cachedQuery(topPlayersCache, cacheKey, Collections::emptyList,
+                (engine, nowSec) -> engine.queryTopActivePlayers(window, limit, nowSec));
     }
 
     /**
@@ -149,27 +153,8 @@ public class AnalyticsQueryService {
         }
 
         String cacheKey = groupOwnerUuid + ":" + window.getId();
-        Optional<GroupSummaryDto> cached = groupCache.get(cacheKey);
-        if (cached.isPresent()) {
-            return CompletableFuture.completedFuture(cached);
-        }
-
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) {
-                return Optional.empty();
-            }
-
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                Optional<GroupSummaryDto> result = engine.queryGroupSummary(groupOwnerUuid, window, nowSec);
-                result.ifPresent(dto -> groupCache.put(cacheKey, dto));
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Optional.empty();
-            }
-        }, queryExecutor);
+        return cachedSummary(groupCache, cacheKey,
+                (engine, nowSec) -> engine.queryGroupSummary(groupOwnerUuid, window, nowSec));
     }
 
     /**
@@ -177,27 +162,8 @@ public class AnalyticsQueryService {
      */
     public CompletableFuture<List<GroupSummaryDto>> getAllGroupSummariesAsync(TimeWindow window) {
         String cacheKey = "all_groups:" + window.getId();
-        Optional<List<GroupSummaryDto>> cached = allGroupsCache.get(cacheKey);
-        if (cached.isPresent()) {
-            return CompletableFuture.completedFuture(cached.get());
-        }
-
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) {
-                return Collections.emptyList();
-            }
-
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                List<GroupSummaryDto> result = engine.queryAllGroupSummaries(window, nowSec);
-                allGroupsCache.put(cacheKey, result);
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.emptyList();
-            }
-        }, queryExecutor);
+        return cachedQuery(allGroupsCache, cacheKey, Collections::emptyList,
+                (engine, nowSec) -> engine.queryAllGroupSummaries(window, nowSec));
     }
 
     /**
@@ -211,26 +177,8 @@ public class AnalyticsQueryService {
             return CompletableFuture.completedFuture(Collections.emptyList());
         }
         String cacheKey = groupOwnerUuid + ":" + window.getId();
-        Optional<List<DetectorSummaryDto>> cached = detectorCache.get(cacheKey);
-        if (cached.isPresent()) {
-            return CompletableFuture.completedFuture(cached.get());
-        }
-
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) {
-                return Collections.emptyList();
-            }
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                List<DetectorSummaryDto> result = engine.queryDetectorSummaries(groupOwnerUuid, window, nowSec);
-                detectorCache.put(cacheKey, result);
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.emptyList();
-            }
-        }, queryExecutor);
+        return cachedQuery(detectorCache, cacheKey, Collections::emptyList,
+                (engine, nowSec) -> engine.queryDetectorSummaries(groupOwnerUuid, window, nowSec));
     }
 
     /**
@@ -239,27 +187,8 @@ public class AnalyticsQueryService {
     public CompletableFuture<List<SpatialHeatmapCellDto>> getSpatialHeatmapAsync(String dimension, TimeWindow window, int limit) {
         String dim = dimension != null ? dimension : "minecraft:overworld";
         String cacheKey = dim + ":" + window.getId() + ":" + limit;
-        Optional<List<SpatialHeatmapCellDto>> cached = heatmapCache.get(cacheKey);
-        if (cached.isPresent()) {
-            return CompletableFuture.completedFuture(cached.get());
-        }
-
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) {
-                return Collections.emptyList();
-            }
-
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                List<SpatialHeatmapCellDto> result = engine.querySpatialHeatmap(dim, window, limit, nowSec);
-                heatmapCache.put(cacheKey, result);
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.emptyList();
-            }
-        }, queryExecutor);
+        return cachedQuery(heatmapCache, cacheKey, Collections::emptyList,
+                (engine, nowSec) -> engine.querySpatialHeatmap(dim, window, limit, nowSec));
     }
 
     /**
@@ -267,26 +196,8 @@ public class AnalyticsQueryService {
      */
     public CompletableFuture<CollectorHealthDto> getCollectorHealthAsync() {
         String cacheKey = "health";
-        Optional<CollectorHealthDto> cached = healthCache.get(cacheKey);
-        if (cached.isPresent()) {
-            return CompletableFuture.completedFuture(cached.get());
-        }
-
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) {
-                return CollectorHealthDto.empty();
-            }
-
-            try {
-                CollectorHealthDto result = engine.queryCollectorHealth();
-                healthCache.put(cacheKey, result);
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return CollectorHealthDto.empty();
-            }
-        }, queryExecutor);
+        return cachedQuery(healthCache, cacheKey, CollectorHealthDto::empty,
+                (engine, nowSec) -> engine.queryCollectorHealth());
     }
 
     /**
@@ -294,128 +205,46 @@ public class AnalyticsQueryService {
      */
     public CompletableFuture<OverviewSummaryDto> getOverviewSummaryAsync(TimeWindow window) {
         String cacheKey = "overview:" + window.getId();
-        Optional<OverviewSummaryDto> cached = overviewCache.get(cacheKey);
-        if (cached.isPresent()) {
-            return CompletableFuture.completedFuture(cached.get());
-        }
-
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) {
-                return OverviewSummaryDto.empty();
-            }
-
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                OverviewSummaryDto result = engine.queryOverviewSummary(window, nowSec);
-                overviewCache.put(cacheKey, result);
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return OverviewSummaryDto.empty();
-            }
-        }, queryExecutor);
+        return cachedQuery(overviewCache, cacheKey, OverviewSummaryDto::empty,
+                (engine, nowSec) -> engine.queryOverviewSummary(window, nowSec));
     }
 
     public CompletableFuture<List<ServerPerformanceSample>> getServerPerformanceAsync(TimeWindow window, int limit) {
         String cacheKey = window.getId() + ":" + limit;
-        Optional<List<ServerPerformanceSample>> cached = performanceCache.get(cacheKey);
-        if (cached.isPresent()) return CompletableFuture.completedFuture(cached.get());
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) return Collections.emptyList();
-            try {
-                List<ServerPerformanceSample> result = engine.queryServerPerformance(
-                        window, limit, System.currentTimeMillis() / 1000L);
-                performanceCache.put(cacheKey, result);
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.emptyList();
-            }
-        }, queryExecutor);
+        return cachedQuery(performanceCache, cacheKey, Collections::emptyList,
+                (engine, nowSec) -> engine.queryServerPerformance(window, limit, nowSec));
     }
 
     public CompletableFuture<List<ChunkLoadSample>> getChunkLoadHistoryAsync(
             String dimension, TimeWindow window, int limit) {
         String dim = dimension == null ? "all" : dimension;
         String cacheKey = dim + ":" + window.getId() + ":" + limit;
-        Optional<List<ChunkLoadSample>> cached = chunkHistoryCache.get(cacheKey);
-        if (cached.isPresent()) return CompletableFuture.completedFuture(cached.get());
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) return Collections.emptyList();
-            try {
-                List<ChunkLoadSample> result = engine.queryChunkLoadHistory(
-                        dim, window, limit, System.currentTimeMillis() / 1000L);
-                chunkHistoryCache.put(cacheKey, result);
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.emptyList();
-            }
-        }, queryExecutor);
+        return cachedQuery(chunkHistoryCache, cacheKey, Collections::emptyList,
+                (engine, nowSec) -> engine.queryChunkLoadHistory(dim, window, limit, nowSec));
     }
 
     public CompletableFuture<List<ChunkLoadSummaryDto>> getTopLoadedChunksAsync(
             String dimension, TimeWindow window, int limit) {
         String dim = dimension == null ? "all" : dimension;
         String cacheKey = dim + ":" + window.getId() + ":" + limit;
-        Optional<List<ChunkLoadSummaryDto>> cached = chunkSummaryCache.get(cacheKey);
-        if (cached.isPresent()) return CompletableFuture.completedFuture(cached.get());
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) return Collections.emptyList();
-            try {
-                List<ChunkLoadSummaryDto> result = engine.queryTopLoadedChunks(
-                        dim, window, limit, System.currentTimeMillis() / 1000L);
-                chunkSummaryCache.put(cacheKey, result);
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.emptyList();
-            }
-        }, queryExecutor);
+        return cachedQuery(chunkSummaryCache, cacheKey, Collections::emptyList,
+                (engine, nowSec) -> engine.queryTopLoadedChunks(dim, window, limit, nowSec));
     }
 
     public CompletableFuture<List<ChunkProfileRecord>> getChunkProfilesAsync(TimeWindow window, int limit) {
         // Profiles are short, infrequent sessions; bypass the minute cache so a completed run appears immediately.
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) return Collections.emptyList();
-            try {
-                List<ChunkProfileRecord> result = engine.queryChunkProfiles(
-                        window, limit, System.currentTimeMillis() / 1000L);
-                return result;
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.emptyList();
-            }
-        }, queryExecutor);
+        return queryAsync((engine, nowSec) -> engine.queryChunkProfiles(window, limit, nowSec),
+                Collections::emptyList);
     }
 
-    /**
-     * キャッシュのクリア
-     */
     /**
      * ゲームイベントを新しい順に非同期で取得 (イベントは随時追加されるのでキャッシュしない)
      */
     public CompletableFuture<List<GameEventDto>> getGameEventsAsync(String typePrefix, UUID nationUuid, UUID playerUuid,
                                                                     TimeWindow window, int limit) {
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) {
-                return Collections.<GameEventDto>emptyList();
-            }
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                return engine.queryGameEvents(typePrefix, nationUuid, playerUuid,
-                        window.getStartEpochSec(nowSec), nowSec, limit);
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.<GameEventDto>emptyList();
-            }
-        }, queryExecutor);
+        return queryAsync((engine, nowSec) -> engine.queryGameEvents(typePrefix, nationUuid, playerUuid,
+                        window.getStartEpochSec(nowSec), nowSec, limit),
+                Collections::emptyList);
     }
 
     /**
@@ -424,62 +253,24 @@ public class AnalyticsQueryService {
     public CompletableFuture<List<GameEventAggregateDto>> aggregateGameEventsAsync(String typePrefix, UUID nationUuid,
                                                                                   GameEventGroupBy groupBy,
                                                                                   TimeWindow window, int limit) {
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) {
-                return Collections.<GameEventAggregateDto>emptyList();
-            }
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                return engine.aggregateGameEvents(typePrefix, nationUuid, groupBy,
-                        window.getStartEpochSec(nowSec), nowSec, limit);
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.<GameEventAggregateDto>emptyList();
-            }
-        }, queryExecutor);
+        return queryAsync((engine, nowSec) -> engine.aggregateGameEvents(typePrefix, nationUuid, groupBy,
+                        window.getStartEpochSec(nowSec), nowSec, limit),
+                Collections::emptyList);
     }
 
     public CompletableFuture<List<NationHistoryPointDto>> getNationHistoryAsync(UUID nationUuid, TimeWindow window) {
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) return Collections.<NationHistoryPointDto>emptyList();
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                return engine.queryNationHistory(nationUuid, window.getStartEpochSec(nowSec), nowSec);
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.<NationHistoryPointDto>emptyList();
-            }
-        }, queryExecutor);
+        return queryAsync((engine, nowSec) -> engine.queryNationHistory(nationUuid, window.getStartEpochSec(nowSec), nowSec),
+                Collections::emptyList);
     }
 
     public CompletableFuture<Long> countNewPlayersAsync(TimeWindow window) {
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) return 0L;
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                return engine.countNewPlayers(window.getStartEpochSec(nowSec), nowSec);
-            } catch (Exception e) {
-                e.printStackTrace();
-                return 0L;
-            }
-        }, queryExecutor);
+        return queryAsync((engine, nowSec) -> engine.countNewPlayers(window.getStartEpochSec(nowSec), nowSec),
+                () -> 0L);
     }
 
     public CompletableFuture<List<EconomyHistoryPointDto>> getEconomyHistoryAsync(TimeWindow window) {
-        return CompletableFuture.supplyAsync(() -> {
-            AnalyticsStorageEngine engine = getStorageEngine();
-            if (engine == null || !engine.isOpen()) return Collections.<EconomyHistoryPointDto>emptyList();
-            try {
-                long nowSec = System.currentTimeMillis() / 1000L;
-                return engine.queryEconomyHistory(window.getStartEpochSec(nowSec), nowSec);
-            } catch (Exception e) {
-                e.printStackTrace();
-                return Collections.<EconomyHistoryPointDto>emptyList();
-            }
-        }, queryExecutor);
+        return queryAsync((engine, nowSec) -> engine.queryEconomyHistory(window.getStartEpochSec(nowSec), nowSec),
+                Collections::emptyList);
     }
 
     public void clearCache() {

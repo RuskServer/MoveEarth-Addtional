@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "moveearth_addtional:block/ship_steam_thruster_front",
+    "south": "moveearth_addtional:block/ship_steam_thruster_rear",
+    "east": "moveearth_addtional:block/ship_steam_thruster_side",
+    "west": "moveearth_addtional:block/ship_steam_thruster_side",
+    "up": "moveearth_addtional:block/ship_steam_thruster_side",
+    "down": "moveearth_addtional:block/ship_steam_thruster_side",
+    "particle": "moveearth_addtional:block/ship_steam_thruster_side"
+  }
+}

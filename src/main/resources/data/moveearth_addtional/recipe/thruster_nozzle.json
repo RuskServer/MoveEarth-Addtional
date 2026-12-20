@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "IPI",
+    " I "
+  ],
+  "key": {
+    "I": {
+      "item": "moveearth_addtional:steel_plate"
+    },
+    "P": {
+      "item": "moveearth_addtional:steam_pipe"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:thruster_nozzle",
+    "count": 1
+  }
+}

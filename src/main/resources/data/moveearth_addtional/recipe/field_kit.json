@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " I ",
+    "BLB",
+    " I "
+  ],
+  "key": {
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_ingot"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:field_kit",
+    "count": 1
+  }
+}

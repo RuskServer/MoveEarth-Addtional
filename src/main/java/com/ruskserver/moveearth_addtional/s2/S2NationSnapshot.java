@@ -91,8 +91,27 @@ public record S2NationSnapshot(
      * built, so client and server clocks never need to agree; 0 means no upkeep is scheduled.
      * {@code pendingApplications} is only filled for members who can decide them.
      */
+    public record Capacity(int members, int islands, int islandLimit, int outposts, int outpostLimit,
+                           int treaties, int treatyLimit, int discount, int adoption) {
+        public static final Capacity EMPTY = new Capacity(0,0,0,0,0,0,0,0,0);
+    }
+
+    public record Finance(long land, int vehicles, long vehicleCost, List<String> recent) {
+        public static final Finance EMPTY = new Finance(0, 0, 0, List.of());
+        public Finance { recent = List.copyOf(recent); }
+    }
+
     public record HomeStatus(long treasury, long upkeepDueInMillis, boolean upkeepOverdue, int pendingApplications,
-                             CapitalWall capitalWall) {
+                             CapitalWall capitalWall, Capacity capacity, boolean democracy, Finance finance) {
+        public HomeStatus(long treasury, long due, boolean overdue, int applications, CapitalWall wall, Capacity caps, boolean democracy) {
+            this(treasury,due,overdue,applications,wall,caps,democracy,Finance.EMPTY);
+        }
+        public HomeStatus(long treasury, long due, boolean overdue, int applications, CapitalWall wall, Capacity caps) {
+            this(treasury,due,overdue,applications,wall,caps,false);
+        }
+        public HomeStatus(long treasury, long due, boolean overdue, int applications, CapitalWall wall) {
+            this(treasury,due,overdue,applications,wall,Capacity.EMPTY);
+        }
         public static final HomeStatus EMPTY = new HomeStatus(0L, 0L, false, 0, CapitalWall.FINE);
 
         public HomeStatus {
@@ -282,9 +301,7 @@ public record S2NationSnapshot(
         /** Outposts that fell are held by a settlement truce and may not be damaged. */
         OUTPOSTS,
         /** The viewer's side failed a siege on these cores and may not attack them again yet. */
-        FAILED_LOCKOUT,
-        /** The viewer's nation is recovering under protection and cannot start sieges. */
-        RECOVERY_RESTRICTION;
+        FAILED_LOCKOUT;
 
         public static ProtectionKind fromNetworkId(int id) {
             return id >= 0 && id < values().length ? values()[id] : CAPITAL_REBUILDING;

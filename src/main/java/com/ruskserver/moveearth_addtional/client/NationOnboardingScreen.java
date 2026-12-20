@@ -29,6 +29,35 @@ public final class NationOnboardingScreen extends Screen implements SuppressesCh
     private final boolean inWorld;
     /** First-join only: the goal cards are shown until the player picks one. */
     private boolean choosing;
+    private boolean founding;
+    private net.minecraft.client.gui.components.EditBox nameField, tagField;
+
+    @Override protected void init() {
+        Rect panel = panelBounds();
+        int x = panel.x()+18;
+        String name = nameField == null ? "" : nameField.getValue();
+        String tag = tagField == null ? "" : tagField.getValue();
+        nameField = addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font, x, panel.y()+73,
+                panel.width()-36, 20, Component.translatable("screen.moveearth_addtional.nation.name")));
+        tagField = addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font, x, panel.y()+120,
+                96, 20, Component.translatable("screen.moveearth_addtional.nation.tag")));
+        nameField.setMaxLength(32);
+        tagField.setMaxLength(5);
+        nameField.setValue(name);
+        tagField.setValue(tag);
+        showFounding(founding);
+    }
+
+    private void showFounding(boolean show) {
+        founding = show;
+        nameField.visible = tagField.visible = show;
+        setFocused(show ? nameField : null);
+    }
+
+    private boolean validName() {
+        return com.ruskserver.moveearth_addtional.s2.nation.NationNamePolicy.validate(nameField.getValue(),tagField.getValue()).valid();
+    }
+
     private int scrollOffset;
     private boolean gameVisible;
     private float birdY = 0.5F;
@@ -104,6 +133,17 @@ public final class NationOnboardingScreen extends Screen implements SuppressesCh
                 panel.x() + 18, panel.y() + 15, TEXT, false);
 
         if (packet.searching()) drawSearching(graphics, panel);
+        else if (founding) {
+            graphics.drawString(font, nameField.getMessage(), panel.x()+18, panel.y()+60, TEXT, false);
+            graphics.drawString(font, tagField.getMessage(), panel.x()+18, panel.y()+107, TEXT, false);
+            FoundingGovernment.draw(graphics,font,panel,true,democracy,mouseX,mouseY);
+            nameField.render(graphics,mouseX,mouseY,partialTick);
+            tagField.render(graphics,mouseX,mouseY,partialTick);
+            drawButton(graphics,font,wildernessBounds(panel),Component.translatable(KEY+"back"),MUTED,
+                    wildernessBounds(panel).contains(mouseX,mouseY),true);
+            drawButton(graphics,font,refreshBounds(panel),Component.translatable(KEY+"found.submit"),SUCCESS,
+                    refreshBounds(panel).contains(mouseX,mouseY),validName());
+        }
         else if (choosing) drawChoice(graphics, panel, mouseX, mouseY);
         else if (packet.appliedNationId() == null) drawSelection(graphics, panel, mouseX, mouseY);
         else drawWaiting(graphics, panel, mouseX, mouseY);
@@ -245,7 +285,7 @@ public final class NationOnboardingScreen extends Screen implements SuppressesCh
     private void drawBottomButtons(GuiGraphics graphics, Rect panel, int mouseX, int mouseY, boolean waiting) {
         Rect leave = wildernessBounds(panel);
         String leaveKey = inWorld ? KEY + "close" : waiting ? KEY + "wilderness.keep" : KEY + "back";
-        drawButton(graphics, font, leave, Component.translatable(leaveKey), ACCENT,
+        if (inWorld || !waiting) drawButton(graphics, font, leave, Component.translatable(leaveKey), ACCENT,
                 leave.contains(mouseX, mouseY), true);
         if (waiting) {
             Rect cancel = cancelBounds(panel);
@@ -264,9 +304,21 @@ public final class NationOnboardingScreen extends Screen implements SuppressesCh
         if (button != 0) return true;
         if (packet.searching()) return true;
         Rect panel = panelBounds();
+        if (founding) {
+            int mode=FoundingGovernment.hit(panel,true,mouseX,mouseY);
+            if (mode>=0) democracy=mode==1;
+            else if (wildernessBounds(panel).contains(mouseX,mouseY)) showFounding(false);
+            else if (refreshBounds(panel).contains(mouseX,mouseY) && validName() && minecraft.player != null) {
+                var player = minecraft.player;
+                PacketDistributor.sendToServer(new com.ruskserver.moveearth_addtional.network.c2s.nation.C2S_CreateNationPacket(
+                        0, packet.revision(), nameField.getValue(), tagField.getValue(), player.level().dimension().location(),
+                        player.blockPosition().relative(player.getDirection()), democracy));
+            } else return super.mouseClicked(mouseX,mouseY,button);
+            return true;
+        }
         if (choosing) {
             if (choiceButtonBounds(foundCardBounds(panel)).contains(mouseX, mouseY)) {
-                send(C2S_OnboardingActionPacket.Action.WILDERNESS, null);
+                showFounding(true);
             } else if (!packet.nations().isEmpty() && choiceButtonBounds(joinCardBounds(panel)).contains(mouseX, mouseY)) {
                 choosing = false;
                 scrollOffset = 0;
@@ -277,8 +329,7 @@ public final class NationOnboardingScreen extends Screen implements SuppressesCh
         }
         if (wildernessBounds(panel).contains(mouseX, mouseY)) {
             if (inWorld) onClose();
-            else if (packet.appliedNationId() != null) send(C2S_OnboardingActionPacket.Action.WILDERNESS, null);
-            else choosing = true;
+            else if (packet.appliedNationId() == null) choosing = true;
             return true;
         }
         if (refreshBounds(panel).contains(mouseX, mouseY)) {
@@ -326,7 +377,7 @@ public final class NationOnboardingScreen extends Screen implements SuppressesCh
             return true;
         }
         if (keyCode == 256) {
-            onClose();
+            if (founding) showFounding(false); else onClose();
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -338,6 +389,7 @@ public final class NationOnboardingScreen extends Screen implements SuppressesCh
         PacketDistributor.sendToServer(new C2S_OnboardingActionPacket(packet.revision(), action, nationId));
     }
 
+    private boolean democracy;
     private Rect panelBounds() {
         int w = Math.min(PANEL_WIDTH, width - 20);
         int h = Math.min(PANEL_HEIGHT, height - 20);

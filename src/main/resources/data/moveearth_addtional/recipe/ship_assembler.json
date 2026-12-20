@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BCB",
+    "IFI",
+    "BCB"
+  ],
+  "key": {
+    "B": {
+      "item": "moveearth_addtional:bronze_plate"
+    },
+    "C": {
+      "item": "moveearth_addtional:early_circuit"
+    },
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "F": {
+      "item": "moveearth_addtional:steam_machine_frame"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:ship_assembler",
+    "count": 1
+  }
+}

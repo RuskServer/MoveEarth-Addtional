@@ -27,14 +27,14 @@ public final class VehicleCoreBlockEntity extends BlockEntity {
     }
 
     /**
-     * Keeps the vehicle record on this block wherever it ends up. Sable assembly
+     * Keeps the vehicle record on this block wherever it ends up. Lunar assembly
      * moves the record itself before this runs (onLoad comes on a later block
      * entity tick), so the record already matches and nothing happens. A Create
      * bearing, gantry or anything else that carries the block and sets it down
      * elsewhere leaves the record on the old spot; damage and explosions then no
      * longer find the core, and a single blast removes it as an ordinary block.
      * Loading at a new spot moves the record here once the old spot is loaded
-     * and no longer holds this core, and binds it to a Sable body it landed on.
+     * and no longer holds this core, and binds it to the moving body it landed on.
      * While the old spot is unloaded nothing can be told: a copy (a creative
      * pick-block, a block set down by a machine) must not take the record from
      * a core that is merely out of range.
@@ -48,16 +48,8 @@ public final class VehicleCoreBlockEntity extends BlockEntity {
         if (record == null || (record.dimension().equals(serverLevel.dimension().location())
                 && record.corePos().equals(worldPosition))) return;
         if (stillAtRecordedSpot(serverLevel, record)) return;
-        dev.ryanhcode.sable.sublevel.ServerSubLevel body = dev.ryanhcode.sable.Sable.HELPER
-                .getContaining(serverLevel, worldPosition) instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel subLevel
-                && !subLevel.isRemoved() ? subLevel : null;
-        VehicleSavedData.VehicleRecord moved = vehicles.move(vehicleId, serverLevel.dimension().location(),
-                worldPosition, body == null ? null : body.getUniqueId());
-        if (moved == null) return;
-        bind(moved);
-        // Without the id on the body, the craft's armour never counts as this vehicle's.
-        if (body != null) com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology
-                .bindIfUnbound(serverLevel, body, vehicleId);
+        bind(com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace.relocateCore(
+                serverLevel, worldPosition, record));
     }
 
     /** Whether the recorded spot still holds this core, or cannot be checked because it is unloaded. */

@@ -3,10 +3,6 @@
     {
       "type": "neoforge:mod_loaded",
       "modid": "mekanism"
-    },
-    {
-      "type": "neoforge:mod_loaded",
-      "modid": "electroenergetics"
     }
   ],
   "type": "minecraft:crafting_shaped",
@@ -19,13 +15,13 @@
       "tag": "c:circuits/basic"
     },
     "E": {
-      "item": "create:electron_tube"
+      "item": "minecraft:redstone_torch"
     },
     "P": {
-      "item": "create:precision_mechanism"
+      "item": "minecraft:comparator"
     },
     "W": {
-      "item": "electroenergetics:insulated_wire"
+      "item": "minecraft:copper_ingot"
     },
     "X": {
       "item": "mekanism:steel_casing"

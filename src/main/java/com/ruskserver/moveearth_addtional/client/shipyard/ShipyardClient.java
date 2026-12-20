@@ -20,14 +20,20 @@ import java.util.UUID;
 public final class ShipyardClient {
     public static final KeyMapping MENU=new KeyMapping("key.moveearth_addtional.shipyard",org.lwjgl.glfw.GLFW.GLFW_KEY_B,"key.categories.moveearth_addtional");
     private static CompoundTag state=new CompoundTag();
+    private static ShipyardPaletteSettings palette=ShipyardPaletteSettings.DEFAULT;
     private ShipyardClient() { }
     public static boolean inDesign(){var mc=Minecraft.getInstance();return mc.level!=null&&mc.level.dimension().equals(ShipyardService.DESIGN);}
     public static void state(CompoundTag tag){
         state=tag==null?new CompoundTag():tag;
+        if (state.getBoolean("Editing")) updatePalette(ShipyardPaletteCodec.decode(state.getCompound("Palette")));
         var mc=Minecraft.getInstance();
         ShipyardBoundsRenderer.update(state);
         if(state.getBoolean("Open"))mc.setScreen(new ShipyardScreen(state));
         else if(mc.screen instanceof ShipyardScreen)mc.setScreen(null);
+    }
+    public static ShipyardPaletteSettings palette() { return palette; }
+    public static void updatePalette(ShipyardPaletteSettings settings) {
+        if (!palette.equals(settings)) palette=settings;
     }
     public static void request(ShipyardPackets.Action action,UUID design,String text,long quote){
         PacketDistributor.sendToServer(new ShipyardPackets.Request(BlockPos.of(state.getLong("Bench")),action,design,text,quote));
@@ -38,7 +44,6 @@ public final class ShipyardClient {
     }
     @SubscribeEvent public static void input(InputEvent.InteractionKeyMappingTriggered e){
         var mc=Minecraft.getInstance();if(mc.player==null||mc.level==null||!mc.level.dimension().equals(ShipyardService.DESIGN))return;
-        if(ShipyardGlue.isTool(mc.player.getMainHandItem()))return; // native selection, resizing and removal UI
         if(!e.isAttack()&&!e.isUseItem())return; // Preserve vanilla middle-click block picking.
         e.setCanceled(true);e.setSwingHand(true);
         if(mc.screen==null&&e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND){
@@ -55,7 +60,10 @@ public final class ShipyardClient {
                 ShipyardService.text("core_requirement"),8,requirementY,available,
                 com.ruskserver.moveearth_addtional.client.ui.MoveEarthUi.GOLD);
     }
-    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){state=new CompoundTag();}
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){
+        state=new CompoundTag();
+        palette=ShipyardPaletteSettings.DEFAULT;
+    }
     @EventBusSubscriber(modid=Moveearth_addtional.MODID,value=Dist.CLIENT,bus=EventBusSubscriber.Bus.MOD)
     public static final class Keys {
         @SubscribeEvent public static void keys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent e){e.register(MENU);}

@@ -9,8 +9,6 @@
     "minecraft:chiseled_bookshelf",
     "minecraft:hopper",
     "minecraft:dropper",
-    "minecraft:dispenser",
-    { "id": "create:item_vault", "required": false },
-    { "id": "#create:toolboxes", "required": false }
+    "minecraft:dispenser"
   ]
 }

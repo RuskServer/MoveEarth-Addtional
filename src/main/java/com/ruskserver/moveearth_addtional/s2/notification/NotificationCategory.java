@@ -5,7 +5,6 @@ public enum NotificationCategory {
     DEFENSE,
     TERRITORY,
     CITIZENS,
-    RECOVERY,
     DISPATCH;
 
     public static NotificationCategory of(NationNotificationSavedData.EventType type) {
@@ -13,8 +12,6 @@ public enum NotificationCategory {
         return switch (type) {
             case TERRITORY_EXPOSED, TERRITORY_RESEALED, UPKEEP_WARNING -> TERRITORY;
             case JOIN_APPLICATION -> CITIZENS;
-            case RECOVERY_STARTED, RECOVERY_OBJECTIVE, RECOVERY_COMPLETED, RECOVERY_EXPIRED,
-                    RIVAL_UPDATED -> RECOVERY;
             case DISPATCH_CREATED, DISPATCH_ACTIVATED, DISPATCH_COMPLETED,
                     DISPATCH_CANCELLED -> DISPATCH;
             default -> DEFENSE;

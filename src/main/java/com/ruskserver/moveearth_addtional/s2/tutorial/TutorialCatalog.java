@@ -38,21 +38,12 @@ public final class TutorialCatalog {
             // Deferred, so a player still waiting on an application or starting in the wilderness
             // carries on with the rest instead of seeing only this goal.
             new Step("nation", Kind.NATION, "", "", ""),
-            // Early: the wiki answers what the rest of the tutorial leaves out, and the atlas is the
-            // only way to see where nations' territory lies before walking into it.
             step("wiki", "tutorial/wiki_opened", "minecraft:book"),
             step("region", "tutorial/region_viewed", ""),
-            step("atlas", "tutorial/atlas_mapped", "map_atlases:atlas"),
+            step("atlas", "tutorial/atlas_mapped", "minecraft:map"),
             step("rest", "getting_started/rest", "minecraft:campfire"),
-            step("andesite_alloy", "industry/andesite_alloy", "create:andesite_alloy"),
-            step("andesite_casing", "tutorial/andesite_casing", "create:andesite_casing"),
-            step("rotation", "industry/rotation", "create:water_wheel"),
             new Step("defense", Kind.DEFENSE, "engineering/reinforce", "engineering/welding_tool",
-                    "moveearth_addtional:welding_tool"),
-            step("iron_sheet", "industry/iron_sheet", "create:iron_sheet"),
-            step("mixer_basin", "tutorial/mixer_basin", "create:mechanical_mixer"),
-            step("zinc", "tutorial/zinc_ingot", "create:zinc_ingot"),
-            step("brass", "industry/brass", "create:brass_ingot"));
+                    "moveearth_addtional:welding_tool"));
 
     private TutorialCatalog() { }
 

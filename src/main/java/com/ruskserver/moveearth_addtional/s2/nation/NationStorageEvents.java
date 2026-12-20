@@ -1,5 +1,8 @@
 package com.ruskserver.moveearth_addtional.s2.nation;
 
+import com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess;
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
@@ -46,11 +49,13 @@ public final class NationStorageEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!event.getLevel().getBlockState(event.getPos()).is(STORAGE_BLOCKS)
                 && !event.getItemStack().is(STORAGE_ITEMS)) return;
-        if (canUseOwned(player, event.getPos())) {
+        if (TreatyAccess.use(player,event.getPos(),true)==TreatyAccess.Decision.DENY){
+            event.setCanceled(true);event.setCancellationResult(InteractionResult.FAIL);TreatyAccess.deny(player);return;
+        }
+        if (canUseOwned(player, event.getPos())||districtStorage(player,event.getPos())) {
             // Sessions opened under loot, vehicle or ally rights are re-checked while open, so a
             // revoked ally grant or an ended alliance closes the menu.
-            if (!canPlaceOwn(player, event.getPos())) OPEN_ENEMY_STORAGE.put(player.getUUID(), event.getPos().immutable());
-            else OPEN_ENEMY_STORAGE.remove(player.getUUID());
+            OPEN_ENEMY_STORAGE.put(player.getUUID(), event.getPos().immutable());
             return;
         }
         if (AbandonedStorageService.lootable(player, event.getPos())) {
@@ -111,11 +116,9 @@ public final class NationStorageEvents {
             nation = AllyAccessService.hostAt(player, event.getPos());
         }
         try {
-            var vehicle = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology
-                    .at(player.serverLevel(), event.getPos()).orElse(null);
-            UUID owner = vehicle != null ? vehicle.vehicle().nationId()
-                    : com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology
-                    .owningNation(player.serverLevel(), event.getPos());
+            var vehicle = VehicleSpace.movingVehicleAt(player.serverLevel(), event.getPos()).orElse(null);
+            UUID owner = vehicle != null ? vehicle.nationId()
+                    : VehicleSpace.owningNation(player.serverLevel(), event.getPos());
             if (owner != null) nation = owner;
         } catch (RuntimeException | LinkageError ignored) { }
         NationStorageOwnershipSavedData.get(player.server).put(player.level().dimension().location(),
@@ -176,7 +179,16 @@ public final class NationStorageEvents {
 
     /** Whether {@code player} may use the storage at {@code pos}, abandoned chests included. */
     public static boolean canUse(ServerPlayer player, BlockPos pos) {
-        return canUseOwned(player, pos) || AbandonedStorageService.lootable(player, pos);
+        return TreatyAccess.use(player,pos,true)!=TreatyAccess.Decision.DENY
+                &&(canUseOwned(player,pos)||districtStorage(player,pos)||AbandonedStorageService.lootable(player,pos));
+    }
+    private static boolean districtStorage(ServerPlayer player,BlockPos pos){
+        if(TreatyAccess.use(player,pos,true)!=TreatyAccess.Decision.ALLOW
+                ||com.ruskserver.moveearth_addtional.plant.PlantService.at(player.serverLevel(),pos)!=null)return false;
+        var dim=player.level().dimension().location();
+        UUID owner=NationStorageOwnershipSavedData.get(player.server).owner(dim,pos);
+        return owner==null||com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData.get(player.server)
+                .controlsChunk(player.server,owner,dim,pos);
     }
 
     /** As {@link #canUse}, without abandoned chests: what breaking needs. */
@@ -256,7 +268,7 @@ public final class NationStorageEvents {
 
     private static boolean onVehicle(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
         try {
-            return com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology.at(level, pos).isPresent();
+            return VehicleSpace.movingVehicleAt(level, pos).isPresent();
         } catch (LinkageError unavailable) {
             return false;
         }
@@ -278,9 +290,8 @@ public final class NationStorageEvents {
         AutomationChunk storageChunk = automationChunk(server, dimension, storage);
         if (storageChunk.facts().lootRestricted()) return true;
         try {
-            var vehicle = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology
-                    .at(level, storage).orElse(null);
-            if (vehicle != null) return vehicle.vehicle().health() <= 0;
+            var vehicle = VehicleSpace.movingVehicleAt(level, storage).orElse(null);
+            if (vehicle != null) return vehicle.health() <= 0;
         } catch (RuntimeException | LinkageError ignored) { }
         UUID landOwner = storageChunk.facts().formerOwner();
         if (landOwner == null) return false;
@@ -289,8 +300,7 @@ public final class NationStorageEvents {
         UUID machineSide = automationChunk(server, dimension, machine).controller();
         if (machineSide == null) {
             try {
-                machineSide = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology
-                        .at(level, machine).map(context -> context.vehicle().nationId()).orElse(null);
+                machineSide = VehicleSpace.movingVehicleAt(level, machine).map(context -> context.nationId()).orElse(null);
             } catch (RuntimeException | LinkageError ignored) { }
         }
         return !owner.equals(machineSide);
@@ -369,18 +379,15 @@ public final class NationStorageEvents {
         if (player.hasPermissions(2)) return true;
         BlockPos landPos = pos;
         try {
-            var vehicle = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology
-                    .at(player.serverLevel(), pos).orElse(null);
-            if (vehicle != null) return vehicle.vehicle().nationId().equals(nationId);
+            var vehicle = VehicleSpace.movingVehicleAt(player.serverLevel(), pos).orElse(null);
+            if (vehicle != null) return vehicle.nationId().equals(nationId);
             // A body no core governs (a wreck, a split-off fragment) is still its nation's; one that never
             // belonged to anyone answers to the land it stands on, not to its plot far outside every border.
-            UUID owner = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology
-                    .owningNation(player.serverLevel(), pos);
+            UUID owner = VehicleSpace.owningNation(player.serverLevel(), pos);
             if (owner != null) return owner.equals(nationId);
-            landPos = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology
-                    .placement(player.serverLevel(), pos).worldPos();
+            landPos = VehicleSpace.worldPos(player.serverLevel(), pos);
         } catch (LinkageError unavailable) {
-            // Optional Sable is absent; ordinary territorial storage rules still apply.
+            // If vehicle lookup fails to link, use the ordinary territory check.
         }
         boolean ownTerritory = nationId != null && TerritorySavedData.get(player.server).allowsStorage(
                 player.server, nationId, player.level().dimension().location(), landPos);

@@ -14,8 +14,6 @@ import java.util.List;
 /** The only source for generated warehouse contents; no boss equipment drops. */
 public final class WarehouseRewardTable {
     public static final int PRECISION_ASSEMBLIES = 2;
-    private static final ResourceLocation BLAZE_BURNER_ID = ResourceLocation.fromNamespaceAndPath(
-            "create", "blaze_burner");
 
     private WarehouseRewardTable() { }
 
@@ -47,10 +45,6 @@ public final class WarehouseRewardTable {
         }
     }
 
-    public static Item blazeBurner() {
-        return BuiltInRegistries.ITEM.get(BLAZE_BURNER_ID);
-    }
-
     /** What every cleared warehouse yields, whatever the draw. */
     public static List<Drop> guaranteedDrops() {
         return List.of(new Drop(ModItems.PRECISION_FIRING_ASSEMBLY.get(),
@@ -60,9 +54,6 @@ public final class WarehouseRewardTable {
     /**
      * The bonus pool, exactly one of which is drawn per cycle.
      *
-     * <p>Built on each call rather than held in a static field: the Create entry
-     * is looked up by id, and a field would freeze whatever the item registry
-     * held the moment this class was first touched.
      */
     public static List<Drop> bonusDrops() {
         return List.of(
@@ -71,7 +62,7 @@ public final class WarehouseRewardTable {
                 new Drop(Items.GLOWSTONE_DUST, 3, 6),
                 new Drop(Items.BLAZE_ROD, 1, 1),
                 new Drop(Items.GHAST_TEAR, 1, 1),
-                new Drop(blazeBurner(), 1, 1));
+                new Drop(Items.BLAZE_POWDER, 1, 2));
     }
 
     public static List<ItemStack> generate(int region, int cycle) {

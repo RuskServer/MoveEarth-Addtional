@@ -1,0 +1,19 @@
+newmtl frame
+Kd 1 1 1
+map_Kd minecraft:block/polished_deepslate
+
+newmtl armor
+Kd 1 1 1
+map_Kd minecraft:block/yellow_terracotta
+
+newmtl metal
+Kd 1 1 1
+map_Kd minecraft:block/iron_block
+
+newmtl joint
+Kd 1 1 1
+map_Kd minecraft:block/netherite_block
+
+newmtl light
+Kd 1 1 1
+map_Kd minecraft:block/ochre_froglight_side

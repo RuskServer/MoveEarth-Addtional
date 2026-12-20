@@ -45,10 +45,7 @@ class PeaceTerritoryShieldPolicyTest {
         assertFalse(PeaceTerritoryShieldPolicy.insideChunks(Integer.MIN_VALUE, 0, Integer.MAX_VALUE, 0, 2));
     }
     @Test void modRangedDamageWithoutAnOwnerEntityStillCountsAsRanged() {
-        for (String path : new String[]{"cannon_projectile", "big_cannon_projectile", "machine_gun_fire",
-                "machine_gun_fire_in_water", "shrapnel", "grapeshot", "flak"}) {
-            assertTrue(PeaceTerritoryShieldPolicy.rangedType(false, false, false, false, "createbigcannons", path));
-        }
+        assertTrue(PeaceTerritoryShieldPolicy.rangedType(false, false, false, false, "mekanism", "laser"));
         assertTrue(PeaceTerritoryShieldPolicy.rangedType(false, false, false, true, "tacz", "bullet"));
         assertTrue(PeaceTerritoryShieldPolicy.rangedType(false, true, false, false, "minecraft", "explosion"));
         assertTrue(PeaceTerritoryShieldPolicy.rangedType(false, false, true, false, "minecraft", "magic"));

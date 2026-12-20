@@ -38,8 +38,8 @@ public final class PvpCommand {
                 .then(Commands.literal("leave").executes(ctx -> leave(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("status").executes(ctx -> status(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("tasks").executes(ctx -> tasks(ctx.getSource().getPlayerOrException())))
-                .then(Commands.literal("burner").executes(ctx -> exchange(ctx.getSource().getPlayerOrException(),
-                        PvpExchange.BLAZE_BURNER)))
+                .then(Commands.literal("blaze_rods").executes(ctx -> exchange(ctx.getSource().getPlayerOrException(),
+                        PvpExchange.BLAZE_RODS)))
                 .then(Commands.literal("admin").requires(source -> source.hasPermission(ADMIN_PERMISSION_LEVEL))
                         .then(Commands.literal("arena").executes(ctx -> arena(ctx.getSource().getPlayerOrException())))
                         .then(Commands.literal("open").executes(ctx -> hosting(ctx.getSource(), true)))

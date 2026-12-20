@@ -1,0 +1,59 @@
+newmtl frame
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/frame
+
+newmtl steel
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/steel
+
+newmtl edge
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/edge
+
+newmtl plate
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/plate
+
+newmtl dark
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/dark
+
+newmtl rubber
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/rubber
+
+newmtl bronze
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/bronze
+
+newmtl copper
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/copper
+
+newmtl brass
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/brass
+
+newmtl ivory
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/ivory
+
+newmtl teal
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/teal
+
+newmtl lamp
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/lamp
+
+newmtl carriage
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/carriage
+
+newmtl panel
+Kd 1 1 1
+map_Kd moveearth_addtional:block/steam_ordnance/panel
+
+newmtl fittings
+Kd 1 1 1
+map_Kd moveearth_addtional:block/sta_workshop

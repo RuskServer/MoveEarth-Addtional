@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "moveearth_addtional:models/block/steam_conveyor/up_upper.obj",
+  "automatic_culling": false,
+  "textures": {
+    "particle": "moveearth_addtional:block/steam_conveyor/wood"
+  }
+}

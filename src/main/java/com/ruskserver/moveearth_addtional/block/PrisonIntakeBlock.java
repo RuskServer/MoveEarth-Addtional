@@ -23,7 +23,7 @@ public final class PrisonIntakeBlock extends Block {
 
     /**
      * Breaking the intake releases its prisoners. Being moved does not: pistons,
-     * Create contraptions and Sable assembly are all refused, and should one get
+     * moving structures and ship assembly are all refused, and should one get
      * through anyway, a move must not free everyone held here.
      */
     @Override

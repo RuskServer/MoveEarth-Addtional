@@ -29,6 +29,7 @@ abstract class NationGovernanceScreen extends Screen implements SuppressesChatOv
     protected abstract void submit();
     protected abstract void refresh();
     protected void initialLoad() { }
+    protected final void reviewSelection() { confirming = canSubmit(); }
     protected boolean allowed() { return true; }
     protected boolean dangerousConfirmation() { return false; }
     protected Component confirmLabel() { return Component.translatable("screen.moveearth_addtional.nation.settings.confirm"); }

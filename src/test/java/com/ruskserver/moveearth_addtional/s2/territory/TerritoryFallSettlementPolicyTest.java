@@ -39,11 +39,10 @@ class TerritoryFallSettlementPolicyTest {
     }
 
     @Test
-    void fallenCapitalCannotRegrowWhileTruceOrRecoveryRuns() {
-        assertEquals(true, TerritoryFallSettlementPolicy.enlargementLocked(true, 2, 4, true, false));
-        assertEquals(true, TerritoryFallSettlementPolicy.enlargementLocked(true, 2, 3, false, true));
-        assertEquals(false, TerritoryFallSettlementPolicy.enlargementLocked(true, 2, 1, true, true));
-        assertEquals(false, TerritoryFallSettlementPolicy.enlargementLocked(true, 2, 4, false, false));
-        assertEquals(false, TerritoryFallSettlementPolicy.enlargementLocked(false, 1, 4, true, true));
+    void fallenCapitalCannotRegrowWhileTruceRuns() {
+        assertEquals(true, TerritoryFallSettlementPolicy.enlargementLocked(true, 2, 4, true));
+        assertEquals(false, TerritoryFallSettlementPolicy.enlargementLocked(true, 2, 1, true));
+        assertEquals(false, TerritoryFallSettlementPolicy.enlargementLocked(true, 2, 4, false));
+        assertEquals(false, TerritoryFallSettlementPolicy.enlargementLocked(false, 1, 4, true));
     }
 }

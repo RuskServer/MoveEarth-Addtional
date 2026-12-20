@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "moveearth_addtional:block/primitive_blast_furnace/parts/charge_side",
+    "north": "moveearth_addtional:block/primitive_blast_furnace/parts/charge_side",
+    "east": "moveearth_addtional:block/primitive_blast_furnace/parts/charge_side",
+    "south": "moveearth_addtional:block/primitive_blast_furnace/parts/charge_side",
+    "west": "moveearth_addtional:block/primitive_blast_furnace/parts/charge_side",
+    "up": "moveearth_addtional:block/primitive_blast_furnace/parts/charge_top",
+    "down": "moveearth_addtional:block/primitive_blast_furnace/parts/charge_side"
+  }
+}

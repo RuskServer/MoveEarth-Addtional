@@ -83,16 +83,9 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
-modId = "sable"
+modId = "lunar"
 type = "required"
-versionRange = "[2.0.3,2.1)"
-ordering = "AFTER"
-side = "BOTH"
-
-[[dependencies."${mod_id}"]]
-modId = "aeronautics"
-type = "required"
-versionRange = "[1.3.0,)"
+versionRange = "[0.20.44,)"
 ordering = "AFTER"
 side = "BOTH"
 
@@ -111,45 +104,6 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
-modId = "create"
-type = "required"
-versionRange = "[6.0.10,6.1)"
-ordering = "AFTER"
-side = "BOTH"
-
-[[dependencies."${mod_id}"]]
-modId = "createbigcannons"
-type = "optional"
-reason = "MoveEarth supplies CBC casting and cannon-material balance data when CBC is installed."
-versionRange = "[0,)"
-ordering = "AFTER"
-side = "BOTH"
-
-[[dependencies."${mod_id}"]]
-modId = "mekanism"
-type = "required"
-reason = "MoveEarth's industrial progression is balanced against Mekanism 10.7.19.85 recipe and machine behavior."
-versionRange = "[10.7.19]"
-ordering = "AFTER"
-side = "BOTH"
-
-[[dependencies."${mod_id}"]]
-modId = "mekanismgenerators"
-type = "required"
-reason = "MoveEarth's nuclear progression requires the matching Mekanism Generators build."
-versionRange = "[10.7.19]"
-ordering = "AFTER"
-side = "BOTH"
-
-[[dependencies."${mod_id}"]]
-modId = "electroenergetics"
-type = "required"
-reason = "CEE is the primary grid and the required FE boundary for MoveEarth's Mekanism progression."
-versionRange = "[0,)"
-ordering = "AFTER"
-side = "BOTH"
-
-[[dependencies."${mod_id}"]]
 modId = "curios"
 type = "optional"
 versionRange = "[9.5.1,)"
@@ -164,9 +118,9 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
-modId = "jei"
+modId = "emi"
 type = "optional"
-versionRange = "[19.21.1.248,)"
+versionRange = "[1.1.24,)"
 ordering = "AFTER"
 side = "CLIENT"
 
@@ -185,13 +139,20 @@ versionRange = "[3.8.2,)"
 ordering = "NONE"
 side = "CLIENT"
 
-# Map and minimap mods reveal terrain, bases and players beyond what the pack's
-# Map Atlases allows in a PvP nation server, so MoveEarth refuses to load beside them.
+# The built-in map uses the same public layers and PvP limits for all players.
+
+[[dependencies."${mod_id}"]]
+modId = "journeymap"
+type = "incompatible"
+reason = "JourneyMap is not allowed on MoveEarth. Use the built-in MoveEarth world map. / MoveEarth内蔵のワールドマップを使用してください。"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "BOTH"
 
 [[dependencies."${mod_id}"]]
 modId = "xaerominimap"
 type = "incompatible"
-reason = "Xaero's Minimap is not allowed on MoveEarth. Use Map Atlases, which the pack provides. / MoveEarthではMap Atlases以外の地図・ミニマップMODは使えません。"
+reason = "Xaero's Minimap is not allowed on MoveEarth. Use the built-in MoveEarth world map. / MoveEarth内蔵のワールドマップを使用してください。"
 versionRange = "[0,)"
 ordering = "NONE"
 side = "BOTH"
@@ -199,7 +160,7 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "xaerominimapfair"
 type = "incompatible"
-reason = "Xaero's Minimap Fair-Play Edition is not allowed on MoveEarth. Use Map Atlases, which the pack provides. / MoveEarthではMap Atlases以外の地図・ミニマップMODは使えません。"
+reason = "Xaero's Minimap Fair-Play Edition is not allowed on MoveEarth. Use the built-in MoveEarth world map. / MoveEarth内蔵のワールドマップを使用してください。"
 versionRange = "[0,)"
 ordering = "NONE"
 side = "BOTH"
@@ -207,15 +168,7 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "xaeroworldmap"
 type = "incompatible"
-reason = "Xaero's World Map is not allowed on MoveEarth. Use Map Atlases, which the pack provides. / MoveEarthではMap Atlases以外の地図・ミニマップMODは使えません。"
-versionRange = "[0,)"
-ordering = "NONE"
-side = "BOTH"
-
-[[dependencies."${mod_id}"]]
-modId = "journeymap"
-type = "incompatible"
-reason = "JourneyMap is not allowed on MoveEarth. Use Map Atlases, which the pack provides. / MoveEarthではMap Atlases以外の地図・ミニマップMODは使えません。"
+reason = "Xaero's World Map is not allowed on MoveEarth. Use the built-in MoveEarth world map. / MoveEarth内蔵のワールドマップを使用してください。"
 versionRange = "[0,)"
 ordering = "NONE"
 side = "BOTH"
@@ -223,7 +176,7 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "voxelmap"
 type = "incompatible"
-reason = "VoxelMap is not allowed on MoveEarth. Use Map Atlases, which the pack provides. / MoveEarthではMap Atlases以外の地図・ミニマップMODは使えません。"
+reason = "VoxelMap is not allowed on MoveEarth. Use the built-in MoveEarth world map. / MoveEarth内蔵のワールドマップを使用してください。"
 versionRange = "[0,)"
 ordering = "NONE"
 side = "BOTH"
@@ -231,7 +184,7 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "ftbchunks"
 type = "incompatible"
-reason = "FTB Chunks is not allowed on MoveEarth. Use Map Atlases, which the pack provides. / MoveEarthではMap Atlases以外の地図・ミニマップMODは使えません。"
+reason = "FTB Chunks is not allowed on MoveEarth. Use the built-in MoveEarth world map. / MoveEarth内蔵のワールドマップを使用してください。"
 versionRange = "[0,)"
 ordering = "NONE"
 side = "BOTH"
@@ -239,7 +192,7 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "antique_atlas"
 type = "incompatible"
-reason = "Antique Atlas is not allowed on MoveEarth. Use Map Atlases, which the pack provides. / MoveEarthではMap Atlases以外の地図・ミニマップMODは使えません。"
+reason = "Antique Atlas is not allowed on MoveEarth. Use the built-in MoveEarth world map. / MoveEarth内蔵のワールドマップを使用してください。"
 versionRange = "[0,)"
 ordering = "NONE"
 side = "BOTH"
@@ -247,7 +200,7 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "immersiveminimaps"
 type = "incompatible"
-reason = "Immersive Minimaps is not allowed on MoveEarth. Use Map Atlases, which the pack provides. / MoveEarthではMap Atlases以外の地図・ミニマップMODは使えません。"
+reason = "Immersive Minimaps is not allowed on MoveEarth. Use the built-in MoveEarth world map. / MoveEarth内蔵のワールドマップを使用してください。"
 versionRange = "[0,)"
 ordering = "NONE"
 side = "BOTH"
@@ -255,7 +208,7 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "minimap"
 type = "incompatible"
-reason = "Oaks Minimap is not allowed on MoveEarth. Use Map Atlases, which the pack provides. / MoveEarthではMap Atlases以外の地図・ミニマップMODは使えません。"
+reason = "Oaks Minimap is not allowed on MoveEarth. Use the built-in MoveEarth world map. / MoveEarth内蔵のワールドマップを使用してください。"
 versionRange = "[0,)"
 ordering = "NONE"
 side = "BOTH"
@@ -263,7 +216,7 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "projectminimaphud"
 type = "incompatible"
-reason = "Project Minimap HUD is not allowed on MoveEarth. Use Map Atlases, which the pack provides. / MoveEarthではMap Atlases以外の地図・ミニマップMODは使えません。"
+reason = "Project Minimap HUD is not allowed on MoveEarth. Use the built-in MoveEarth world map. / MoveEarth内蔵のワールドマップを使用してください。"
 versionRange = "[0,)"
 ordering = "NONE"
 side = "BOTH"

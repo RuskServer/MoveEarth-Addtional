@@ -150,17 +150,45 @@ public final class StaticMeteorBackground {
                 float length = (float) (meteor.length() * scale);
                 float meteorWidth = Math.max(0.75F, (float) (meteor.width() * scale));
                 float strength = fade * (float) meteor.brightness();
-                int green = 210 + (int) Math.round(meteor.colorVariation() * 40.0D);
-                int blue = 145 + (int) Math.round(meteor.colorVariation() * 80.0D);
-
-                tail(buffer, matrix, headX, headY, length * 1.16F, meteorWidth * 2.8F,
-                        55, green, blue, alpha(34, strength));
-                tail(buffer, matrix, headX, headY, length, meteorWidth * 1.45F,
-                        80, 255, 150, alpha(112, strength));
-                tail(buffer, matrix, headX, headY, length * 0.56F, meteorWidth * 0.55F,
-                        220, 255, 222, alpha(230, strength));
-                head(buffer, matrix, headX, headY, meteorWidth * 1.55F,
-                        235, 255, 225, alpha(245, strength));
+                float unit=scale/276f;
+                float t=(float)progress;
+                float k=(float)meteor.colorVariation();
+                float peak=(float)Math.exp(-Math.pow((t-.39-.19*k)/.123,2));
+                float size=(.61f+meteorWidth/(scale*.0074f)*.56f)*unit;
+                float power=strength*(.72f+.28f*peak);
+                float trail=length*1.57f*Math.min(1,t*6);
+                tail(buffer,matrix,headX,headY,trail,7*size,43,231,167,alpha(28,power));
+                tail(buffer,matrix,headX,headY,trail*.86f,3*size,53,252,176,alpha(108,power));
+                tail(buffer,matrix,headX,headY,trail*.54f,1.05f*size,216,255,231,alpha(238,power));
+                for(int i=1;i<26;i++){
+                    float f=i/26f;
+                    float off=f*trail*.7071f;
+                    float scatter=(float)Math.sin(i*73+k*90)*f*size*3.8f;
+                    float lum=(float)(.55+.45*Math.cos(i*71-k*20+t*15));
+                    pixel(buffer,matrix,headX+off+scatter,headY-off+scatter,size*(i%4==0?.84f:.51f),73,255,185,alpha(175,lum*(1-f)*power));
+                }
+                float radius=size*(10+6*peak);
+                // Concentric stepped discs keep the pixel bloom in the same quad batch.
+                for(int ring=1;ring<=4;ring++){
+                    float r=radius*ring*.22f;
+                    int a=alpha(44-ring*9,power);
+                    for(int row=-2;row<=2;row++){
+                        float span=r*(row==0?1:Math.abs(row)==1?.86f:.55f);
+                        float y=headY+row*r*.4f;
+                        rect(buffer,matrix,headX,y,span,r*.2f,45,255,183,a);
+                    }
+                }
+                float arm=size*(3.3f+peak*(5+4*k));
+                for(int i=1;i<=11;i++){
+                    float f=i/11f;
+                    for(int sign=-1;sign<=1;sign+=2){
+                        float delta=sign*arm*f;
+                        int a=alpha(244,(1-f*f)*power);
+                        pixel(buffer,matrix,headX+delta,headY,size*(1.35f-f),174,255,220,a);
+                        pixel(buffer,matrix,headX,headY+delta*.84f,size*(1.18f-.84f*f),195,255,234,a);
+                    }
+                }
+                head(buffer,matrix,headX,headY,size*(2.1f+peak),241,255,250,alpha(255,strength));
             }
             if (buffer != null) BufferUploader.drawWithShader(buffer.buildOrThrow());
         } finally {
@@ -171,6 +199,17 @@ public final class StaticMeteorBackground {
         }
     }
 
+    private static void pixel(BufferBuilder b,Matrix4f m,float x,float y,float r,int red,int green,int blue,int a){
+        rect(b,m,x,y,r,r,red,green,blue,a);
+    }
+
+    private static void rect(BufferBuilder b,Matrix4f m,float x,float y,float r,float h,int red,int green,int blue,int a){
+        if(a<1)return;
+        b.addVertex(m,x-r,y-h,0).setColor(red,green,blue,a);
+        b.addVertex(m,x-r,y+h,0).setColor(red,green,blue,a);
+        b.addVertex(m,x+r,y+h,0).setColor(red,green,blue,a);
+        b.addVertex(m,x+r,y-h,0).setColor(red,green,blue,a);
+    }
     private static float fade(float progress) {
         float fadeIn = Math.min(1.0F, progress / 0.12F);
         float fadeOut = Math.min(1.0F, (1.0F - progress) / 0.22F);

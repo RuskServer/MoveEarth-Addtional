@@ -1,7 +1,9 @@
 package com.ruskserver.moveearth_addtional.client;
 
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.s2.nation.NationFoundationSite;
-import dev.ryanhcode.sable.Sable;
+import com.ruskserver.moveearth_addtional.s2.territory.OutpostPlacementPackets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -10,34 +12,54 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
-/** Short-lived client draft used while selecting the initial capital in the world. */
+/** Shared in-world site picker for the initial capital and outposts. */
 public final class NationFoundationClientState {
     private static Draft draft;
+    private static OutpostPlacementPackets.Open outpost;
+    private static boolean submitting;
     private static BlockPos candidate;
     private static NationFoundationSite.Verdict verdict;
 
     private NationFoundationClientState() { }
 
-    public static void begin(long revision, String name, String tag) {
-        draft = new Draft(revision, name, tag);
-        candidate = null;
-        verdict = null;
+    public static void begin(long revision, String name, String tag, boolean democracy) {
+        if (outpost != null) cancelOutpost();
+        clear();
+        draft = new Draft(revision, name, tag, democracy);
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.setScreen(null);
         if (minecraft.player != null) minecraft.player.displayClientMessage(Component.translatable(
                 "overlay.moveearth_addtional.nation.foundation.select"), true);
     }
 
+    public static void beginOutpost(OutpostPlacementPackets.Open packet) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || !minecraft.level.dimension().location().equals(packet.dimension())) return;
+        clear();
+        minecraft.setScreen(null);
+        outpost = packet;
+    }
+
+    public static void outpostResult(OutpostPlacementPackets.Result packet) {
+        if (outpost == null || !outpost.selectionId().equals(packet.selectionId())) return;
+        if (packet.close()) clear();
+        else submitting = false;
+    }
+
     public static void tick() {
         Minecraft minecraft = Minecraft.getInstance();
-        if (draft == null) return;
-        if (minecraft.player == null || minecraft.level == null) {
+        if (!active()) return;
+        if (minecraft.player == null || minecraft.level == null
+                || (outpost != null && (!minecraft.player.isAlive() || minecraft.player.isSpectator()
+                || !minecraft.level.dimension().location().equals(outpost.dimension())))) {
             clear();
             return;
         }
@@ -46,6 +68,20 @@ public final class NationFoundationClientState {
     }
 
     public static void handleInteraction(boolean attack, boolean use) {
+        if (outpost != null) {
+            if (attack) cancelOutpost();
+            else if (use && !submitting) {
+                Minecraft minecraft = Minecraft.getInstance();
+                if (minecraft.player == null || minecraft.level == null
+                        || !minecraft.level.dimension().location().equals(outpost.dimension())) return;
+                aim(minecraft.player, minecraft.level);
+                if (placeable()) {
+                    submitting = true;
+                    PacketDistributor.sendToServer(new OutpostPlacementPackets.Select(outpost.selectionId(), candidate));
+                }
+            }
+            return;
+        }
         if (draft == null) return;
         if (attack) reopen(null);
         else if (use && placeable()) reopen(candidate);
@@ -92,12 +128,7 @@ public final class NationFoundationClientState {
     private static NationFoundationSite.Reading read(LocalPlayer player, ClientLevel level, BlockPos pos) {
         if (!level.hasChunkAt(pos)) return NationFoundationSite.Reading.unloaded();
         BlockPos support = pos.below();
-        boolean onVehicle = false;
-        try {
-            onVehicle = Sable.HELPER.getContainingClient(pos) != null;
-        } catch (RuntimeException | LinkageError ignored) {
-            // Sable is optional at runtime; the server refuses a vehicle deck anyway.
-        }
+        boolean onVehicle = VehicleSpace.isOnVehicle(level, pos) || VehicleSpace.isOnVehicle(level, support);
         return new NationFoundationSite.Reading(true,
                 !level.isOutsideBuildHeight(pos) && level.getWorldBorder().isWithinBounds(pos),
                 player.distanceToSqr(Vec3.atCenterOf(pos)) <= NationFoundationSite.REACH_SQR,
@@ -119,10 +150,23 @@ public final class NationFoundationClientState {
         ResourceLocation dimension = selected == null || minecraft.level == null
                 ? null : minecraft.level.dimension().location();
         minecraft.setScreen(new NationCreateScreen(current.revision, current.name, current.tag,
-                dimension, selected));
+                dimension, selected, current.democracy));
     }
 
-    public static boolean active() { return draft != null; }
+    private static void cancelOutpost() {
+        PacketDistributor.sendToServer(new OutpostPlacementPackets.Select(outpost.selectionId(), null));
+        clear();
+    }
+
+    public static boolean active() { return draft != null || outpost != null; }
+
+    public static ChunkPos outpostChunk() { return outpost == null ? null : outpost.chunk(); }
+
+    public static boolean outsideOutpostChunk() {
+        return outpost != null && candidate != null && !outpost.chunk().equals(new ChunkPos(candidate));
+    }
+
+    public static boolean submitting() { return submitting; }
 
     /** The block being aimed at, whether or not it may be built on. */
     public static BlockPos candidate() { return candidate; }
@@ -132,14 +176,16 @@ public final class NationFoundationClientState {
 
     /** Whether confirming right now would be accepted by the server. */
     public static boolean placeable() {
-        return candidate != null && verdict != null && verdict.allowed();
+        return candidate != null && verdict != null && verdict.allowed() && !outsideOutpostChunk();
     }
 
     public static void clear() {
         draft = null;
+        outpost = null;
+        submitting = false;
         candidate = null;
         verdict = null;
     }
 
-    private record Draft(long revision, String name, String tag) { }
+    private record Draft(long revision, String name, String tag, boolean democracy) { }
 }

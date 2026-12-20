@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.client;
 
+import com.ruskserver.moveearth_addtional.client.ui.MoveEarthLinkConfirmationScreen;
 import com.ruskserver.moveearth_addtional.client.ui.MoveEarthIcon;
 import com.ruskserver.moveearth_addtional.client.ui.MoveEarthTextField;
 import com.ruskserver.moveearth_addtional.client.ui.SuppressesChatOverlay;
@@ -21,7 +22,6 @@ import com.ruskserver.moveearth_addtional.s2.notification.NotificationPreference
 import com.ruskserver.moveearth_addtional.s2.notification.NotificationPreference.MentionPolicy;
 import com.ruskserver.moveearth_addtional.s2.notification.NotificationPreset;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -605,7 +605,7 @@ public final class NationNotificationsScreen extends Screen implements Suppresse
     private void openInvite() {
         String url = snapshot.inviteUrl();
         if (!DiscordInviteLink.trusted(url) || minecraft == null) return;
-        ConfirmLinkScreen.confirmLinkNow(this, url);
+        MoveEarthLinkConfirmationScreen.open(this, url);
     }
 
     // ------------------------------------------------------------------ history page

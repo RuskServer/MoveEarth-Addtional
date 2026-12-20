@@ -6,12 +6,12 @@ public final class SiegeLootPolicy {
 
     private SiegeLootPolicy() { }
 
-    public static boolean fallenAccess(int stage, boolean attacker, boolean coreChunk, boolean vaultChunk) {
-        return stage >= 2 && attacker && !coreChunk && !vaultChunk;
+    public static boolean fallenAccess(int stage, boolean attacker, boolean coreChunk) {
+        return stage >= 2 && attacker && !coreChunk;
     }
 
     public static boolean finalizedAccess(long nowOpenTick, long expiresOpenTick,
-                                          boolean attacker, boolean insideArea, boolean vaultChunk) {
-        return attacker && insideArea && !vaultChunk && nowOpenTick < expiresOpenTick;
+                                          boolean attacker, boolean insideArea) {
+        return attacker && insideArea && nowOpenTick < expiresOpenTick;
     }
 }

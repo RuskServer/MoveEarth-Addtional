@@ -14,6 +14,7 @@ public final class AirshipRaidSavedData extends SavedData {
     private boolean automaticEnabled;
     private long lastAutomaticCheck;
     private int nextRaidId = 1;
+    private final Map<UUID, net.minecraft.resources.ResourceLocation> hulls = new HashMap<>();
     private final Map<UUID, Long> playerCooldowns = new HashMap<>();
 
     public boolean isAutomaticEnabled() {
@@ -51,6 +52,19 @@ public final class AirshipRaidSavedData extends SavedData {
         setDirty();
     }
 
+    public void trackHull(UUID ship, net.minecraft.resources.ResourceLocation dimension) {
+        hulls.put(ship, dimension);
+        setDirty();
+    }
+
+    public void forgetHull(UUID ship) {
+        if (hulls.remove(ship) != null) setDirty();
+    }
+
+    public Map<UUID, net.minecraft.resources.ResourceLocation> hulls() {
+        return Map.copyOf(hulls);
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putBoolean("AutomaticEnabled", automaticEnabled);
@@ -59,6 +73,9 @@ public final class AirshipRaidSavedData extends SavedData {
         CompoundTag cooldownTag = new CompoundTag();
         playerCooldowns.forEach((id, time) -> cooldownTag.putLong(id.toString(), time));
         tag.put("PlayerCooldowns", cooldownTag);
+        var hullTag = new CompoundTag();
+        hulls.forEach((id, dimension) -> hullTag.putString(id.toString(), dimension.toString()));
+        tag.put("LunarHulls", hullTag);
         return tag;
     }
 
@@ -73,6 +90,13 @@ public final class AirshipRaidSavedData extends SavedData {
                 data.playerCooldowns.put(UUID.fromString(key), cooldownTag.getLong(key));
             } catch (IllegalArgumentException ignored) {
             }
+        }
+        var hullTag = tag.getCompound("LunarHulls");
+        for (String key : hullTag.getAllKeys()) {
+            var dimension = net.minecraft.resources.ResourceLocation.tryParse(hullTag.getString(key));
+            if (dimension == null) continue;
+            try { data.hulls.put(UUID.fromString(key), dimension); }
+            catch (IllegalArgumentException invalidUuid) { continue; }
         }
         return data;
     }

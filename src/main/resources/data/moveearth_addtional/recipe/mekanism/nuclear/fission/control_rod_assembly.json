@@ -2,12 +2,39 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "C": { "tag": "c:circuits/elite" },
-    "L": { "tag": "c:ingots/lead" },
-    "P": { "item": "create:precision_mechanism" },
-    "R": { "item": "electroenergetics:redstone_relay" },
-    "S": { "item": "mekanism:block_steel" }
+    "C": {
+      "tag": "c:circuits/elite"
+    },
+    "L": {
+      "tag": "c:ingots/lead"
+    },
+    "P": {
+      "item": "minecraft:comparator"
+    },
+    "R": {
+      "item": "minecraft:comparator"
+    },
+    "S": {
+      "item": "mekanism:block_steel"
+    }
   },
-  "pattern": ["LCL", "SPS", "PRP"],
-  "result": { "count": 1, "id": "mekanismgenerators:control_rod_assembly" }
+  "pattern": [
+    "LCL",
+    "SPS",
+    "PRP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mekanismgenerators:control_rod_assembly"
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanismgenerators"
+    }
+  ]
 }

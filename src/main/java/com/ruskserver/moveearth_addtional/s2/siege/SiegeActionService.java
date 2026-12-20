@@ -12,40 +12,28 @@ import net.minecraft.server.level.ServerPlayer;
 
 import java.util.UUID;
 
-/** Server-authoritative GUI actions for vaults, peace proposals, and surrender. */
+/** Server-authoritative GUI actions for peace proposals, and surrender. */
 public final class SiegeActionService {
     private SiegeActionService() { }
 
-    public static Result setVault(ServerPlayer player, long expectedRevision) {
-        NationSavedData nations = NationSavedData.get(player.server);
-        UUID nationId = nations.nationIdFor(player.getUUID()).orElse(null);
-        if (expectedRevision != nations.revision()) return Result.STALE;
-        if (nationId == null || !nations.can(player.getUUID(), S2Permission.MANAGE_TERRITORY)) {
-            return Result.NO_PERMISSION;
+    private record Actor(NationSavedData nations, UUID playerId, UUID nationId, boolean stale) {
+        static Actor resolve(ServerPlayer player, long expectedRevision) {
+            NationSavedData nations = NationSavedData.get(player.server);
+            UUID id = player.getUUID();
+            return new Actor(nations, id, nations.nationIdFor(id).orElse(null), expectedRevision != nations.revision());
         }
-        if (SiegeSavedData.get(player.server).isNationLocked(nationId)) return Result.SIEGE_LOCKED;
-        // The vault is excluded from looting, so moving it during an open window would take
-        // the attacker's loot back after the fall has settled.
-        if (SiegeLootService.lootWindowOpenAgainst(player.server, nationId)) return Result.SIEGE_LOCKED;
-        return switch (TerritorySavedData.get(player.server).setVaultChunk(nationId,
-                player.level().dimension().location(), player.blockPosition())) {
-            case UPDATED -> Result.VAULT_UPDATED;
-            case UNCHANGED -> Result.VAULT_UNCHANGED;
-            case COOLDOWN -> Result.VAULT_COOLDOWN;
-            case NOT_CONTROLLED -> Result.VAULT_NOT_CONTROLLED;
-            case CAPITAL_CHUNK -> Result.VAULT_CAPITAL_CHUNK;
-            case INVALID -> Result.INVALID;
-        };
+
+        boolean can(S2Permission permission) {
+            return nationId != null && nations.can(playerId, permission);
+        }
     }
 
     public static Result proposePeace(ServerPlayer player, UUID opponentNation, long gold,
                                       long expectedRevision) {
-        NationSavedData nations = NationSavedData.get(player.server);
-        UUID nationId = nations.nationIdFor(player.getUUID()).orElse(null);
-        if (expectedRevision != nations.revision()) return Result.STALE;
-        if (nationId == null || !nations.can(player.getUUID(), S2Permission.MANAGE_DIPLOMACY)) {
-            return Result.NO_PERMISSION;
-        }
+        Actor actor = Actor.resolve(player, expectedRevision);
+        if (actor.stale()) return Result.STALE;
+        if (!actor.can(S2Permission.MANAGE_DIPLOMACY)) return Result.NO_PERMISSION;
+        UUID nationId = actor.nationId();
         SiegeSavedData sieges = SiegeSavedData.get(player.server);
         if (!sieges.hasConflictBetween(nationId, opponentNation)
                 && PrisonerSavedData.get(player.server).countBetween(nationId, opponentNation) == 0) {
@@ -55,19 +43,17 @@ public final class SiegeActionService {
                 nationId, opponentNation, gold, S2TerritoryConfig.peaceProposalTicks());
         if (result.status() != PeaceSavedData.Status.PROPOSED) return Result.INVALID;
         notifyNation(player, opponentNation, Component.translatable(
-                "message.moveearth_addtional.peace.received", nations.nation(nationId)
+                "message.moveearth_addtional.peace.received", actor.nations().nation(nationId)
                         .map(NationSavedData.Nation::name).orElse("?"), gold));
         return Result.PEACE_PROPOSED;
     }
 
     public static Result respondPeace(ServerPlayer player, UUID proposalId, boolean accept,
                                       long expectedRevision) {
-        NationSavedData nations = NationSavedData.get(player.server);
-        UUID nationId = nations.nationIdFor(player.getUUID()).orElse(null);
-        if (expectedRevision != nations.revision()) return Result.STALE;
-        if (nationId == null || !nations.can(player.getUUID(), S2Permission.MANAGE_DIPLOMACY)) {
-            return Result.NO_PERMISSION;
-        }
+        Actor actor = Actor.resolve(player, expectedRevision);
+        if (actor.stale()) return Result.STALE;
+        if (!actor.can(S2Permission.MANAGE_DIPLOMACY)) return Result.NO_PERMISSION;
+        UUID nationId = actor.nationId();
         PeaceSavedData peace = PeaceSavedData.get(player.server);
         PeaceSavedData.Proposal proposal = peace.proposal(proposalId).orElse(null);
         if (proposal == null || !proposal.receiverNation().equals(nationId)) {
@@ -108,7 +94,7 @@ public final class SiegeActionService {
                 record.attackerNation(), record.defenderNation(), record.dimension(), record.corePos(), "peace"));
         ended.fallen().forEach(record -> SiegeService.notifySiegeEnded(player.server,
                 record.attackerNation(), record.defenderNation(), record.dimension(), record.corePos(), "peace"));
-        ended.restored().forEach(record -> SiegeService.notifySiegeResumed(player.server, nations, record));
+        ended.restored().forEach(record -> SiegeService.notifySiegeResumed(player.server, actor.nations(), record));
         int returnedPrisoners = proposal.returnPrisoners() ? PrisonerService.returnAll(player.server,
                 proposal.proposerNation(), proposal.receiverNation()) : 0;
         TerritorySavedData territories = TerritorySavedData.get(player.server);
@@ -120,29 +106,27 @@ public final class SiegeActionService {
         sieges.startPeaceTruce(proposal.proposerNation(), proposal.receiverNation(),
                 S2TerritoryConfig.peaceTruceTicks());
         peace.removeBetween(proposal.proposerNation(), proposal.receiverNation());
-        String proposerName = nations.nation(proposal.proposerNation())
+        String proposerName = actor.nations().nation(proposal.proposerNation())
                 .map(NationSavedData.Nation::name).orElse("?");
-        String receiverName = nations.nation(proposal.receiverNation())
+        String receiverName = actor.nations().nation(proposal.receiverNation())
                 .map(NationSavedData.Nation::name).orElse("?");
         player.server.getPlayerList().broadcastSystemMessage(MoveEarthMessage.success(Component.translatable(
                 "message.moveearth_addtional.peace.accepted", proposerName, receiverName,
                 proposal.goldCompensation(), returnedPrisoners,
                 formatTicks(S2TerritoryConfig.peaceTruceTicks()))), false);
-        com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.get(player.server).append(
+        com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.get(player.server).append(
                 com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(player.server),
-                com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.Type.PEACE_ESTABLISHED,
-                com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.Visibility.PUBLIC,
+                com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.Type.PEACE_ESTABLISHED,
+                com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.Visibility.PUBLIC,
                 proposal.proposerNation(), proposal.receiverNation(), proposal.id(), java.util.List.of());
         return Result.PEACE_ACCEPTED;
     }
 
     public static Result cancelPeace(ServerPlayer player, UUID proposalId, long expectedRevision) {
-        NationSavedData nations = NationSavedData.get(player.server);
-        UUID nationId = nations.nationIdFor(player.getUUID()).orElse(null);
-        if (expectedRevision != nations.revision()) return Result.STALE;
-        if (nationId == null || !nations.can(player.getUUID(), S2Permission.MANAGE_DIPLOMACY)) {
-            return Result.NO_PERMISSION;
-        }
+        Actor actor = Actor.resolve(player, expectedRevision);
+        if (actor.stale()) return Result.STALE;
+        if (!actor.can(S2Permission.MANAGE_DIPLOMACY)) return Result.NO_PERMISSION;
+        UUID nationId = actor.nationId();
         PeaceSavedData peace = PeaceSavedData.get(player.server);
         PeaceSavedData.Proposal proposal = peace.proposal(proposalId).orElse(null);
         return proposal != null && proposal.proposerNation().equals(nationId) && peace.remove(proposalId)
@@ -150,9 +134,9 @@ public final class SiegeActionService {
     }
 
     public static Result surrender(ServerPlayer player, UUID siegeId, long expectedRevision) {
-        NationSavedData nations = NationSavedData.get(player.server);
-        UUID nationId = nations.nationIdFor(player.getUUID()).orElse(null);
-        if (expectedRevision != nations.revision()) return Result.STALE;
+        Actor actor = Actor.resolve(player, expectedRevision);
+        if (actor.stale()) return Result.STALE;
+        UUID nationId = actor.nationId();
         SiegeSavedData sieges = SiegeSavedData.get(player.server);
         SiegeSavedData.SiegeRecord active = sieges.activeById(siegeId).orElse(null);
         if (active != null && active.individualAttacker()
@@ -186,7 +170,7 @@ public final class SiegeActionService {
                     fallen.defenderNation(), fallen.dimension(), fallen.corePos(), "attacker_withdrew");
             return Result.ATTACK_WITHDRAWN;
         }
-        if (nationId == null || !nations.can(player.getUUID(), S2Permission.MANAGE_SIEGE)) {
+        if (!actor.can(S2Permission.MANAGE_SIEGE)) {
             return Result.NO_PERMISSION;
         }
         if (active != null) {
@@ -221,7 +205,7 @@ public final class SiegeActionService {
             if (fallResult.fallen() != null) {
                 territories.markCoreFallen(core.id(), false)
                         .ifPresent(value -> TerritoryCoreHealthService.syncCore(player.server, value));
-                SiegeService.broadcastFall(player.server, nations, fallResult.fallen());
+                SiegeService.broadcastFall(player.server, actor.nations(), fallResult.fallen());
             }
             return Result.DEFENDER_SURRENDERED;
         }
@@ -241,7 +225,7 @@ public final class SiegeActionService {
             return Result.ATTACK_WITHDRAWN;
         }
         if (!fallen.defenderNation().equals(nationId)) return Result.CONFLICT_NOT_FOUND;
-        SiegeService.finalizeFall(player.server, nations, sieges, fallen);
+        SiegeService.finalizeFall(player.server, actor.nations(), sieges, fallen);
         return Result.DEFENDER_SURRENDERED;
     }
 
@@ -286,15 +270,15 @@ public final class SiegeActionService {
     }
 
     public enum Result {
-        VAULT_UPDATED, VAULT_UNCHANGED, VAULT_COOLDOWN, VAULT_NOT_CONTROLLED, VAULT_CAPITAL_CHUNK, PEACE_PROPOSED,
+        PEACE_PROPOSED,
         PEACE_ACCEPTED, PEACE_REJECTED, PEACE_CANCELLED, ATTACK_WITHDRAWN,
         DEFENDER_SURRENDERED, PAYER_ACCOUNT_MISSING, RECEIVER_ACCOUNT_MISSING,
         INSUFFICIENT_FUNDS, TRANSFER_FAILED, PRISONER_DATA_INVALID, PROPOSAL_NOT_FOUND, CONFLICT_NOT_FOUND,
-        SURRENDER_NATION_SIEGE_ACTIVE, SIEGE_LOCKED, NO_PERMISSION, STALE, INVALID;
+        SURRENDER_NATION_SIEGE_ACTIVE,  NO_PERMISSION, STALE, INVALID;
 
         public boolean success() {
             return switch (this) {
-                case VAULT_UPDATED, PEACE_PROPOSED, PEACE_ACCEPTED, PEACE_REJECTED,
+                case PEACE_PROPOSED, PEACE_ACCEPTED, PEACE_REJECTED,
                      PEACE_CANCELLED, ATTACK_WITHDRAWN, DEFENDER_SURRENDERED -> true;
                 default -> false;
             };

@@ -109,7 +109,7 @@ public final class HarvestFestival {
 
     public static boolean startResource(MinecraftServer server) {
         EconomyLedgerSavedData ledger = EconomyLedgerSavedData.get(server);
-        ResourceEvent.Target target = ResourceEvent.chooseTarget(ledger.eventSequence());
+        ResourceEvent.Target target = ResourceEvent.chooseTarget(server.overworld(), ledger.eventSequence());
         if (target == null || !ledger.startResource(target.region(), target.material(),
                 OpenTimeService.now(server), ResourceEvent.DURATION_TICKS)) return false;
         server.getPlayerList().broadcastSystemMessage(MoveEarthMessage.info(Component.translatable(
@@ -122,8 +122,6 @@ public final class HarvestFestival {
         EconomyLedgerSavedData ledger = EconomyLedgerSavedData.get(server);
         if (!EventScheduleRules.due(OpenTimeService.now(server), ledger.nextAutoEventTick(),
                 ledger.harvestSettled(), OpenTimeService.isOpen(server))) return;
-        if (ledger.harvestId() != null && "HARVEST".equals(ledger.eventKind())
-                && startResource(server)) return;
         if (ledger.startHarvest(OpenTimeService.now(server), DURATION_TICKS))
             server.getPlayerList().broadcastSystemMessage(MoveEarthMessage.info(
                     Component.translatable("message.moveearth_addtional.event.harvest_started")), false);

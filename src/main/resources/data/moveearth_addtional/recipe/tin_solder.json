@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "moveearth_addtional:tin_ingot"
+    }
+  ],
+  "result": {
+    "id": "moveearth_addtional:tin_solder",
+    "count": 4
+  }
+}

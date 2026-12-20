@@ -29,7 +29,7 @@ class NotificationPresetTest {
     @Test
     void oneEditedCategoryIsCustom() {
         var settings = new EnumMap<>(NotificationPreset.STANDARD.preferences(true));
-        settings.put(NotificationCategory.RECOVERY, new NotificationPreference(
+        settings.put(NotificationCategory.DISPATCH, new NotificationPreference(
                 NotificationPreference.InGameMode.OFF,
                 NotificationPreference.DiscordMode.OFF,
                 NotificationPreference.MentionPolicy.NONE));

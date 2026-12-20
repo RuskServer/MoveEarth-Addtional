@@ -9,14 +9,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-
-import java.util.List;
 
 /**
  * The PvP map area wand, handed out by {@code /pvp admin map wand <id>}: left-click a block for one corner of
@@ -60,11 +57,5 @@ public final class PvpMapWandItem extends Item {
         if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START
                 || !(event.getEntity() instanceof ServerPlayer player) || !player.hasPermissions(2)) return;
         PvpMapEditing.setCorner(player, mapId(stack), true, event.getPos());
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("§7左クリック: 戦闘エリアの角1 / 右クリック: 角2"));
-        tooltip.add(Component.literal("§7両方の角を置くと戦術マップを作り直します"));
     }
 }

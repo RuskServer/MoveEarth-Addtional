@@ -10,6 +10,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.HashMap;
+import java.util.BitSet;
+import net.minecraft.server.level.ServerPlayer;
+import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
+import com.ruskserver.moveearth_addtional.s2.technology.TechnologyProgress;
+import com.ruskserver.moveearth_addtional.s2.time.OpenTimeService;
 import java.util.List;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -19,9 +24,131 @@ import java.util.UUID;
 /** Server-authoritative job selection and experience. */
 public final class JobProgressSavedData extends SavedData {
     public static final int MAX_ACTIVE_JOBS = 2;
-    private static final int DATA_VERSION = 5;
+    private static final int DATA_VERSION = 6;
     private static final double XP_EPSILON = 1.0E-9D;
     private final Map<UUID, PlayerJobs> players = new HashMap<>();
+
+    private final SkillSharing sharing=new SkillSharing();
+    private long lastRevision=Long.MIN_VALUE;
+    private boolean changed=true;
+    private final Map<UUID,int[]> headcounts=new HashMap<>();
+    private int checkedAt=Integer.MIN_VALUE;
+
+    void refresh(MinecraftServer server) {
+        int tick=server.getTickCount();
+        if(!changed && tick==checkedAt) return;
+        checkedAt=tick;
+        var nations=NationSavedData.get(server);
+        if(!changed && lastRevision==nations.revision()) return;
+        changed=false;
+        lastRevision=nations.revision();
+        headcounts.clear();
+        players.forEach((id,jobs)->nations.nationIdFor(id).ifPresent(nation->{
+            int[] counts=headcounts.computeIfAbsent(nation,k->new int[SkillCatalog.JOBS.size()]);
+            for(var job:jobs.activeJobs) {
+                int index=SkillCatalog.JOBS.indexOf(job);
+                if(index>=0) counts[index]++;
+            }
+            sharing.member(nation,picks(id));
+        }));
+        long now=OpenTimeService.now(server);
+        if(sharing.reconcile(now,nation->{
+            UUID owner=nations.nation(nation).map(NationSavedData.Nation::ownerId).orElse(null);
+            var industry=sharing.get(nation,Administration.INDUSTRY);
+            return Administration.effective(personal(owner,Administration.INDUSTRY),
+                    industry==null?0:industry.current(now),20);
+        })) setDirty();
+    }
+
+    Soldier soldier(UUID id) {
+        var book=soldierBook(id);
+        return book==null ? Soldier.NONE : book.soldier();
+    }
+    int activeTrack(UUID id) {
+        var book=soldierBook(id);
+        return book==null ? 0 : book.track();
+    }
+    int activeRole(UUID id) {
+        var book=soldierBook(id);
+        return book==null ? -1 : book.activeRole();
+    }
+    private SkillBook soldierBook(UUID id) {
+        var jobs=players.get(id);
+        var key=SkillCatalog.job(SkillCatalog.SOLDIER);
+        if(jobs==null || !jobs.activeJobs.contains(key)) return null;
+        var progress=jobs.progress.get(key);
+        return progress==null ? null : progress.book;
+    }
+
+    BitSet picks(UUID id) {
+        BitSet bits=new BitSet();
+        PlayerJobs p=players.get(id);
+        if(p!=null) for(var job:p.activeJobs) {
+            Progress progress=p.progress.get(job);
+            if(progress!=null) progress.book.collect(bits);
+        }
+        return bits;
+    }
+    public boolean learned(UUID id,int node) { return picks(id).get(node); }
+
+    double personal(UUID id,int branch) {
+        return id==null?0:SkillCatalog.magnitude(branch,picks(id));
+    }
+    public double shared(MinecraftServer server,UUID nation,int branch) {
+        if(nation==null) return 0;
+        refresh(server);
+        var c=sharing.get(nation,branch);
+        return c==null?0:c.current(OpenTimeService.now(server));
+    }
+
+    CompoundTag skills(ServerPlayer player,int action,long expected) {
+        UUID id=player.getUUID();
+        PlayerJobs jobs=player(id);
+        var server=player.server;
+        UUID nation=NationSavedData.get(server).nationIdFor(id).orElse(null);
+        boolean steam=TechnologyProgress.steamUnlocked(server,nation);
+        int index=SkillCatalog.actionJob(action);
+        if(index>=0 && expected==jobs.revision && !player.isSpectator()) {
+            var job=SkillCatalog.job(index);
+            Progress progress=jobs.progress.get(job);
+            if(jobs.activeJobs.contains(job) && progress!=null && JobDefinitions.INSTANCE.get(job).isPresent()) {
+                if(action>=SkillCatalog.RESET_BASE || progress.book.learn(index,progress.level,action,steam)) {
+                    if(action>=SkillCatalog.RESET_BASE) {
+                        jobs.progress.put(job,new Progress());
+                        JobProgressBossBar.remove(id);
+                    }
+                    jobs.revision++;
+                    changed=true;
+                    setDirty();
+                }
+            }
+        }
+        refresh(server);
+        var out=new CompoundTag();
+        out.putBoolean("Steam",steam);
+        out.putIntArray("Counts",headcounts.getOrDefault(nation,new int[SkillCatalog.JOBS.size()]));
+        out.putLong("Revision",jobs.revision);
+        out.putIntArray("Picks",picks(id).stream().toArray());
+        for(int i=0;i<SkillCatalog.JOBS.size();i++) {
+            var job=SkillCatalog.job(i);
+            var p=jobs.progress.get(job);
+            if(jobs.activeJobs.contains(job) && p!=null) {
+                out.putInt("Level"+i,p.level);
+                if(i==SkillCatalog.SOLDIER) out.putInt("SoldierTrack",p.book.track());
+                if (p.book.specialization() >= 0) out.putInt("Specialty"+i,p.book.specialization());
+                out.putInt("Next"+i,p.book.next()+1);
+            }
+        }
+        long now=OpenTimeService.now(server);
+        for(int i=0;i<SkillCatalog.BRANCH_COUNT;i++) {
+            var c=sharing.get(nation,i);
+            if(c==null) continue;
+            out.putDouble("Current"+i,c.current(now));
+            out.putDouble("Goal"+i,c.target());
+            out.putInt("Time"+i,c.remaining(now));
+        }
+        return out;
+    }
 
     public JoinResult join(UUID playerId, ResourceLocation jobId) {
         reconcileActiveJobs(playerId, JobDefinitions.INSTANCE.ids());
@@ -33,7 +160,13 @@ public final class JobProgressSavedData extends SavedData {
             return JoinResult.LIMIT_REACHED;
         }
         jobs.activeJobs.add(jobId);
-        jobs.progress.computeIfAbsent(jobId, ignored -> new Progress());
+        Progress p=jobs.progress.computeIfAbsent(jobId, ignored -> new Progress());
+        if(p.book.away()) {
+            p.level=p.book.resume(p.level);
+            p.xpInLevel=0;
+        }
+        jobs.revision++;
+        changed=true;
         setDirty();
         return JoinResult.JOINED;
     }
@@ -41,6 +174,10 @@ public final class JobProgressSavedData extends SavedData {
     public boolean leave(UUID playerId, ResourceLocation jobId) {
         boolean removed = player(playerId).activeJobs.remove(jobId);
         if (removed) {
+            PlayerJobs jobs=player(playerId);
+            jobs.progress.computeIfAbsent(jobId,k->new Progress()).book.leave();
+            jobs.revision++;
+            changed=true;
             setDirty();
         }
         return removed;
@@ -63,6 +200,8 @@ public final class JobProgressSavedData extends SavedData {
         }
         boolean changed = JobSelectionRules.removeMissing(jobs.activeJobs, validJobIds);
         if (changed) {
+            this.changed=true;
+            jobs.revision++;
             setDirty();
         }
         return changed;
@@ -112,6 +251,7 @@ public final class JobProgressSavedData extends SavedData {
     }
 
     public void reset(UUID playerId) {
+        changed=true;
         players.remove(playerId);
         setDirty();
     }
@@ -165,6 +305,7 @@ public final class JobProgressSavedData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        sharing.save(tag);
         tag.putInt("Version", DATA_VERSION);
         CompoundTag playerTags = new CompoundTag();
         players.forEach((playerId, jobs) -> playerTags.put(playerId.toString(), jobs.save()));
@@ -174,6 +315,7 @@ public final class JobProgressSavedData extends SavedData {
 
     public static JobProgressSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
         JobProgressSavedData data = new JobProgressSavedData();
+        data.sharing.load(tag);
         CompoundTag playerTags = tag.getCompound("Players");
         for (String key : playerTags.getAllKeys()) {
             try {
@@ -219,6 +361,7 @@ public final class JobProgressSavedData extends SavedData {
     }
 
     private static final class PlayerJobs {
+        private long revision;
         private String lastKnownName = "";
         private final Set<ResourceLocation> activeJobs = new LinkedHashSet<>();
         private final Map<ResourceLocation, Progress> progress = new HashMap<>();
@@ -251,7 +394,9 @@ public final class JobProgressSavedData extends SavedData {
             for (String key : progressTag.getAllKeys()) {
                 ResourceLocation id = ResourceLocation.tryParse(key);
                 if (id != null) {
-                    jobs.progress.put(id, Progress.load(progressTag.getCompound(key)));
+                    Progress p=Progress.load(progressTag.getCompound(key));
+                    p.book.load(progressTag.getCompound(key),SkillCatalog.JOBS.indexOf(id));
+                    jobs.progress.put(id,p);
                 }
             }
             return jobs;
@@ -259,12 +404,14 @@ public final class JobProgressSavedData extends SavedData {
     }
 
     private static final class Progress {
+        private final SkillBook book=new SkillBook();
         private int level = 1;
         private double xpInLevel;
         private double totalXp;
 
         private CompoundTag save() {
             CompoundTag tag = new CompoundTag();
+            book.save(tag);
             tag.putInt("Level", level);
             tag.putDouble("Xp", xpInLevel);
             tag.putDouble("TotalXp", totalXp);

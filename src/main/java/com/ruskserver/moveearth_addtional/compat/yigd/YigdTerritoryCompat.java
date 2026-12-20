@@ -33,8 +33,8 @@ public final class YigdTerritoryCompat {
 
     private static BlockPos landPosition(ServerLevel level, BlockPos pos) {
         try {
-            return com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology
-                    .placement(level, pos).worldPos();
+            return com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace
+                    .worldPos(level, pos);
         } catch (LinkageError absent) {
             return pos;
         }

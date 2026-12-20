@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BIB",
+    " P "
+  ],
+  "key": {
+    "B": {
+      "item": "moveearth_addtional:bronze_plate"
+    },
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "P": {
+      "item": "moveearth_addtional:steam_pipe"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:ship_steam_thruster_small",
+    "count": 1
+  }
+}

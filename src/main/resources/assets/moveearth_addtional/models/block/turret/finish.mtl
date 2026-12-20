@@ -1,0 +1,85 @@
+newmtl aged_brass
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/turret/aged_brass
+newmtl brass
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/brass
+newmtl carbon
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/carbon
+newmtl cast_iron
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/cast_iron
+newmtl cobalt
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/cobalt
+newmtl copper
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/copper
+newmtl copper_red
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/turret/copper_red
+newmtl fog_grey
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/turret/fog_grey
+newmtl gunmetal_bronze
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/gunmetal_bronze
+newmtl heat
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/heat
+newmtl ion
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/ion
+newmtl ivory_enamel
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/turret/ivory_enamel
+newmtl putty
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/turret/putty
+newmtl salt
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/turret/salt
+newmtl steel
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/steel
+newmtl stencil
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/turret/stencil
+newmtl titanium
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/thrusters/titanium

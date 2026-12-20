@@ -15,6 +15,11 @@ public final class TaczWorkbenchRecipePolicy {
     private TaczWorkbenchRecipePolicy() {
     }
 
+    static int standardCost(int count) {
+        // Keep every ingredient mandatory, even for one-unit inputs.
+        return count / 2 + count % 2;
+    }
+
     public static boolean isLegacyRecipe(String namespace, String path) {
         return TACZ.equals(namespace) && REPLACEMENTS.containsKey(path);
     }

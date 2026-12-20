@@ -16,7 +16,7 @@ public final class GunSmithJobService {
         if (!eligible(player)) return;
         for (JobDefinition definition : JobDefinitions.INSTANCE.all()) {
             double xp = Math.max(definition.gunCraftXp(result), definition.attachmentCraftXp(result));
-            if (xp > 0) JobService.INSTANCE.awardAction(player, definition, xp);
+            if (xp > 0) JobService.INSTANCE.awardAction(player, definition, xp*(1+SkillEffects.personal(player,6)/100), "兵器製作");
         }
     }
 
@@ -24,7 +24,7 @@ public final class GunSmithJobService {
         if (!eligible(player) || input.isEmpty() || com.tacz.guns.api.item.IGun.getIGunOrNull(input) == null) return;
         for (JobDefinition definition : JobDefinitions.INSTANCE.all()) {
             if (definition.gunDisassemblyXp() > 0) {
-                JobService.INSTANCE.awardAction(player, definition, definition.gunDisassemblyXp());
+                JobService.INSTANCE.awardAction(player, definition, definition.gunDisassemblyXp()*(1+SkillEffects.personal(player,7)/100), "銃を分解");
             }
         }
     }

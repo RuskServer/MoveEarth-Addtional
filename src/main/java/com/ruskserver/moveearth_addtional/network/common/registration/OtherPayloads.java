@@ -18,7 +18,6 @@ import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_EventScreenPacke
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_JobsLeaderboardPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_DetectorStatePacket;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_OpenJobsScreenPacket;
-import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_OpenStatsScreenPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_OpenTerritoryCoreScreenPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_WarehouseZonesPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_JoinCinematicPacket;
@@ -48,6 +47,10 @@ public final class OtherPayloads {
         c2s.playToServer(C2S_RequestRegionViewPacket.TYPE, C2S_RequestRegionViewPacket.STREAM_CODEC, C2SPacketGate.request(C2S_RequestRegionViewPacket::handle));
         c2s.playToServer(C2S_WikiOpenedPacket.TYPE, C2S_WikiOpenedPacket.STREAM_CODEC, C2SPacketGate.request(C2S_WikiOpenedPacket::handle));
         registrar.playToClient(S2C_RegionSnapshotPacket.TYPE, S2C_RegionSnapshotPacket.STREAM_CODEC, S2C_RegionSnapshotPacket::handle);
+        registrar.versioned("4.0-sky-regions-v1").optional().playToClient(S2C_RegionSnapshotPacket.Sky.TYPE,
+                S2C_RegionSnapshotPacket.Sky.STREAM_CODEC, S2C_RegionSnapshotPacket.Sky::handle);
+        registrar.versioned("4.0-sky-region-atlas-v1").optional().playToClient(S2C_RegionSnapshotPacket.SkyAtlas.TYPE,
+                S2C_RegionSnapshotPacket.SkyAtlas.STREAM_CODEC, S2C_RegionSnapshotPacket.SkyAtlas::handle);
         registrar.playToClient(S2C_S2ActionResultPacket.TYPE, S2C_S2ActionResultPacket.STREAM_CODEC, S2C_S2ActionResultPacket::handle);
         c2s.playToServer(C2S_RequestTerritoryPreviewPacket.TYPE, C2S_RequestTerritoryPreviewPacket.STREAM_CODEC, C2SPacketGate.request(C2S_RequestTerritoryPreviewPacket::handle));
         registrar.playToClient(S2C_TerritoryPreviewPacket.TYPE, S2C_TerritoryPreviewPacket.STREAM_CODEC, S2C_TerritoryPreviewPacket::handle);
@@ -65,7 +68,6 @@ public final class OtherPayloads {
         registrar.playToClient(S2C_AnnouncementPacket.TYPE, S2C_AnnouncementPacket.STREAM_CODEC, S2C_AnnouncementPacket::handle);
         registrar.playToClient(S2C_DetectorStatePacket.TYPE, S2C_DetectorStatePacket.STREAM_CODEC, S2C_DetectorStatePacket::handle);
         c2s.playToServer(C2S_SetDetectorNamePacket.TYPE, C2S_SetDetectorNamePacket.STREAM_CODEC, C2SPacketGate.action(C2S_SetDetectorNamePacket::handle));
-        registrar.playToClient(S2C_OpenStatsScreenPacket.TYPE, S2C_OpenStatsScreenPacket.STREAM_CODEC, S2C_OpenStatsScreenPacket::handle);
         c2s.playToServer(C2S_ConfigurePaymentPacket.TYPE, C2S_ConfigurePaymentPacket.STREAM_CODEC, C2SPacketGate.action(C2S_ConfigurePaymentPacket::handle));
         registrar.playToClient(S2C_WarehouseZonesPacket.TYPE, S2C_WarehouseZonesPacket.STREAM_CODEC, S2C_WarehouseZonesPacket::handle);
         registrar.playToClient(S2C_JoinCinematicPacket.TYPE, S2C_JoinCinematicPacket.STREAM_CODEC, S2C_JoinCinematicPacket::handle);

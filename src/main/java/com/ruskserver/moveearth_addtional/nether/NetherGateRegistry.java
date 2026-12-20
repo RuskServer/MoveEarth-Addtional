@@ -2,7 +2,6 @@ package com.ruskserver.moveearth_addtional.nether;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.item.ModCreativeModeTabs;
-import com.simibubi.create.api.stress.BlockStressValues;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -12,7 +11,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -59,17 +57,10 @@ public final class NetherGateRegistry {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
-        bus.addListener(NetherGateRegistry::setup);
         bus.addListener(NetherGateRegistry::capabilities);
         bus.addListener(NetherGateRegistry::creativeTab);
     }
 
-    private static void setup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> {
-            BlockStressValues.IMPACTS.register(GATE_GENERATOR.get(), NetherGateConfig::gateStressImpact);
-            BlockStressValues.IMPACTS.register(BLAZE_ROD_REFINER.get(), NetherGateConfig::refinerStressImpact);
-        });
-    }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BLAZE_ROD_REFINER_ENTITY.get(),

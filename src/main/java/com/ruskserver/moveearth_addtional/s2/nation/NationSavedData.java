@@ -474,6 +474,7 @@ public final class NationSavedData extends SavedData {
         if (approve && inMembershipCooldown(applicantId, openNow)) {
             return applicationResult(ApplicationStatus.APPLICANT_COOLDOWN);
         }
+        if (approve && full(actorNation)) return applicationResult(ApplicationStatus.POPULATION_LIMIT);
         joinApplications.remove(applicantId);
         if (approve) {
             actorNation.members.put(applicantId, new Member(applicantId, application.applicantName,
@@ -532,6 +533,7 @@ public final class NationSavedData extends SavedData {
         if (invitation == null || !invitation.nationId.equals(nationId) || nation == null) {
             return membershipResult(MembershipStatus.INVITE_NOT_FOUND);
         }
+        if (full(nation)) return membershipResult(MembershipStatus.POPULATION_LIMIT);
         nation.members.put(playerId, new Member(
                 playerId, playerName, MEMBER_ROLE, System.currentTimeMillis()));
         nationByMember.put(playerId, nationId);
@@ -1059,10 +1061,19 @@ public final class NationSavedData extends SavedData {
         return data;
     }
 
+    private transient MinecraftServer attachedServer;
+
+    private boolean full(Nation nation) {
+        return attachedServer != null && nation.members.size() >=
+                com.ruskserver.moveearth_addtional.jobs.Administration.limits(attachedServer,nation.id).population();
+    }
+
     public static NationSavedData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
+        var data = server.overworld().getDataStorage().computeIfAbsent(
                 new SavedData.Factory<>(NationSavedData::new, NationSavedData::load, null),
                 "moveearth_nations");
+        data.attachedServer=server;
+        return data;
     }
 
     public enum Status { CREATED, INVALID, DUPLICATE, ALREADY_MEMBER, STALE, MEMBERSHIP_COOLDOWN, FORMER_NATION_BOUND }
@@ -1071,13 +1082,13 @@ public final class NationSavedData extends SavedData {
         INVITED, JOINED, DECLINED, LEFT, KICKED,
         STALE, NO_PERMISSION, TARGET_ALREADY_MEMBER, ALREADY_INVITED,
         INVITE_NOT_FOUND, NOT_MEMBER, OWNER_CANNOT_LEAVE, TARGET_OFFLINE, SIEGE_LOCKED,
-        MEMBERSHIP_COOLDOWN, TARGET_OUTRANKS
+        MEMBERSHIP_COOLDOWN, TARGET_OUTRANKS, POPULATION_LIMIT
     }
 
     public enum ApplicationStatus {
         APPLIED, CANCELLED, APPROVED, REJECTED, STALE, NO_PERMISSION,
         ALREADY_MEMBER, ALREADY_APPLIED, NATION_NOT_FOUND, APPLICATION_NOT_FOUND,
-        MEMBERSHIP_COOLDOWN, APPLICANT_COOLDOWN, APPLICATION_COOLDOWN
+        MEMBERSHIP_COOLDOWN, APPLICANT_COOLDOWN, APPLICATION_COOLDOWN, POPULATION_LIMIT
     }
 
     public enum RoleStatus {

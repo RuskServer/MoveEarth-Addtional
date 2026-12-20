@@ -3,10 +3,6 @@
     {
       "type": "neoforge:mod_loaded",
       "modid": "mekanism"
-    },
-    {
-      "type": "neoforge:mod_loaded",
-      "modid": "electroenergetics"
     }
   ],
   "type": "minecraft:crafting_shaped",
@@ -25,13 +21,13 @@
       "tag": "c:glass_blocks/cheap"
     },
     "P": {
-      "item": "create:precision_mechanism"
+      "item": "minecraft:comparator"
     },
     "T": {
       "item": "mekanism:basic_chemical_tank"
     },
     "W": {
-      "item": "electroenergetics:insulated_wire"
+      "item": "minecraft:copper_ingot"
     },
     "X": {
       "item": "mekanism:steel_casing"

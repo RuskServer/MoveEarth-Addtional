@@ -33,6 +33,11 @@ public final class TerritoryUpkeepPolicy {
                 S2TerritoryConfig.vehicleCoreCost());
     }
 
+    static long calculateClaims(int claimedChunks, long perChunk, int vehicleCores, long vehicleCoreCost) {
+        return Math.max(0L, claimedChunks) * Math.max(0L, perChunk)
+                + Math.max(0L, vehicleCores) * Math.max(0L, vehicleCoreCost);
+    }
+
     static long calculate(int uniqueControlledChunks, int activeOutposts, int vehicleCores,
                           int chunksPerCoin, long outpostBaseCost, long vehicleCoreCost) {
         return calculate(uniqueControlledChunks, activeOutposts, chunksPerCoin, outpostBaseCost)

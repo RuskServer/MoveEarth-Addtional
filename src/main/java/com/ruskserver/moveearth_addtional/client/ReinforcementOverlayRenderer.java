@@ -28,9 +28,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.companion.math.Pose3dc;
-import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
@@ -51,10 +48,9 @@ public final class ReinforcementOverlayRenderer {
     // Per-frame scratch, reused so a frame allocates nothing per face.
     private static long[] chunkOrder = new long[64];
     private static ReinforcementClientState.ChunkBucket[] chunkSlots = new ReinforcementClientState.ChunkBucket[64];
-    private static ClientSubLevel[] chunkSubLevels = new ClientSubLevel[64];
+    private static VehicleRenderFrame[] chunkFrames = new VehicleRenderFrame[64];
     /** RGBA per visual style for this frame; pulses are evaluated once per style, not per face. */
     private static float[] styleColors = new float[64];
-    private static final java.util.IdentityHashMap<ClientSubLevel, Pose3dc> POSES = new java.util.IdentityHashMap<>();
     private static final Vector3d LOCAL = new Vector3d();
     private static final Vector3d WORLD = new Vector3d();
 
@@ -79,24 +75,22 @@ public final class ReinforcementOverlayRenderer {
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         updateStyleColors(detailed, Util.getMillis());
 
-        POSES.clear();
         int chunkCount = collectChunks(event.getFrustum(), camera, partialTick);
         int rendered = 0;
         int movingRendered = 0;
         for (int order = 0; order < chunkCount && rendered + movingRendered < renderLimit; order++) {
             int slot = ReinforcementRenderBudget.index(chunkOrder[order]);
             ReinforcementClientState.ChunkBucket chunk = chunkSlots[slot];
-            ClientSubLevel subLevel = chunkSubLevels[slot];
-            if (subLevel == null) {
+            VehicleRenderFrame frame = chunkFrames[slot];
+            if (frame == null) {
                 rendered = collectStaticFaces(chunk, camera, rendered, renderLimit - movingRendered);
             } else {
-                movingRendered += renderMovingChunk(poseStack, buffers, chunk, POSES.get(subLevel), camera,
+                movingRendered += renderMovingChunk(poseStack, buffers, chunk, frame, camera,
                         renderLimit - rendered - movingRendered);
             }
         }
         java.util.Arrays.fill(chunkSlots, 0, chunkCount, null);
-        java.util.Arrays.fill(chunkSubLevels, 0, chunkCount, null);
-        POSES.clear();
+        java.util.Arrays.fill(chunkFrames, 0, chunkCount, null);
 
         boolean drawn = instanced && ReinforcementGl45Renderer.render(poseStack, camera.x, camera.y, camera.z,
                 INSTANCE_POSITIONS, INSTANCE_SCALES, INSTANCE_COLORS, INSTANCE_FACES, rendered);
@@ -112,13 +106,8 @@ public final class ReinforcementOverlayRenderer {
             poseStack.pushPose();
             applyLocalSpace(poseStack, target, camera, event.getPartialTick().getGameTimeDeltaPartialTick(false));
             Direction clickedFace = targetHit.getDirection();
-            ReinforcementBrushPattern.Axis axis = switch (targetHit.getDirection().getAxis()) {
-                case X -> ReinforcementBrushPattern.Axis.X;
-                case Y -> ReinforcementBrushPattern.Axis.Y;
-                case Z -> ReinforcementBrushPattern.Axis.Z;
-            };
-            for (ReinforcementBrushPattern.Offset offset : ReinforcementBrushPattern.offsets(
-                    axis, WeldingBrushClientState.radius())) {
+            for (ReinforcementBrushPattern.Offset offset : ReinforcementBrushPattern.onFace(
+                    clickedFace, WeldingBrushClientState.radius())) {
                 BlockPos selected = target.offset(offset.x(), offset.y(), offset.z());
                 if (minecraft.level.getBlockState(selected).isAir()) continue;
                 ReinforcementClientState.Entry selectedEntry = ReinforcementClientState.at(selected);
@@ -160,9 +149,8 @@ public final class ReinforcementOverlayRenderer {
             String marker = entry == null ? "×" : progressBar(entry) + " " + Math.round(progress(entry) * 100.0F) + "%";
             poseStack.popPose();
             Vec3 markerPos = new Vec3(target.getX() + 0.5D, target.getY() + 1.18D, target.getZ() + 0.5D);
-            ClientSubLevel markerBody = Sable.HELPER.getContainingClient(target);
-            if (markerBody != null) markerPos = markerBody.renderPose(
-                    event.getPartialTick().getGameTimeDeltaPartialTick(false)).transformPosition(markerPos);
+            var markerFrame = VehicleRenderFrame.at(target, partialTick);
+            if (markerFrame != null) markerPos = markerFrame.project(markerPos);
             DebugRenderer.renderFloatingText(poseStack, buffers, marker,
                     markerPos.x, markerPos.y, markerPos.z,
                     targetColor, 0.024F, true, 0.0F, true);
@@ -281,17 +269,17 @@ public final class ReinforcementOverlayRenderer {
     }
 
     private static BlockHitResult targetHit(Minecraft minecraft) {
-        return minecraft.hitResult instanceof BlockHitResult hit ? hit : null;
+        return com.ruskserver.lunar.api.LunarClient.targetedBackingBlock()
+                .orElse(minecraft.hitResult instanceof BlockHitResult hit ? hit : null);
     }
 
     private static void applyLocalSpace(PoseStack poseStack, BlockPos target, Vec3 camera, float partialTick) {
-        ClientSubLevel subLevel = Sable.HELPER.getContainingClient(target);
-        if (subLevel == null) {
+        var pose = VehicleRenderFrame.at(target, partialTick);
+        if (pose == null) {
             poseStack.translate(target.getX() - camera.x, target.getY() - camera.y, target.getZ() - camera.z);
             return;
         }
-        var pose = subLevel.renderPose(partialTick);
-        Vec3 worldOrigin = pose.transformPosition(Vec3.atLowerCornerOf(target));
+        Vec3 worldOrigin = pose.project(Vec3.atLowerCornerOf(target));
         poseStack.translate(worldOrigin.x - camera.x, worldOrigin.y - camera.y, worldOrigin.z - camera.z);
         poseStack.mulPose(new Quaternionf(pose.orientation()));
         poseStack.scale((float) pose.scale().x(), (float) pose.scale().y(), (float) pose.scale().z());
@@ -299,28 +287,23 @@ public final class ReinforcementOverlayRenderer {
 
     /**
      * Gathers chunks that can contribute this frame, culled before any per-face work: frustum and
-     * distance for world chunks, distance through the body's pose for Sable chunks. Sable decides
-     * per chunk ({@code getContainingClient} looks only at the chunk), once per frame.
+     * distance for world chunks and distance through the rendered pose for moving chunks.
      */
     private static int collectChunks(Frustum frustum, Vec3 camera, float partialTick) {
         int count = 0;
         for (ReinforcementClientState.ChunkBucket chunk : ReinforcementClientState.chunks()) {
             if (chunk.faceCount() == 0) continue;
-            ClientSubLevel subLevel = Sable.HELPER.getContainingClient(chunk.chunkX(), chunk.chunkZ());
+            int[] faces = chunk.faceData();
+            var frame = VehicleRenderFrame.at(new BlockPos(faces[0], faces[1], faces[2]), partialTick);
             double distanceSquared;
-            if (subLevel == null) {
+            if (frame == null) {
                 distanceSquared = nearestDistanceSquared(camera, chunk.bounds());
                 if (distanceSquared > MAX_RENDER_DISTANCE_SQUARED || !frustum.isVisible(chunk.bounds())) continue;
             } else {
-                Pose3dc pose = POSES.get(subLevel);
-                if (pose == null) {
-                    pose = subLevel.renderPose(partialTick);
-                    POSES.put(subLevel, pose);
-                }
                 double halfHeight = (chunk.maxY() - chunk.minY() + 1) * 0.5D;
                 LOCAL.set((chunk.chunkX() << 4) + 8.0D, chunk.minY() + halfHeight, (chunk.chunkZ() << 4) + 8.0D);
-                pose.transformPosition(LOCAL, WORLD);
-                Vector3dc scale = pose.scale();
+                frame.project(LOCAL, WORLD);
+                Vector3dc scale = frame.scale();
                 double radius = Math.sqrt(128.0D + halfHeight * halfHeight)
                         * Math.max(scale.x(), Math.max(scale.y(), scale.z()));
                 double gap = Math.max(0.0D, Math.sqrt(WORLD.distanceSquared(camera.x, camera.y, camera.z)) - radius);
@@ -329,7 +312,7 @@ public final class ReinforcementOverlayRenderer {
             }
             if (count == chunkOrder.length) growChunkScratch();
             chunkSlots[count] = chunk;
-            chunkSubLevels[count] = subLevel;
+            chunkFrames[count] = frame;
             chunkOrder[count] = ReinforcementRenderBudget.key(distanceSquared, count);
             count++;
         }
@@ -372,9 +355,9 @@ public final class ReinforcementOverlayRenderer {
         return rendered;
     }
 
-    /** Draws one Sable chunk's faces in the body's local space; returns how many were drawn. */
+    /** Draws one moving chunk's faces in the body's local space; returns how many were drawn. */
     private static int renderMovingChunk(PoseStack poseStack, MultiBufferSource.BufferSource buffers,
-                                         ReinforcementClientState.ChunkBucket chunk, Pose3dc pose,
+                                         ReinforcementClientState.ChunkBucket chunk, VehicleRenderFrame pose,
                                          Vec3 camera, int limit) {
         if (limit <= 0) return 0;
         int originX = chunk.chunkX() << 4;
@@ -382,7 +365,7 @@ public final class ReinforcementOverlayRenderer {
         int originZ = chunk.chunkZ() << 4;
         poseStack.pushPose();
         LOCAL.set(originX, originY, originZ);
-        pose.transformPosition(LOCAL, WORLD);
+        pose.project(LOCAL, WORLD);
         poseStack.translate(WORLD.x - camera.x, WORLD.y - camera.y, WORLD.z - camera.z);
         poseStack.mulPose(new Quaternionf(pose.orientation()));
         poseStack.scale((float) pose.scale().x(), (float) pose.scale().y(), (float) pose.scale().z());
@@ -393,7 +376,7 @@ public final class ReinforcementOverlayRenderer {
             int x = data[offset], y = data[offset + 1], z = data[offset + 2];
             int sizeX = data[offset + 3], sizeY = data[offset + 4], sizeZ = data[offset + 5];
             LOCAL.set(x + sizeX * 0.5D, y + sizeY * 0.5D, z + sizeZ * 0.5D);
-            pose.transformPosition(LOCAL, WORLD);
+            pose.project(LOCAL, WORLD);
             if (WORLD.distanceSquared(camera.x, camera.y, camera.z) > MAX_RENDER_DISTANCE_SQUARED) continue;
             int styleIndex = data[offset + 7] * 4;
             emitFace(poseStack, consumer, x - originX, y - originY, z - originZ, sizeX, sizeY, sizeZ,
@@ -445,7 +428,7 @@ public final class ReinforcementOverlayRenderer {
         int size = chunkOrder.length * 2;
         chunkOrder = java.util.Arrays.copyOf(chunkOrder, size);
         chunkSlots = java.util.Arrays.copyOf(chunkSlots, size);
-        chunkSubLevels = java.util.Arrays.copyOf(chunkSubLevels, size);
+        chunkFrames = java.util.Arrays.copyOf(chunkFrames, size);
     }
 
     private static double nearestDistanceSquared(Vec3 point, AABB box) {

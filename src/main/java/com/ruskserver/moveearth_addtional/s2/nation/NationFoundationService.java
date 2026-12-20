@@ -1,10 +1,12 @@
 package com.ruskserver.moveearth_addtional.s2.nation;
 
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.block.ModBlocks;
+import com.ruskserver.moveearth_addtional.pvp.PvpMatchManager;
+import com.ruskserver.moveearth_addtional.shipyard.ShipyardService;
 import com.ruskserver.moveearth_addtional.block.entity.TerritoryCoreBlockEntity;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
-import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -29,6 +31,12 @@ public final class NationFoundationService {
     public static Result establish(ServerPlayer player, String name, String tag, long expectedRevision,
                                    ResourceLocation dimension, BlockPos corePos) {
         NationSavedData nations = NationSavedData.get(player.server);
+        if (!player.isAlive() || player.isSpectator()
+                || player instanceof net.neoforged.neoforge.common.util.FakePlayer
+                || player.level().dimension().equals(ShipyardService.DESIGN)
+                || player.level().dimension().equals(PvpMatchManager.ARENA)) {
+            return new Result(Status.INVALID_LOCATION, nations.revision(), null);
+        }
         long openNow = com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(player.server);
         NationSavedData.Status nationStatus = nations.validateCreate(player.getUUID(), name, tag,
                 expectedRevision, openNow);
@@ -41,11 +49,16 @@ public final class NationFoundationService {
             // no verdict describes: it is a stale screen, not a bad site.
             return new Result(Status.INVALID_LOCATION, nations.revision(), null);
         }
-        NationFoundationSite.Verdict verdict = NationFoundationSite.judge(read(player, level, corePos));
-        if (!verdict.allowed()) {
-            return rejected(verdict, nations.revision());
-        }
         TerritorySavedData territories = TerritorySavedData.get(player.server);
+        boolean sky = com.ruskserver.moveearth_addtional.terrain.SkyIslandDensity.isSky(level);
+        if (!sky || !NationOnboardingService.pending(player)) {
+            NationFoundationSite.Verdict verdict = judgeSite(player, corePos);
+            if (!verdict.allowed()) return rejected(verdict, nations.revision());
+        }
+        if (sky) {
+            corePos = com.ruskserver.moveearth_addtional.terrain.SkyCapitalIsland.vacantSite(level, player.getUUID());
+            if (corePos == null) return new Result(Status.TERRITORY_CONFLICT, nations.revision(), null);
+        }
         if (territories.validateRegistration(UUID.randomUUID(), dimension, corePos, INITIAL_RADIUS)
                 != TerritorySavedData.Status.REGISTERED) {
             return new Result(Status.TERRITORY_CONFLICT, nations.revision(), null);
@@ -57,31 +70,44 @@ public final class NationFoundationService {
             return new Result(map(created.status()), created.revision(), null);
         }
         UUID nationId = created.nation().id();
+        BlockState previous = level.getBlockState(corePos);
         if (!level.setBlock(corePos, ModBlocks.TERRITORY_CORE.get().defaultBlockState(), Block.UPDATE_ALL)) {
             nations.rollbackFreshCreation(nationId, player.getUUID());
             return new Result(Status.PLACEMENT_FAILED, nations.revision(), null);
         }
-        TerritorySavedData.RegistrationResult registered = territories.register(nationId, player.getUUID(),
-                dimension, corePos, INITIAL_RADIUS);
+        TerritorySavedData.RegistrationResult registered = sky
+                ? territories.registerGeneratedSkyCapital(nationId, player.getUUID(), dimension, corePos, INITIAL_RADIUS)
+                : territories.register(nationId, player.getUUID(), dimension, corePos, INITIAL_RADIUS);
         if (!registered.success()) {
-            level.removeBlock(corePos, false);
+            level.setBlock(corePos, previous, Block.UPDATE_ALL);
             nations.rollbackFreshCreation(nationId, player.getUUID());
             return new Result(Status.TERRITORY_CONFLICT, nations.revision(), null);
         }
         if (!(level.getBlockEntity(corePos) instanceof TerritoryCoreBlockEntity core)) {
             territories.remove(dimension, corePos, registered.core().id());
-            level.removeBlock(corePos, false);
+            level.setBlock(corePos, previous, Block.UPDATE_ALL);
             nations.rollbackFreshCreation(nationId, player.getUUID());
             return new Result(Status.PLACEMENT_FAILED, nations.revision(), null);
         }
-        core.bind(registered.core());
+        var record = territories.usesChunkClaims()
+                ? territories.updateState(nationId, dimension, corePos, TerritorySavedData.CoreState.ACTIVE)
+                        .orElseThrow()
+                : registered.core();
+        core.bind(record);
+        if (sky) {
+            com.ruskserver.moveearth_addtional.terrain.SkyCapitalIsland.build(level, corePos);
+            territories.recordSkyCapitalIsland(corePos, level.getSeed());
+            StarterShip.launch(level, corePos, nationId, player.getUUID());
+            player.teleportTo(level, corePos.getX()+1.5, corePos.getY(), corePos.getZ()+0.5,
+                    player.getYRot(), player.getXRot());
+        }
         com.ruskserver.moveearth_addtional.advancement.ModCriteria.trigger(player,
                 com.ruskserver.moveearth_addtional.advancement.ModCriteria.NATION_CITIZEN);
         com.ruskserver.moveearth_addtional.advancement.ModCriteria.trigger(player,
                 com.ruskserver.moveearth_addtional.advancement.ModCriteria.NATION_FOUNDED);
         com.ruskserver.moveearth_addtional.s2.presence.HiddenAdvancementService.nationFounded(player, nationId);
         com.ruskserver.moveearth_addtional.analytics.event.GameEvents.player(com.ruskserver.moveearth_addtional.analytics.event.GameEventType.NATION_FOUNDED, player, nationId, 0L, name);
-        return new Result(Status.CREATED, nations.revision(), registered.core());
+        return new Result(Status.CREATED, nations.revision(), record);
     }
 
     /**
@@ -90,6 +116,10 @@ public final class NationFoundationService {
      * snow layer have an outline but no collision, and a trace that stopped on
      * them would report the plant as the ground.
      */
+    public static NationFoundationSite.Verdict judgeSite(ServerPlayer player, BlockPos pos) {
+        return NationFoundationSite.judge(read(player, player.serverLevel(), pos));
+    }
+
     private static NationFoundationSite.Reading read(ServerPlayer player, ServerLevel level, BlockPos pos) {
         if (!level.hasChunkAt(pos)) return NationFoundationSite.Reading.unloaded();
         boolean withinWorld = !level.isOutsideBuildHeight(pos)
@@ -107,12 +137,7 @@ public final class NationFoundationService {
                 Vec3.atCenterOf(support), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         boolean sightClear = sight.getType() == HitResult.Type.BLOCK
                 && sight.getBlockPos().equals(support);
-        boolean onVehicle = false;
-        try {
-            onVehicle = Sable.HELPER.getContaining(level, pos) instanceof ServerSubLevel;
-        } catch (RuntimeException | LinkageError ignored) {
-            // Sable is optional at runtime; normal-world validation remains authoritative.
-        }
+        boolean onVehicle = VehicleSpace.isOnVehicle(level, pos) || VehicleSpace.isOnVehicle(level, support);
         BlockState target = level.getBlockState(pos);
         boolean occupiedByEntity = !level.getEntities((net.minecraft.world.entity.Entity) null,
                 new AABB(pos), entity -> !entity.isSpectator()).isEmpty();

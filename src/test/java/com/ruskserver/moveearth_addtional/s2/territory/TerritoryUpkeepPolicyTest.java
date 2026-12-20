@@ -21,6 +21,13 @@ class TerritoryUpkeepPolicyTest {
     }
 
     @Test
+    void claimUpkeepScalesLinearlyWithTheNumberOfChunks() {
+        assertEquals(27L, TerritoryUpkeepPolicy.calculateClaims(9, 3L, 0, 5L));
+        assertEquals(40L, TerritoryUpkeepPolicy.calculateClaims(10, 3L, 2, 5L));
+        assertEquals(0L, TerritoryUpkeepPolicy.calculateClaims(0, 3L, 0, 5L));
+    }
+
+    @Test
     void payNowOnlyChargesAnUpkeepThatIsDue() {
         long due = 1_000_000L;
         org.junit.jupiter.api.Assertions.assertFalse(TerritoryUpkeepPolicy.canPayNow(due - 1L, due));

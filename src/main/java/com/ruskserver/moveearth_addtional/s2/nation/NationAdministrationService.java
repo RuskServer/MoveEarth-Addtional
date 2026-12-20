@@ -35,6 +35,11 @@ public final class NationAdministrationService {
         NationSavedData nations = NationSavedData.get(actor.server);
         UUID nationId = nations.nationIdFor(actor.getUUID()).orElse(null);
         boolean siegeLocked = nationId != null && SiegeSavedData.get(actor.server).isNationLocked(nationId);
+        if (nationId != null && com.ruskserver.moveearth_addtional.s2.governance.GovernanceSavedData
+                .get(actor.server).government(nationId) == com.ruskserver.moveearth_addtional.s2.governance.GovernancePolicy.Government.DEMOCRACY) {
+            actor.sendSystemMessage(MoveEarthMessage.warning(com.ruskserver.moveearth_addtional.s2.governance.GovernanceService.text("use_election")));
+            return new NationSavedData.NationAdminResult(NationSavedData.NationAdminStatus.INVALID,nations.revision());
+        }
         NationSavedData.NationAdminResult result = nations.transferOwner(
                 actor.getUUID(), target, expectedRevision, siegeLocked);
         if (result.success()) {
@@ -58,6 +63,10 @@ public final class NationAdministrationService {
         }
 
         var ledger = com.ruskserver.moveearth_addtional.economy.EconomyLedgerSavedData.get(actor.server);
+        if(ledger.contracts.hasAssets(nationId)||ledger.rewards.reserved(nationId)){
+            actor.sendSystemMessage(MoveEarthMessage.warning(Component.translatable("governance.moveearth_addtional.trade.assets")));
+            return new NationSavedData.NationAdminResult(NationSavedData.NationAdminStatus.INVALID,expectedRevision);
+        }
         long treasuryBalance = ledger.balance(
                 com.ruskserver.moveearth_addtional.economy.EconomyLedgerSavedData.Account.nation(nationId));
         if (treasuryBalance != 0L) {
@@ -117,7 +126,6 @@ public final class NationAdministrationService {
         java.util.Set<UUID> members = Set.copyOf(nation.members().keySet());
         List<TerritorySavedData.CoreRecord> cores = territories.cores().stream()
                 .filter(core -> core.nationId().equals(nationId)).toList();
-        TerritorySavedData.VaultChunk vault = territories.vaultChunk(nationId).orElse(null);
         NationSavedData.NationAdminResult result = nations.disband(actor.getUUID(), expectedRevision,
                 com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(actor.server));
         if (!result.success()) return result;
@@ -128,7 +136,7 @@ public final class NationAdministrationService {
         com.ruskserver.moveearth_addtional.s2.nation.NationStorageOwnershipSavedData.get(actor.server)
                 .removeNation(nationId);
 
-        Map<net.minecraft.resources.ResourceLocation, Set<Long>> coveredChunks = coveredChunks(cores, vault);
+        Map<net.minecraft.resources.ResourceLocation, Set<Long>> coveredChunks = coveredChunks(territories, cores);
         for (ServerLevel level : actor.server.getAllLevels()) {
             Set<Long> covered = coveredChunks.getOrDefault(level.dimension().location(), Set.of());
             ReinforcementSavedData.get(level).removeWhere(pos -> covered.contains(
@@ -142,8 +150,6 @@ public final class NationAdministrationService {
         }
         com.ruskserver.moveearth_addtional.s2.dispatch.DispatchContractService
                 .terminateNation(actor.server, nationId);
-        com.ruskserver.moveearth_addtional.s2.recovery.NationRecoverySavedData
-                .get(actor.server).closeNation(nationId);
         NationUpkeepSavedData.get(actor.server).removeNation(nationId);
         NationTaxSavedData.get(actor.server).removeNation(nationId);
         com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData.get(actor.server).removeNation(nationId);
@@ -171,21 +177,11 @@ public final class NationAdministrationService {
     }
 
     private static Map<net.minecraft.resources.ResourceLocation, Set<Long>> coveredChunks(
-            List<TerritorySavedData.CoreRecord> cores, TerritorySavedData.VaultChunk vault) {
+            TerritorySavedData territories, List<TerritorySavedData.CoreRecord> cores) {
         Map<net.minecraft.resources.ResourceLocation, Set<Long>> result = new HashMap<>();
         for (TerritorySavedData.CoreRecord core : cores) {
             Set<Long> dimension = result.computeIfAbsent(core.dimension(), ignored -> new HashSet<>());
-            int centerX = core.pos().getX() >> 4;
-            int centerZ = core.pos().getZ() >> 4;
-            for (int x = centerX - core.radius(); x <= centerX + core.radius(); x++) {
-                for (int z = centerZ - core.radius(); z <= centerZ + core.radius(); z++) {
-                    dimension.add(ChunkPos.asLong(x, z));
-                }
-            }
-        }
-        if (vault != null) {
-            result.computeIfAbsent(vault.dimension(), ignored -> new HashSet<>())
-                    .add(ChunkPos.asLong(vault.chunkX(), vault.chunkZ()));
+            territories.claimedChunks(core).forEach(chunk -> dimension.add(chunk.toLong()));
         }
         return result;
     }

@@ -26,7 +26,6 @@ import java.util.Map;
 import java.util.UUID;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritoryCoreHealthService;
 import com.ruskserver.moveearth_addtional.s2.reinforcement.ReinforcementService;
-import com.ruskserver.moveearth_addtional.s2.recovery.RecoveryService;
 import com.ruskserver.moveearth_addtional.s2.dispatch.DispatchContractService;
 import com.ruskserver.moveearth_addtional.s2.dispatch.SiegeAttributionService;
 import com.ruskserver.moveearth_addtional.s2.dispatch.DispatchContractSavedData;
@@ -90,14 +89,6 @@ public final class SiegeService {
             return new SiegeSavedData.AttemptResult(SiegeSavedData.AttemptStatus.START_WINDOW_CLOSED, null);
         }
         if (!individualAttacker) {
-            var recovery = com.ruskserver.moveearth_addtional.s2.recovery.NationRecoverySavedData
-                    .get(level.getServer()).eligibleForNation(attackerNation,
-                            com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(level.getServer())).orElse(null);
-            if (recovery != null && !com.ruskserver.moveearth_addtional.s2.recovery.NationRecoverySavedData
-                    .get(level.getServer()).protectionWaived(recovery.id())) {
-                return new SiegeSavedData.AttemptResult(
-                        SiegeSavedData.AttemptStatus.RECOVERY_PROTECTED, null);
-            }
             // No Siege record on a nation nobody declared hostility to until the attacker confirmed it.
             if (WarConsentService.required(level.getServer(), attackerNation, false, attribution.actorId(),
                     core.nationId())) {
@@ -135,15 +126,14 @@ public final class SiegeService {
                                     minutes / 60L, minutes % 60L)));
         }
         if (result.siege() != null) {
-            RecoveryService.recordBattleWalls(level, result.siege(), core);
             DispatchContractService.bindEligible(level.getServer(), result.siege());
             ServerPlayer participant = attribution.actorId() == null ? null
                     : level.getServer().getPlayerList().getPlayer(attribution.actorId());
             if (participant != null) {
                 com.ruskserver.moveearth_addtional.advancement.ModCriteria.trigger(participant,
                         com.ruskserver.moveearth_addtional.advancement.ModCriteria.SIEGE_PARTICIPATED);
-                if (com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology
-                        .at(level, participant.blockPosition()).isPresent()) {
+                if (com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace
+                        .isStandingOnVehicle(level, participant)) {
                     com.ruskserver.moveearth_addtional.advancement.ModCriteria.trigger(participant,
                             com.ruskserver.moveearth_addtional.advancement.ModCriteria.MOBILE_FORCE_PARTICIPATED);
                 }
@@ -250,6 +240,31 @@ public final class SiegeService {
                 : WarConsentService.refuse(level.getServer(), attribution.actorId(), consentNation);
     }
 
+    /** Terrain attacks use the same consent gate as manual breaking, including unreinforced blocks. */
+    public static boolean blocksTerrainAttack(AttackAttribution attack, ServerLevel level, BlockPos pos) {
+        if (attack == null || attack.actorId() == null && attack.nationId() == null) return false;
+        if(com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.blocksAttack(attack,level,pos))return true;
+        var core = controllingCore(level, pos);
+        if (standingBlockReasonOn(attack, level, pos, core) != null
+                || terrainSettlementBlocks(attack, level, pos, core)) return true;
+        if (!consentAppliesToTerrain(level, pos)) return false;
+        UUID defender = consentDefenderOn(attack, level, pos, core);
+        if (defender == null) return false;
+        WarConsentService.refuse(level.getServer(), attack.actorId(), defender);
+        return true;
+    }
+
+    private static boolean consentAppliesToTerrain(ServerLevel level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        return protectedTarget(level, pos) || TerritoryBreakPolicy.counts(state.getDestroySpeed(level, pos), state.canBeReplaced());
+    }
+
+    private static boolean terrainSettlementBlocks(AttackAttribution attack, ServerLevel level, BlockPos pos,
+                                                   TerritorySavedData.CoreRecord core) {
+        return core != null && OfflineDefenseService.settlementProtected(level, pos)
+                && !core.nationId().equals(resolvedNation(attack, level, pos, core));
+    }
+
     /**
      * The gate every damage path checks first. Besides a peace truce between the attacker's nation
      * and the defender, it blocks a player whose membership cooldown still binds them to a former
@@ -272,6 +287,8 @@ public final class SiegeService {
 
     private static Component attackBlockReasonOn(AttackAttribution attribution, ServerLevel level, BlockPos target,
                                                  TerritorySavedData.CoreRecord core, boolean promptConsent) {
+        if(com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.blocksAttack(attribution,level,target))
+            return com.ruskserver.moveearth_addtional.s2.governance.GovernanceService.text("rule_denied");
         Component standing = standingBlockReasonOn(attribution, level, target, core, promptConsent);
         if (standing != null) return standing;
         UUID consentNation = consentDefenderOn(attribution, level, target, core);
@@ -327,7 +344,10 @@ public final class SiegeService {
         SiegeSavedData siegeData = SiegeSavedData.get(server);
         if (attackerNation != null && !attackerNation.equals(defenderNation)
                 && siegeData.isPeaceTruceActive(attackerNation, defenderNation)) {
-            return Component.translatable("message.moveearth_addtional.peace.truce_protected");
+            String treaty=com.ruskserver.moveearth_addtional.s2.governance.GovernanceSavedData.get(server)
+                    .nonAggressionTitle(attackerNation,defenderNation);
+            return treaty==null?Component.translatable("message.moveearth_addtional.peace.truce_protected")
+                    :com.ruskserver.moveearth_addtional.s2.governance.GovernanceService.text("nap_locked",treaty);
         }
         UUID formerNation = formerNationBinding(server, attribution, attackerNation, defenderNation);
         if (formerNation != null) return formerNationReason(server, attribution, formerNation);
@@ -367,6 +387,14 @@ public final class SiegeService {
                                                  SiegeAttackerPolicy.Identity identity,
                                                  TerritorySavedData.CoreRecord core, SiegeSavedData sieges,
                                                  boolean notifyAttacker) {
+        if (identity != null && core != null && !identity.individual()
+                && !identity.id().equals(core.nationId()) && sieges.isNationSettlementProtected(identity.id())
+                && !NationSavedData.get(server).isAllied(identity.id(), core.nationId())
+                && !sieges.hasActiveAttack(identity.id(), false, core.nationId(), core.id())) {
+            Component reason = Component.translatable("message.moveearth_addtional.siege.own_settlement_truce");
+            if (notifyAttacker) notifyRefusal(server, actor, RefusalKind.SETTLEMENT_TRUCE, reason);
+            return reason;
+        }
         if (identity == null || core == null || newSiegesAllowed(server) || sieges.isCoreFallen(core.id())
                 || sieges.hasActiveAttack(identity.id(), identity.individual(), core.nationId(), core.id())) return null;
         if (!identity.individual() && (identity.id().equals(core.nationId())
@@ -393,6 +421,9 @@ public final class SiegeService {
         UUID defenderNation = vehicle.nationId();
         // A contract is tied to a territory core, which a vehicle has none of; the hiring nation still answers for
         // a mercenary's shots, so a truce with it protects its partner's vehicles too.
+        var law=com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.combatReason(attribution,level,target,
+                defenderNation,com.ruskserver.moveearth_addtional.s2.governance.GovernanceRule.Target.VEHICLE);
+        if(law!=null)return law;
         UUID attackerNation = attribution.frozen() && attribution.contractId() != null
                 ? attribution.nationId() : resolvedNation(attribution, level, target, null);
         if (defenderNation.equals(attackerNation)) return null;
@@ -492,7 +523,6 @@ public final class SiegeService {
         SiegeSavedData.TickResult result = siegeData.advance(20L,
                 siege -> SiegePresence.contested(event.getServer(), siege));
         PeaceSavedData.get(event.getServer()).advance(20L);
-        TerritorySavedData.get(event.getServer()).advanceVaultCooldowns(20L);
         NationSavedData nations = NationSavedData.get(event.getServer());
         result.initialExpired().forEach(siege -> notifyParties(event.getServer(), nations, siege,
                 Component.translatable("message.moveearth_addtional.siege.initial_expired")));
@@ -529,10 +559,10 @@ public final class SiegeService {
                             Double.toString(S2TerritoryConfig.siegeCounterRecoveryPercent()));
                     publishFallen(event.getServer(), record,
                             NationNotificationSavedData.EventType.SIEGE_ENDED, "counteroffensive_success");
-                    com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.get(event.getServer()).append(
+                    com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.get(event.getServer()).append(
                             com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(event.getServer()),
-                            com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.Type.COUNTEROFFENSIVE_SUCCEEDED,
-                            com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.Visibility.PUBLIC,
+                            com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.Type.COUNTEROFFENSIVE_SUCCEEDED,
+                            com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.Visibility.PUBLIC,
                             record.defenderNation(), record.individualAttacker() ? null : record.attackerNation(),
                             record.siegeId(), java.util.List.of());
                 });
@@ -554,6 +584,8 @@ public final class SiegeService {
                                          SiegeSavedData.AttemptResult result) {
         if (result.siege() == null) return;
         SiegeSavedData.SiegeRecord siege = result.siege();
+        if(result.status()==SiegeSavedData.AttemptStatus.INITIAL_STARTED||result.status()==SiegeSavedData.AttemptStatus.ROLLING_STARTED)
+            com.ruskserver.moveearth_addtional.s2.governance.PactService.alert(server,siege);
         java.util.List<UUID> parties = notificationParties(siege.attackerNation(),
                 siege.individualAttacker(), siege.defenderNation());
         if (result.status() == SiegeSavedData.AttemptStatus.INITIAL_STARTED) {
@@ -597,10 +629,10 @@ public final class SiegeService {
                     NationNotificationSavedData.EventType.SIEGE_STARTED,
                     siege.dimension(), siege.corePos(), null,
                     java.util.List.of(attackerName, defenderName));
-            com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.get(server).append(
+            com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.get(server).append(
                     com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(server),
-                    com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.Type.SIEGE_STARTED,
-                    com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.Visibility.PUBLIC,
+                    com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.Type.SIEGE_STARTED,
+                    com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.Visibility.PUBLIC,
                     siege.defenderNation(), siege.individualAttacker() ? null : siege.attackerNation(),
                     siege.id(), java.util.List.of());
         }
@@ -684,10 +716,10 @@ public final class SiegeService {
                 member.sendSystemMessage(MoveEarthMessage.info(counter));
             }
         }
-        com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.get(server).append(
+        com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.get(server).append(
                 com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(server),
-                com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.Type.CORE_FALLEN,
-                com.ruskserver.moveearth_addtional.s2.recovery.WarHistorySavedData.Visibility.PUBLIC,
+                com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.Type.CORE_FALLEN,
+                com.ruskserver.moveearth_addtional.s2.siege.WarHistorySavedData.Visibility.PUBLIC,
                 fallen.defenderNation(), fallen.individualAttacker() ? null : fallen.attackerNation(),
                 fallen.siegeId(), java.util.List.of());
     }
@@ -722,12 +754,6 @@ public final class SiegeService {
         TerritorySavedData territories = TerritorySavedData.get(server);
         SiegeLootSavedData.get(server).open(record,
                 com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(server));
-        ServerLevel recoveryLevel = server.getLevel(net.minecraft.resources.ResourceKey.create(
-                net.minecraft.core.registries.Registries.DIMENSION, record.dimension()));
-        int recoveryWallTarget = record.coreType() == TerritorySavedData.CoreType.CAPITAL
-                && recoveryLevel != null && recoveryLevel.hasChunkAt(record.corePos())
-                ? RecoveryService.countHealthyWalls(recoveryLevel, record.corePos(), record.radius(),
-                com.ruskserver.moveearth_addtional.config.RecoveryDispatchConfig.wallTargetCap()) : 0;
         territories.markCoreFallen(record.coreId(), true);
         TerritorySavedData.SettlementResult settlement = territories.settleFallenCore(
                 record.coreId(), record.individualAttacker() ? null : record.attackerNation(),
@@ -748,11 +774,6 @@ public final class SiegeService {
                         "core=" + record.coreType() + ";outcome=" + settlement.outcome()));
         TerritoryCoreHealthService.syncCore(server, settlement.core());
         syncFallVisuals(server, record);
-        if (capital) {
-            RecoveryService.openEpisode(server, record.siegeId(), record.defenderNation(),
-                    record.attackerNation(), record.individualAttacker(), record.coreId(),
-                    record.dimension(), record.corePos(), record.radius(), recoveryWallTarget);
-        }
 
         NationSavedData.Nation defender = nations.nation(record.defenderNation()).orElse(null);
         String attackerName = attackerName(server, nations, record.attackerNation(), record.individualAttacker());
@@ -902,7 +923,16 @@ public final class SiegeService {
 
         /** Same answer as {@link SiegeService#peaceTruceBlocks(AttackAttribution, ServerLevel, BlockPos)}. */
         public boolean truceBlocks(BlockPos target) {
+            return blocks(target, false);
+        }
+
+        public boolean terrainBlocks(BlockPos target) {
+            return blocks(target, true);
+        }
+
+        private boolean blocks(BlockPos target, boolean ordinaryTerrain) {
             if (!attributed) return false;
+            if(com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.blocksAttack(attribution,level,target))return true;
             TerritorySavedData.CoreRecord core = controllingCore(level, target);
             if (core == null) {
                 var vehicle = com.ruskserver.moveearth_addtional.s2.vehicle.VehicleProtection.vehicleAt(level, target);
@@ -916,10 +946,12 @@ public final class SiegeService {
                 blockedByCore.put(core.id(), cached);
             }
             if (cached) return true;
-            // The consent gate only covers targets whose damage records a Siege; decided once per core.
+            if (ordinaryTerrain && terrainSettlementBlocks(attribution, level, target, core)) return true;
+            // Consent is decided once per core. Manual breaking and artillery also check ordinary terrain.
             UUID consentNation = consentByCore.computeIfAbsent(core.id(), ignored -> java.util.Optional.ofNullable(
                     consentDefenderOn(attribution, level, target, core))).orElse(null);
-            if (consentNation == null || !protectedTarget(level, target)) return false;
+            if (consentNation == null || !(ordinaryTerrain ? consentAppliesToTerrain(level, target)
+                    : protectedTarget(level, target))) return false;
             if (prompted.add(core.id())) WarConsentService.refuse(level.getServer(), attribution.actorId(), consentNation);
             return true;
         }

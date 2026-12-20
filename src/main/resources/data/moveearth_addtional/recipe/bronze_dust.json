@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "moveearth_addtional:copper_dust"
+    },
+    {
+      "item": "moveearth_addtional:copper_dust"
+    },
+    {
+      "item": "moveearth_addtional:copper_dust"
+    },
+    {
+      "item": "moveearth_addtional:tin_dust"
+    }
+  ],
+  "result": {
+    "id": "moveearth_addtional:bronze_dust",
+    "count": 4
+  }
+}

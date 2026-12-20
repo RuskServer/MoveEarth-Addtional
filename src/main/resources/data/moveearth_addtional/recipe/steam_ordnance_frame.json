@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " II",
+    "PFI",
+    " II"
+  ],
+  "key": {
+    "P": {
+      "item": "moveearth_addtional:steel_plate"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "F": {
+      "item": "moveearth_addtional:steam_machine_frame"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_ordnance_frame",
+    "count": 4
+  }
+}

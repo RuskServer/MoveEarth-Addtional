@@ -48,10 +48,6 @@ public final class TerritoryPreviewRenderer {
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
 
         if (showPreview) renderPreview(packet, minecraft, poseStack, buffers, camera);
-        VaultClientState.VaultMarker vault = VaultClientState.marker();
-        if (showPreview && vault != null && vault.dimension().equals(packet.dimension())) {
-            renderVault(vault, minecraft, poseStack, buffers, camera);
-        }
         if (showClosure) renderClosure(closure, poseStack, buffers, camera);
         if (showFoundation) renderFoundation(poseStack, buffers, camera);
         buffers.endBatch(RenderType.debugFilledBox());
@@ -67,16 +63,38 @@ public final class TerritoryPreviewRenderer {
      */
     private static Component foundationNotice() {
         NationFoundationSite.Verdict verdict = NationFoundationClientState.verdict();
-        if (NationFoundationClientState.candidate() == null || verdict == null) {
-            return Component.translatable("overlay.moveearth_addtional.nation.foundation.invalid");
+        if (NationFoundationClientState.outpostChunk() != null) {
+            if (NationFoundationClientState.submitting()) {
+                return Component.translatable("overlay.moveearth_addtional.outpost_placement.submitting");
+            }
+            if (NationFoundationClientState.outsideOutpostChunk()) {
+                return Component.translatable("message.moveearth_addtional.chunk_claim.outpost_outside");
+            }
+            if (verdict == null) {
+                return Component.translatable("overlay.moveearth_addtional.outpost_placement.aim");
+            }
+            if (verdict.allowed()) {
+                return Component.translatable("overlay.moveearth_addtional.outpost_placement.confirm",
+                        Minecraft.getInstance().options.keyUse.getTranslatedKeyMessage());
+            }
         }
-        return verdict.allowed()
-                ? Component.translatable("overlay.moveearth_addtional.nation.foundation.confirm")
+        if (verdict == null) return Component.translatable("overlay.moveearth_addtional.nation.foundation.invalid");
+        return verdict.allowed() ? Component.translatable("overlay.moveearth_addtional.nation.foundation.confirm")
                 : Component.translatable(verdict.messageKey());
     }
 
     private static void renderFoundation(PoseStack poseStack, MultiBufferSource.BufferSource buffers, Vec3 camera) {
         BlockPos pos = NationFoundationClientState.candidate();
+        var chunk = NationFoundationClientState.outpostChunk();
+        VertexConsumer outline = buffers.getBuffer(RenderType.lines());
+        if (chunk != null) {
+            double y = (pos == null || NationFoundationClientState.outsideOutpostChunk()
+                    ? Math.floor(Minecraft.getInstance().player.getY()) : pos.getY()) + 0.035D;
+            AABB bounds = new AABB(chunk.getMinBlockX(), y, chunk.getMinBlockZ(),
+                    chunk.getMinBlockX() + 16, y + 0.16D, chunk.getMinBlockZ() + 16)
+                    .move(-camera.x, -camera.y, -camera.z);
+            LevelRenderer.renderLineBox(poseStack, outline, bounds, 0.22F, 1.0F, 0.48F, 1.0F);
+        }
         if (pos == null) return;
         // A refused site is still drawn, in red. Hiding it left the player with a
         // blank screen and no way to tell a bad spot from one they were not
@@ -85,38 +103,16 @@ public final class TerritoryPreviewRenderer {
         float red = placeable ? 0.22F : 1.0F;
         float green = placeable ? 1.0F : 0.36F;
         float blue = placeable ? 0.48F : 0.36F;
-        VertexConsumer outline = buffers.getBuffer(RenderType.lines());
         LevelRenderer.renderLineBox(poseStack, outline,
                 new AABB(pos).inflate(0.012D).move(-camera.x, -camera.y, -camera.z),
                 red, green, blue, 1.0F);
-        if (!placeable) return;
+        if (chunk != null || !placeable) return;
         TerritoryPreviewArea area = new TerritoryPreviewArea(pos.getX() >> 4, pos.getZ() >> 4, 1);
         double y = pos.getY() + 0.035D;
         AABB reserved = new AABB(area.minBlockX(), y, area.minBlockZ(),
                 area.maxBlockXExclusive(), y + 0.16D, area.maxBlockZExclusive())
                 .move(-camera.x, -camera.y, -camera.z);
         LevelRenderer.renderLineBox(poseStack, outline, reserved, red, green, blue, 1.0F);
-    }
-
-    private static void renderVault(VaultClientState.VaultMarker vault, Minecraft minecraft,
-                                    PoseStack poseStack, MultiBufferSource.BufferSource buffers, Vec3 camera) {
-        double y = Math.floor(minecraft.player.getY()) + 0.045D;
-        double minX = vault.chunkX() << 4;
-        double minZ = vault.chunkZ() << 4;
-        VertexConsumer outline = buffers.getBuffer(RenderType.lines());
-        AABB chunk = new AABB(minX, y, minZ, minX + 16.0D, y + 0.16D, minZ + 16.0D)
-                .move(-camera.x, -camera.y, -camera.z);
-        LevelRenderer.renderLineBox(poseStack, outline, chunk, 0.20F, 1.0F, 0.54F, 1.0F);
-        double centerX = minX + 8.0D;
-        double centerZ = minZ + 8.0D;
-        DebugRenderer.renderFilledBox(poseStack, buffers,
-                new AABB(centerX - 0.14D, y, centerZ - 0.14D,
-                        centerX + 0.14D, y + 3.6D, centerZ + 0.14D)
-                        .move(-camera.x, -camera.y, -camera.z),
-                0.20F, 1.0F, 0.54F, 0.78F);
-        DebugRenderer.renderFloatingText(poseStack, buffers,
-                Component.translatable("overlay.moveearth_addtional.vault").getString(),
-                centerX, y + 3.8D, centerZ, 0xFF52FF8A, 0.028F, true, 0.0F, true);
     }
 
     private static void renderPreview(S2C_TerritoryPreviewPacket packet, Minecraft minecraft,
@@ -209,6 +205,29 @@ public final class TerritoryPreviewRenderer {
         var graphics = event.getGuiGraphics();
         int x = 12;
         int y = 12;
+        if (showFoundation && NationFoundationClientState.outpostChunk() != null) {
+            int width = Math.min(240, graphics.guiWidth() / 2 - 2 * x);
+            if (width < 40) return;
+            var title = Component.translatable("overlay.moveearth_addtional.outpost_placement.title");
+            var notice = foundationNotice();
+            var cancel = Component.translatable("overlay.moveearth_addtional.outpost_placement.cancel",
+                    minecraft.options.keyAttack.getTranslatedKeyMessage());
+            var font = minecraft.font;
+            int textWidth = width - 22;
+            int titleHeight = font.split(title, textWidth).size() * font.lineHeight;
+            int noticeHeight = font.split(notice, textWidth).size() * font.lineHeight;
+            int cancelHeight = font.split(cancel, textWidth).size() * font.lineHeight;
+            int height = 24 + titleHeight + noticeHeight + cancelHeight;
+            graphics.fill(x, y, x + width, y + height, 0xFF12161D);
+            graphics.fill(x, y, x + 3, y + height, 0xFF68E09B);
+            graphics.drawWordWrap(font, title, x + 11, y + 8, textWidth, 0xFF68E09B);
+            graphics.drawWordWrap(font, notice, x + 11, y + 12 + titleHeight, textWidth,
+                    NationFoundationClientState.outsideOutpostChunk()
+                            || (NationFoundationClientState.verdict() != null && !NationFoundationClientState.placeable())
+                            ? 0xFFFF8F8F : 0xFFE8EDF3);
+            graphics.drawWordWrap(font, cancel, x + 11, y + 16 + titleHeight + noticeHeight, textWidth, 0xFFD0D8E2);
+            return;
+        }
         if (showFoundation) {
             graphics.fill(x, y, x + 300, y + 48, 0xD012161D);
             graphics.fill(x, y, x + 3, y + 48, 0xFF68E09B);

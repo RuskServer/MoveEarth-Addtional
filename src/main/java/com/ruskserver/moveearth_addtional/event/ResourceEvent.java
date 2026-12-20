@@ -3,8 +3,9 @@ package com.ruskserver.moveearth_addtional.event;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.economy.EconomyLedgerSavedData;
 import com.ruskserver.moveearth_addtional.jobs.JobProgressSavedData;
-import com.ruskserver.moveearth_addtional.region.RegionProfiles;
-import com.ruskserver.moveearth_addtional.region.RegionResolver;
+import com.ruskserver.moveearth_addtional.terrain.SkyRegionAtlas;
+import com.ruskserver.moveearth_addtional.terrain.SkyPlantSites;
+import com.ruskserver.moveearth_addtional.terrain.SkyIslandDensity;
 import com.ruskserver.moveearth_addtional.s2.time.OpenTimeService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -25,11 +26,15 @@ public final class ResourceEvent {
 
     private ResourceEvent() { }
 
-    public static Target chooseTarget(int sequence) {
-        if (!RegionResolver.ready() || !RegionProfiles.ready()) return null;
-        List<Target> targets = RegionProfiles.assignments().stream()
-                .filter(assignment -> List.of("coal", "iron", "copper").contains(assignment.specialty()))
-                .map(assignment -> new Target(assignment.regionId(), assignment.specialty()))
+    public static Target chooseTarget(ServerLevel level, int sequence) {
+        if (!SkyIslandDensity.isSky(level)) return null;
+        var materials = com.ruskserver.moveearth_addtional.plant.PlantService.resourceItems();
+        List<Target> targets = SkyPlantSites.ALL.stream()
+                .filter(pad -> materials.containsKey(pad.material()))
+                .filter(pad -> List.of("coal", "iron", "copper").contains(pad.material()))
+                .map(pad -> new Target(SkyRegionAtlas.regionAtChunk(pad.x(), pad.z()), pad.material()))
+                .filter(target -> target.region() > 0)
+                .distinct()
                 .sorted(Comparator.comparingInt(Target::region).thenComparing(Target::material))
                 .toList();
         return targets.isEmpty() ? null : targets.get(Math.floorMod(sequence, targets.size()));
@@ -47,7 +52,7 @@ public final class ResourceEvent {
                 || !material.equals(ledger.targetMaterial())) return;
         ledger.scoreResource(player.getUUID(), player.getGameProfile().getName(),
                 JobProgressSavedData.get(server).isActive(player.getUUID(), MINER),
-                RegionResolver.regionAt(position.getX(), position.getZ()), material, OpenTimeService.now(server));
+                SkyRegionAtlas.regionAt(position.getX(), position.getZ()), material, OpenTimeService.now(server));
     }
 
     private static String material(BlockState state) {

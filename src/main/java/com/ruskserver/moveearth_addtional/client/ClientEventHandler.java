@@ -6,16 +6,15 @@ import com.ruskserver.moveearth_addtional.item.ModItems;
 import com.ruskserver.moveearth_addtional.network.c2s.other.C2S_SetWeldingBrushPacket;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
@@ -27,24 +26,14 @@ public class ClientEventHandler {
     private static int tickCounter = 0;
 
     @SubscribeEvent
-    public static void onItemTooltip(ItemTooltipEvent event) {
-        if (event.getItemStack().is(ModItems.RESTRAINTS.get())) {
-            Minecraft minecraft = Minecraft.getInstance();
-            event.getToolTip().add(Component.translatable(
-                    "tooltip.moveearth_addtional.restraints.capture",
-                    minecraft.options.keyUse.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
-            event.getToolTip().add(Component.translatable(
-                    "tooltip.moveearth_addtional.restraints.rescue",
-                    minecraft.options.keyShift.getTranslatedKeyMessage(),
-                    minecraft.options.keyUse.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
-            event.getToolTip().add(Component.translatable(
-                    "tooltip.moveearth_addtional.restraints.rule").withStyle(ChatFormatting.DARK_GRAY));
-        }
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        NationFoundationClientState.clear();
     }
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         S2ClientKeys.clientTick();
+        com.ruskserver.moveearth_addtional.client.worldmap.WorldMapPaintClient.tick();
         NationFoundationClientState.tick();
         tickCounter++;
         if (tickCounter >= 100) { // 5秒ごとに更新 (100 ticks)

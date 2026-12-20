@@ -44,12 +44,15 @@ public final class ShipyardScreen extends Screen implements SuppressesChatOverla
                 if(connection!=null)minecraft.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(
                         minecraft.player,connection.enabledFeatures(),minecraft.options.operatorItemsTab().get()));
             },true);
-            int coreIndex=ShipyardPalette.blocks().indexOf(com.ruskserver.moveearth_addtional.block.ModBlocks.VEHICLE_CORE.get());
             button(g,x+12,182,w-24,ShipyardService.text("select_core"),mx,my,
-                    ()->send(ShipyardPackets.Action.SELECT,new UUID(0,0),Integer.toString(coreIndex),0),coreIndex>=0);
+                    ()->send(ShipyardPackets.Action.SELECT,new UUID(0,0),coreSelection(),0),true);
             button(g,x+12,height-68,w-24,ShipyardService.text("resume"),mx,my,()->minecraft.setScreen(null),true);
             button(g,x+12,height-43,w-24,ShipyardService.text("save_exit"),mx,my,()->send(ShipyardPackets.Action.EXIT,new UUID(0,0),"",0),true);
         }else {
+            if (state.getBoolean("PaletteAdmin")) {
+                button(g,x+w-111,16,99,ShipyardService.text("palette.open"),mx,my,
+                        ()->minecraft.getConnection().sendCommand("shipyard palette"),true);
+            }
             g.drawString(font,ShipyardService.text("status."+state.getString("Status").toLowerCase(Locale.ROOT)),x+12,50,MUTED);
             button(g,x+12,88,(w-30)/2,ShipyardService.text("new_design"),mx,my,()->send(ShipyardPackets.Action.NEW,new UUID(0,0),name.getValue(),0),state.getString("Status").equals("READY"));
             button(g,x+18+(w-30)/2,88,(w-30)/2,ShipyardService.text("refresh"),mx,my,()->send(ShipyardPackets.Action.REFRESH,new UUID(0,0),"",0),true);
@@ -83,16 +86,24 @@ public final class ShipyardScreen extends Screen implements SuppressesChatOverla
         }
     }
     private net.minecraft.network.chat.Component designStatus(CompoundTag design){
+        if(design.getBoolean("PaletteExcluded"))return ShipyardService.text("palette_excluded_design");
         if(!design.contains("CoreCount"))return ShipyardService.text(design.getBoolean("Buildable")?"design_ready":"design_unready");
         int cores=design.getInt("CoreCount");
         if(cores==0)return ShipyardService.text("core_missing");
         if(cores!=1)return ShipyardService.text("core_multiple",cores);
         return ShipyardService.text(design.getBoolean("Buildable")?"design_ready":"design_disconnected");
     }
+    private String coreSelection(){
+        if (minecraft.getConnection().hasChannel(ShipyardPalettePackets.Snapshot.TYPE)) {
+            return ShipyardPaletteSettings.VEHICLE_CORE;
+        }
+        int index=ShipyardPalette.blocks().indexOf(com.ruskserver.moveearth_addtional.block.ModBlocks.VEHICLE_CORE.get());
+        return Integer.toString(index);
+    }
     private void send(ShipyardPackets.Action a,UUID id,String text,long quote){pending=true;pendingTicks=0;ShipyardClient.request(a,id,text,quote);}
     @Override public boolean mouseClicked(double x,double y,int button){if(button==0)for(var b:buttons)if(b.rect.contains(x,y)){b.run.run();return true;}return super.mouseClicked(x,y,button);}
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
-        int count=state.getBoolean("Editing")?ShipyardPalette.blocks().size():state.getList("Designs",Tag.TAG_COMPOUND).size();scroll=Math.max(0,Math.min(Math.max(0,count-1),scroll+(dy<0?1:-1)));return true;
+        int count=state.getList("Designs",Tag.TAG_COMPOUND).size();scroll=Math.max(0,Math.min(Math.max(0,count-1),scroll+(dy<0?1:-1)));return true;
     }
     @Override public void tick(){if(pending&&++pendingTicks>60)pending=false;}
     @Override public boolean isPauseScreen(){return false;}

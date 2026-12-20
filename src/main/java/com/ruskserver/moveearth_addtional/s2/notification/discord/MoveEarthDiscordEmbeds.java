@@ -130,7 +130,6 @@ public final class MoveEarthDiscordEmbeds {
             case DEFENSE -> "防衛・Siege";
             case TERRITORY -> "領土・維持";
             case CITIZENS -> "国民";
-            case RECOVERY -> "復興";
             case DISPATCH -> "派遣契約";
         };
     }
@@ -163,15 +162,10 @@ public final class MoveEarthDiscordEmbeds {
             case SIEGE_ENDED -> new EventPresentation("Siege終了", MUTED);
             case TERRITORY_LOST -> new EventPresentation("領土喪失", DANGER);
             case TERRITORY_OCCUPIED -> new EventPresentation("領土占領", ACCENT);
-            case RECOVERY_STARTED -> new EventPresentation("復興計画開始", WARNING);
-            case RECOVERY_OBJECTIVE -> new EventPresentation("復興目標達成", SUCCESS);
-            case RECOVERY_COMPLETED -> new EventPresentation("復興完了", SUCCESS);
-            case RECOVERY_EXPIRED -> new EventPresentation("復興支援期限終了", MUTED);
             case DISPATCH_CREATED -> new EventPresentation("派遣契約作成", ACCENT);
             case DISPATCH_ACTIVATED -> new EventPresentation("派遣契約発効", WARNING);
             case DISPATCH_COMPLETED -> new EventPresentation("派遣契約完了", SUCCESS);
             case DISPATCH_CANCELLED -> new EventPresentation("派遣契約終了", MUTED);
-            case RIVAL_UPDATED -> new EventPresentation("宿敵設定更新", DANGER);
             case DIGEST -> new EventPresentation("国家通知のまとめ", ACCENT);
             case TERRITORY_INTRUSION -> new EventPresentation("領土内での破壊", WARNING);
             case VEHICLE_ATTACKED -> new EventPresentation("車両への攻撃", WARNING);

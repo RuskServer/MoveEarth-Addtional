@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "moveearth_addtional:block/thrusters/ship_thruster_small"
+    },
+    "facing=east": {
+      "model": "moveearth_addtional:block/thrusters/ship_thruster_small",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "moveearth_addtional:block/thrusters/ship_thruster_small",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "moveearth_addtional:block/thrusters/ship_thruster_small",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "moveearth_addtional:block/thrusters/ship_thruster_small",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "moveearth_addtional:block/thrusters/ship_thruster_small",
+      "x": 90
+    }
+  }
+}

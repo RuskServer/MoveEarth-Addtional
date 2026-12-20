@@ -12,6 +12,7 @@ public final class ShipyardEditTransaction implements AutoCloseable {
     private final ServerLevel level;
     private final BlockPos origin;
     private final ShipBlueprint design;
+    private final ShipyardPaletteSettings palette;
     private final net.minecraft.server.level.ServerPlayer actor;
     private final BlockPos brokenTarget;
     private final List<net.minecraft.network.protocol.Packet<?>> ownEffects=new ArrayList<>();
@@ -31,7 +32,8 @@ public final class ShipyardEditTransaction implements AutoCloseable {
                                   net.minecraft.server.level.ServerPlayer actor,BlockPos brokenTarget) {
         this.actor=actor;this.brokenTarget=brokenTarget==null?null:brokenTarget.immutable();
         if(CURRENT.get()!=null||!level.dimension().equals(ShipyardService.DESIGN))throw new IllegalStateException("Invalid design edit scope");
-        this.level=level;this.origin=origin.immutable();this.design=design;CURRENT.set(this);
+        this.level=level;this.origin=origin.immutable();this.design=design;
+        this.palette=ShipyardStore.get(level.getServer()).palette();CURRENT.set(this);
     }
     /** Only the server-authorized edit transaction may place an unregistered template core.
      * Design-world membership alone must never bypass real vehicle ownership checks.
@@ -52,7 +54,10 @@ public final class ShipyardEditTransaction implements AutoCloseable {
                 ||rel.getX()>=edit.design.width()||rel.getY()>=edit.design.height()||rel.getZ()>=edit.design.depth()){
             edit.reject("edit_outside");return false;
         }
-        if(!state.isAir()&&!ShipyardPalette.allowed(state)){edit.reject("part_excluded");return false;}
+        if (!state.isAir() && !ShipyardPalette.allowed(state, edit.palette)
+                && !level.getBlockState(pos).is(state.getBlock())) {
+            edit.reject("part_excluded");return false;
+        }
         if(++edit.writes>32_768){edit.reject("limit");return false;}
         edit.originals.computeIfAbsent(pos.immutable(),p->BlockSnapshot.create(level.dimension(),level,p,18));
         return true;
@@ -67,7 +72,6 @@ public final class ShipyardEditTransaction implements AutoCloseable {
         return level.getBlockState(pos).isAir()||level.setBlock(pos,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3);
     }
     public void settle() {
-        ShipyardBlockAdapters.finishDesignEdit(level,changedPositions());
         for(var pos:changedPositions())ShipyardBlockAdapters.connected(level,pos);
     }
     public static void rejectEntitySpawn(ServerLevel level) {

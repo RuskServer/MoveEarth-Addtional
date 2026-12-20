@@ -6,18 +6,18 @@ import java.util.List;
 /**
  * What the viewer can do to a dispatch contract, decided once for both the buttons drawn and the click
  * sent. The screen used to work these out twice, and the two disagreed: a button labelled to end the
- * contract could send a funding or subsidy request. Pure, so it is unit tested; it mirrors what
+ * contract could send a funding request. Pure, so it is unit tested; it mirrors what
  * {@code DispatchContractService} accepts.
  */
 final class DispatchContractActions {
-    enum Action { CONSENT, DECLINE, APPROVE, APPROVE_SUBSIDY, FUND, CANCEL }
+    enum Action { CONSENT, DECLINE, APPROVE, FUND, CANCEL }
 
     /** The contract and viewer facts the server checks. */
-    record Facts(String state, boolean employerApproved, boolean providerApproved, boolean subsidyApproved,
-                 long requestedSubsidy, int participants, int consents, boolean viewerParticipant,
+    record Facts(String state, boolean employerApproved, boolean providerApproved,
+                 int participants, int consents, boolean viewerParticipant,
                  boolean viewerConsented, boolean viewerEmployer, boolean viewerProvider,
                  boolean canManageSiege, boolean canManageDispatch, boolean canManageTreasury,
-                 boolean admin, boolean subsidyNeedsAdmin) { }
+                 boolean admin) { }
 
     private DispatchContractActions() { }
 
@@ -29,9 +29,6 @@ final class DispatchContractActions {
         if (pending && (facts.viewerEmployer() && facts.canManageSiege() && !facts.employerApproved()
                 || facts.viewerProvider() && facts.canManageDispatch() && !facts.providerApproved())) {
             actions.add(Action.APPROVE);
-        }
-        if (pending && facts.admin() && facts.requestedSubsidy() > 0L && !facts.subsidyApproved()) {
-            actions.add(Action.APPROVE_SUBSIDY);
         }
         if (mayFund(facts)) actions.add(Action.FUND);
         if (!terminal(facts.state()) && !"FUNDING".equals(facts.state()) && !"SETTLING".equals(facts.state())
@@ -45,8 +42,7 @@ final class DispatchContractActions {
     static boolean mayFund(Facts facts) {
         return "CONSENT_PENDING".equals(facts.state()) && facts.viewerEmployer() && facts.canManageTreasury()
                 && facts.employerApproved() && facts.providerApproved()
-                && facts.participants() > 0 && facts.consents() >= facts.participants()
-                && (!facts.subsidyNeedsAdmin() || facts.requestedSubsidy() <= 0L || facts.subsidyApproved());
+                && facts.participants() > 0 && facts.consents() >= facts.participants();
     }
 
     static boolean pending(String state) {

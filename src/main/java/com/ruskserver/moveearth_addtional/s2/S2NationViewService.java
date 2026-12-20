@@ -1,9 +1,11 @@
 package com.ruskserver.moveearth_addtional.s2;
 
+import com.ruskserver.moveearth_addtional.jobs.Administration;
+import com.ruskserver.moveearth_addtional.s2.governance.GovernanceSavedData;
 import com.ruskserver.moveearth_addtional.network.s2c.nation.S2C_S2HubSnapshotPacket;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
-import com.ruskserver.moveearth_addtional.s2.territory.TerritoryUpkeepPolicy;
+import com.ruskserver.moveearth_addtional.s2.territory.NationUpkeepService;
 import com.ruskserver.moveearth_addtional.s2.siege.SiegeSavedData;
 import com.ruskserver.moveearth_addtional.s2.siege.SiegeTimerPolicy;
 import net.minecraft.server.level.ServerPlayer;
@@ -79,11 +81,10 @@ public final class S2NationViewService {
                 .sorted(Comparator.comparing(S2NationSnapshot.DiplomacyView::nationName,
                         String.CASE_INSENSITIVE_ORDER))
                 .toList();
-        int controlledChunks = territories.controlledChunkCount(nation.id());
+        int controlledChunks = territories.usesChunkClaims() ? territories.claimedUpkeepChunks(nation.id())
+                : territories.controlledChunkCount(nation.id());
         int controlledCores = territories.controlledCoreCount(nation.id());
-        long upkeep = TerritoryUpkeepPolicy.calculateConfigured(controlledChunks,
-                territories.activeOutpostCount(nation.id()),
-                com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData.get(player.server).count(nation.id()));
+        long upkeep = NationUpkeepService.upkeepAmount(player.server, nation.id());
         SiegeSavedData siegeData = SiegeSavedData.get(player.server);
         java.util.List<S2NationSnapshot.SiegeView> sieges = new java.util.ArrayList<>();
         sieges.addAll(siegeData.activeFor(nation.id()).stream().map(siege -> {
@@ -168,7 +169,6 @@ public final class S2NationViewService {
                             opponent == null ? "" : opponent.tag(), heldByViewer,
                             prisoner.remainingTicks());
                 }).toList();
-        TerritorySavedData.VaultChunk vault = territories.vaultChunk(nation.id()).orElse(null);
         long settlementTruce = Math.max(siegeData.nationSettlementTruceRemaining(nation.id()),
                 territories.cores().stream().filter(core -> core.nationId().equals(nation.id()))
                         .mapToLong(core -> siegeData.coreSettlementTruceRemaining(core.id()))
@@ -190,10 +190,8 @@ public final class S2NationViewService {
                 java.util.Optional.ofNullable(nation.members().get(nation.ownerId()))
                         .map(NationSavedData.Member::lastKnownName).orElse("Unknown"), permissions,
                 online, members.size(), controlledChunks,
-                controlledCores, upkeep, siegeStatus, vault != null,
-                vault == null ? "" : vault.dimension().toString(),
-                vault == null ? 0 : vault.chunkX(), vault == null ? 0 : vault.chunkZ(),
-                territories.vaultChangeCooldown(nation.id()), sieges, peaceProposals, truces, prisoners,
+                controlledCores, upkeep, siegeStatus, false, "", 0, 0,
+                0L, sieges, peaceProposals, truces, prisoners,
                 members, roles, diplomacy,
                 java.util.List.of(), candidates, notificationAttention(player, data, nation.id()),
                 homeStatus(player, data, nation.id()),
@@ -242,13 +240,6 @@ public final class S2NationViewService {
             if (locked > 0) result.add(new S2NationSnapshot.ProtectionView(other.id(), other.name(), other.tag(),
                     S2NationSnapshot.ProtectionKind.FAILED_LOCKOUT, false, locked, lockedLongest));
         }
-        long now = com.ruskserver.moveearth_addtional.s2.time.OpenTimeService.now(player.server);
-        var recoveries = com.ruskserver.moveearth_addtional.s2.recovery.NationRecoverySavedData.get(player.server);
-        recoveries.eligibleForNation(nation.id(), now)
-                .filter(episode -> !recoveries.protectionWaived(episode.id()))
-                .ifPresent(episode -> result.add(new S2NationSnapshot.ProtectionView(nation.id(), nation.name(),
-                        nation.tag(), S2NationSnapshot.ProtectionKind.RECOVERY_RESTRICTION, true, 1,
-                        episode.expiresAt() - now)));
         result.sort(Comparator.comparing(S2NationSnapshot.ProtectionView::own).reversed()
                 .thenComparing(S2NationSnapshot.ProtectionView::kind)
                 .thenComparingLong(S2NationSnapshot.ProtectionView::remainingTicks));
@@ -292,8 +283,17 @@ public final class S2NationViewService {
         boolean overdue = upkeep != null && upkeep.overdueSince() > 0L;
         int applications = nations.can(player.getUUID(), S2Permission.MANAGE_MEMBERS)
                 ? nations.joinApplicationsFor(nationId).size() : 0;
+        var limits=Administration.limits(player.server,nationId);
+        var territory=TerritorySavedData.get(player.server);
+        var capacity=new S2NationSnapshot.Capacity(limits.population(),territory.reservedIslandCount(nationId),
+                limits.islands(),territory.reservedOutposts(nationId),limits.outposts(),
+                Administration.treaties(GovernanceSavedData.get(player.server),nationId),limits.treaties(),
+                limits.discount(),limits.adoption());
         return new S2NationSnapshot.HomeStatus(treasury, dueIn, overdue, applications,
-                capitalWall(player, nationId));
+                capitalWall(player, nationId),capacity,
+                com.ruskserver.moveearth_addtional.s2.governance.GovernanceSavedData.get(player.server).government(nationId)
+                        == com.ruskserver.moveearth_addtional.s2.governance.GovernancePolicy.Government.DEMOCRACY,
+                NationUpkeepService.finance(player.server,nationId));
     }
 
     /** The capital's wall when it is thinner than the target, for the hub home's warning. */

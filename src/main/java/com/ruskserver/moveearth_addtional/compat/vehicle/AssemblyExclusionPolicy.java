@@ -2,14 +2,7 @@ package com.ruskserver.moveearth_addtional.compat.vehicle;
 
 import java.util.UUID;
 
-/**
- * Which blocks a Sable assembly must leave in the world.
- *
- * <p>Sable lifts whatever Create's structure search reaches (glue, slime,
- * honey glue, chassis, attached blocks), and nothing on that path asks whose
- * block it is. Excluding a block leaves it where it stands, as ore deposits
- * always were; the craft assembles without it.
- */
+/** Ownership and fixture rules for filtering a proposed assembly. */
 public final class AssemblyExclusionPolicy {
     private AssemblyExclusionPolicy() { }
 
@@ -29,7 +22,7 @@ public final class AssemblyExclusionPolicy {
     }
 
     /**
-     * @param blockOwner     nation owning the block where it stands (vehicle nation inside a Sable
+     * @param blockOwner     nation owning the block where it stands (vehicle nation inside a Lunar
      *                       body, controlling territory otherwise), or null when nobody does
      * @param assemblingSide owner of the assembly anchor by the same rule, or null
      */

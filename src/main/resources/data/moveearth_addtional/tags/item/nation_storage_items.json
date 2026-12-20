@@ -1,7 +1,23 @@
 {
   "replace": false,
   "values": [
-    "#minecraft:shulker_boxes",
+    "minecraft:shulker_box",
+    "minecraft:white_shulker_box",
+    "minecraft:orange_shulker_box",
+    "minecraft:magenta_shulker_box",
+    "minecraft:light_blue_shulker_box",
+    "minecraft:yellow_shulker_box",
+    "minecraft:lime_shulker_box",
+    "minecraft:pink_shulker_box",
+    "minecraft:gray_shulker_box",
+    "minecraft:light_gray_shulker_box",
+    "minecraft:cyan_shulker_box",
+    "minecraft:purple_shulker_box",
+    "minecraft:blue_shulker_box",
+    "minecraft:brown_shulker_box",
+    "minecraft:green_shulker_box",
+    "minecraft:red_shulker_box",
+    "minecraft:black_shulker_box",
     "minecraft:chest",
     "minecraft:trapped_chest",
     "minecraft:barrel",
@@ -12,17 +28,42 @@
     "minecraft:dispenser",
     "minecraft:hopper_minecart",
     "minecraft:chest_minecart",
-    { "id": "minecraft:oak_chest_boat", "required": false },
-    { "id": "minecraft:spruce_chest_boat", "required": false },
-    { "id": "minecraft:birch_chest_boat", "required": false },
-    { "id": "minecraft:jungle_chest_boat", "required": false },
-    { "id": "minecraft:acacia_chest_boat", "required": false },
-    { "id": "minecraft:dark_oak_chest_boat", "required": false },
-    { "id": "minecraft:mangrove_chest_boat", "required": false },
-    { "id": "minecraft:cherry_chest_boat", "required": false },
-    { "id": "minecraft:bamboo_chest_raft", "required": false },
-    "minecraft:bundle",
-    { "id": "create:item_vault", "required": false },
-    { "id": "#create:toolboxes", "required": false }
+    {
+      "id": "minecraft:oak_chest_boat",
+      "required": false
+    },
+    {
+      "id": "minecraft:spruce_chest_boat",
+      "required": false
+    },
+    {
+      "id": "minecraft:birch_chest_boat",
+      "required": false
+    },
+    {
+      "id": "minecraft:jungle_chest_boat",
+      "required": false
+    },
+    {
+      "id": "minecraft:acacia_chest_boat",
+      "required": false
+    },
+    {
+      "id": "minecraft:dark_oak_chest_boat",
+      "required": false
+    },
+    {
+      "id": "minecraft:mangrove_chest_boat",
+      "required": false
+    },
+    {
+      "id": "minecraft:cherry_chest_boat",
+      "required": false
+    },
+    {
+      "id": "minecraft:bamboo_chest_raft",
+      "required": false
+    },
+    "minecraft:bundle"
   ]
 }

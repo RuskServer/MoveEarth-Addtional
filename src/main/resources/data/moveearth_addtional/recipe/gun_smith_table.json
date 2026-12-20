@@ -6,7 +6,7 @@
       "item": "minecraft:iron_block"
     },
     "A": {
-      "item": "create:andesite_casing"
+      "item": "minecraft:smooth_stone"
     },
     "I": {
       "tag": "c:ingots/iron"
@@ -15,7 +15,7 @@
       "tag": "minecraft:logs"
     },
     "G": {
-      "item": "create:cogwheel"
+      "item": "minecraft:iron_nugget"
     }
   },
   "pattern": [

@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL30;
 
 /**
  * SMAA 1x on the world image, optionally with FSR 1.0 upscaling from a lower world resolution.
- * Single-frame only: no history, jitter or motion vectors, so moving Sable bodies, entities and
+ * Single-frame only: no history, jitter or motion vectors, so moving Lunar bodies, entities and
  * particles cannot ghost. Hands and HUD are drawn afterwards at display resolution.
  */
 @EventBusSubscriber(modid = Moveearth_addtional.MODID, value = Dist.CLIENT)
@@ -257,6 +257,22 @@ public final class UpscaleRenderer {
         if (stencil) created.enableStencil();
         created.setFilterMode(filter);
         return created;
+    }
+
+    /** Reuse the display-sized scratch target after world upscaling and before HUD composition. */
+    public static void filterWorld(ShaderInstance shader, Consumer<ShaderInstance> setup) {
+        if (ScopePipRenderer.isRenderingLens() || worldRedirected) return;
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        if (main.width < 1 || main.height < 1) return;
+        try (UpscaleGlState ignored = new UpscaleGlState()) {
+            input = ensure(input, main.width, main.height, false, false, GL11.GL_LINEAR);
+            RenderSystem.disableScissor();
+            blitColor(main, input);
+            pass(shader, main, false, current -> {
+                current.setSampler("InputTex", input.getColorTextureId());
+                setup.accept(current);
+            });
+        }
     }
 
     private static void blitColor(RenderTarget from, RenderTarget to) {

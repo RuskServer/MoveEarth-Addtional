@@ -2,10 +2,33 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "L": { "tag": "c:ingots/lead" },
-    "S": { "item": "mekanism:block_steel" },
-    "T": { "item": "mekanism:basic_chemical_tank" }
+    "L": {
+      "tag": "c:ingots/lead"
+    },
+    "S": {
+      "item": "mekanism:block_steel"
+    },
+    "T": {
+      "item": "mekanism:basic_chemical_tank"
+    }
   },
-  "pattern": ["LSL", "LTL", "LSL"],
-  "result": { "count": 1, "id": "mekanismgenerators:fission_fuel_assembly" }
+  "pattern": [
+    "LSL",
+    "LTL",
+    "LSL"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mekanismgenerators:fission_fuel_assembly"
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanismgenerators"
+    }
+  ]
 }

@@ -17,6 +17,16 @@ public enum TimeWindow {
         this.seconds = seconds;
     }
 
+    public static TimeWindow parse(String val) {
+        if (val == null) return TimeWindow.DAYS_7;
+        return switch (val.toLowerCase(java.util.Locale.ROOT)) {
+            case "1d", "1day", "24h" -> TimeWindow.DAY_1;
+            case "30d", "30days" -> TimeWindow.DAYS_30;
+            case "all", "all_time" -> TimeWindow.ALL_TIME;
+            default -> TimeWindow.DAYS_7;
+        };
+    }
+
     public String getId() {
         return id;
     }

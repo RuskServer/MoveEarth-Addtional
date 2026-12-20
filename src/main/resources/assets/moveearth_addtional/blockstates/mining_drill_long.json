@@ -1,0 +1,136 @@
+{
+  "variants": {
+    "anchor=true,layer=1": {
+      "model": "moveearth_addtional:block/mining_drill_long/layer_1"
+    },
+    "anchor=false,layer=1": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=2": {
+      "model": "moveearth_addtional:block/mining_drill_long/layer_2"
+    },
+    "anchor=false,layer=2": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=3": {
+      "model": "moveearth_addtional:block/mining_drill_long/layer_3"
+    },
+    "anchor=false,layer=3": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=4": {
+      "model": "moveearth_addtional:block/mining_drill_long/layer_4"
+    },
+    "anchor=false,layer=4": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=5": {
+      "model": "moveearth_addtional:block/mining_drill_long/layer_5"
+    },
+    "anchor=false,layer=5": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=6": {
+      "model": "moveearth_addtional:block/mining_drill_long/layer_6"
+    },
+    "anchor=false,layer=6": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=7": {
+      "model": "moveearth_addtional:block/mining_drill_long/layer_7"
+    },
+    "anchor=false,layer=7": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=8": {
+      "model": "moveearth_addtional:block/mining_drill_long/layer_8"
+    },
+    "anchor=false,layer=8": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=9": {
+      "model": "moveearth_addtional:block/mining_drill_long/layer_9"
+    },
+    "anchor=false,layer=9": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=10": {
+      "model": "moveearth_addtional:block/mining_drill_long/layer_10"
+    },
+    "anchor=false,layer=10": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=11": {
+      "model": "moveearth_addtional:block/mining_drill_long/layer_11"
+    },
+    "anchor=false,layer=11": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=12": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=false,layer=12": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=13": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=false,layer=13": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=14": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=false,layer=14": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=15": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=false,layer=15": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=16": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=false,layer=16": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=17": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=false,layer=17": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=18": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=false,layer=18": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=19": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=false,layer=19": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=20": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=false,layer=20": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=21": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=false,layer=21": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=true,layer=22": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    },
+    "anchor=false,layer=22": {
+      "model": "moveearth_addtional:block/mining_drill_long/empty"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "moveearth_addtional:copper_plate"
+    },
+    {
+      "item": "moveearth_addtional:stone_hammer"
+    }
+  ],
+  "result": {
+    "id": "moveearth_addtional:bare_copper_wire",
+    "count": 4
+  }
+}

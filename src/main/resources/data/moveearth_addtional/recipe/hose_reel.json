@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["IBI","LFL","IBI"],"key":{"I":{"item":"moveearth_addtional:iron_plate"},"B":{"item":"moveearth_addtional:bronze_ingot"},"L":{"item":"moveearth_addtional:water_pipe"},"F":{"item":"moveearth_addtional:fluid_port"}},"result":{"id":"moveearth_addtional:hose_reel","count":1}}

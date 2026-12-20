@@ -1,11 +1,14 @@
 package com.ruskserver.moveearth_addtional.nether;
 
+import static com.ruskserver.moveearth_addtional.industry.api.MachineActivity.Result.*;
+
+import com.ruskserver.moveearth_addtional.industry.MachineTracking;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.siege.SiegeSavedData;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import net.minecraft.ChatFormatting;
+import com.ruskserver.moveearth_addtional.block.PoweredBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
@@ -35,7 +38,7 @@ import java.util.UUID;
  * Charging and fighting stop while the nation is locked by a Siege or the spot
  * has left its territory; a fight in progress then closes without a reward.
  */
-public final class GateGeneratorBlockEntity extends KineticBlockEntity {
+public final class GateGeneratorBlockEntity extends PoweredBlockEntity implements MachineTracking.Tracked {
     // New values go last: clients read the ordinal.
     public enum Status { IDLE, TOO_SLOW, CHARGING, WAITING_FOR_MEMBER, FIGHTING, DISABLED, BLOCKED }
 
@@ -89,7 +92,7 @@ public final class GateGeneratorBlockEntity extends KineticBlockEntity {
         if (!operable) {
             next = Status.DISABLED;
         } else if (charge < required) {
-            long step = isOverStressed() ? 0L : KineticWork.step(getSpeed(), NetherGateConfig.gateMinRpm());
+            long step = KineticWork.step(getSpeed(), NetherGateConfig.gateMinRpm());
             charge = Math.min(required, charge + step);
             if (step > 0L) setChanged();
             next = step > 0L ? Status.CHARGING : Math.abs(getSpeed()) > 0.0F ? Status.TOO_SLOW : Status.IDLE;
@@ -185,6 +188,7 @@ public final class GateGeneratorBlockEntity extends KineticBlockEntity {
                 "message.moveearth_addtional.nether_gate.opened", NetherGateConfig.fightSeconds() / 60)));
         participants(server).forEach(player -> com.ruskserver.moveearth_addtional.advancement.ModCriteria.trigger(player, com.ruskserver.moveearth_addtional.advancement.ModCriteria.NETHER_GATE_OPENED));
         setChanged();
+        MachineTracking.processing(this, "nether_gate_encounter", false, false);
         if (!spawnWave(server)) endEncounter(server, Outcome.NO_ENEMIES);
     }
 
@@ -309,6 +313,7 @@ public final class GateGeneratorBlockEntity extends KineticBlockEntity {
         server.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.0F, 0.6F);
         publish(Status.IDLE, NetherGateConfig.gateChargeWork());
         setChanged();
+        MachineTracking.finish(this, outcome == Outcome.CLEARED ? COMPLETED : CANCELLED);
     }
 
     /** Hands the shards to the last attacker, or the nearest citizen, or drops them on the generator. */
@@ -377,14 +382,13 @@ public final class GateGeneratorBlockEntity extends KineticBlockEntity {
 
     /** Server shutdown, chunk unload or the block breaking: the fight cannot continue. */
     @Override
-    public void invalidate() {
+    public void setRemoved() {
         if (level instanceof ServerLevel server && encounterId != null) endEncounter(server, Outcome.ABANDONED);
-        super.invalidate();
+        super.setRemoved();
     }
 
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(tag, registries, clientPacket);
         if (clientPacket) {
             tag.putInt("GateStatus", status.ordinal());
             tag.putFloat("GateCharge", chargeFraction);
@@ -400,7 +404,6 @@ public final class GateGeneratorBlockEntity extends KineticBlockEntity {
 
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(tag, registries, clientPacket);
         if (clientPacket) {
             Status[] values = Status.values();
             status = values[Math.floorMod(tag.getInt("GateStatus"), values.length)];
@@ -416,25 +419,4 @@ public final class GateGeneratorBlockEntity extends KineticBlockEntity {
         encounterLive = false;
     }
 
-    @Override
-    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        super.addToGoggleTooltip(tooltip, isPlayerSneaking);
-        tooltip.add(Component.literal("    ").append(Component.translatable(
-                "goggles.moveearth_addtional.nether_gate.title").withStyle(ChatFormatting.GRAY)));
-        Component line = switch (status) {
-            case CHARGING, IDLE -> Component.translatable("goggles.moveearth_addtional.nether_gate.charge",
-                    Math.round(chargeFraction * 100.0F));
-            case TOO_SLOW -> Component.translatable("goggles.moveearth_addtional.nether_gate.too_slow",
-                    NetherGateConfig.SPEC.isLoaded() ? NetherGateConfig.gateMinRpm() : 128);
-            case WAITING_FOR_MEMBER -> Component.translatable("goggles.moveearth_addtional.nether_gate.ready");
-            case BLOCKED -> Component.translatable("goggles.moveearth_addtional.nether_gate.blocked");
-            case FIGHTING -> Component.translatable("goggles.moveearth_addtional.nether_gate.fighting",
-                    wave + 1, NetherGateWaves.count(), enemiesLeft, remainingSeconds);
-            case DISABLED -> Component.translatable("goggles.moveearth_addtional.nether_gate.disabled");
-        };
-        tooltip.add(Component.literal("    ").append(line.copy().withStyle(
-                status == Status.DISABLED || status == Status.TOO_SLOW || status == Status.BLOCKED
-                        ? ChatFormatting.RED : ChatFormatting.GOLD)));
-        return true;
-    }
 }

@@ -1,5 +1,9 @@
 package com.ruskserver.moveearth_addtional.block;
 
+import com.ruskserver.moveearth_addtional.flight.ThrusterBlock;
+import com.ruskserver.moveearth_addtional.flight.ThrusterNozzleBlock;
+import com.ruskserver.moveearth_addtional.industry.SteamThrusterBlock;
+import com.ruskserver.moveearth_addtional.plant.MiningDrillBlock;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
@@ -52,12 +56,166 @@ public class ModBlocks {
     public static final DeferredHolder<Block, Block> EMERALD_DEPOSIT = BLOCKS.register(
             "emerald_deposit_block", () -> new Block(depositProperties()));
 
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.FlightCockpitBlock> SHIP_COCKPIT =
+            BLOCKS.register("ship_cockpit", () -> new com.ruskserver.moveearth_addtional.flight.FlightCockpitBlock(
+                    BlockBehaviour.Properties.of().strength(4.5F, 8.0F).sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops().noOcclusion()));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.WingBlock> SHIP_STEAM_WING =
+            BLOCKS.register("ship_steam_wing", () -> new com.ruskserver.moveearth_addtional.flight.WingBlock(
+                    BlockBehaviour.Properties.of().strength(3F, 6F).sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops().noOcclusion(), false, true));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.WingBlock> SHIP_STEAM_AILERON =
+            BLOCKS.register("ship_steam_aileron", () -> new com.ruskserver.moveearth_addtional.flight.WingBlock(
+                    BlockBehaviour.Properties.of().strength(3F, 6F).sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops().noOcclusion(), true, true));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.WingBlock> SHIP_WING =
+            BLOCKS.register("ship_wing", () -> new com.ruskserver.moveearth_addtional.flight.WingBlock(
+                    BlockBehaviour.Properties.of().strength(3F, 6F).sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops().noOcclusion(), false, false));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.WingBlock> SHIP_AILERON =
+            BLOCKS.register("ship_aileron", () -> new com.ruskserver.moveearth_addtional.flight.WingBlock(
+                    BlockBehaviour.Properties.of().strength(3F, 6F).sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops().noOcclusion(), true, false));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.CargoProjectorBlock> TRACTOR_BEAM =
+            BLOCKS.register("tractor_beam", () -> new com.ruskserver.moveearth_addtional.flight.CargoProjectorBlock(
+                    BlockBehaviour.Properties.of().strength(4F, 8F).sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops().noOcclusion()));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.DockingBlock> SHIP_CONNECTOR =
+            BLOCKS.register("ship_connector", () -> new com.ruskserver.moveearth_addtional.flight.DockingBlock(
+                    BlockBehaviour.Properties.of().strength(4F, 8F).sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops().noOcclusion()));
+    public static final DeferredHolder<Block, ThrusterBlock> SHIP_THRUSTER =
+            fixedThruster("ship_thruster", ThrusterBlock.Size.MEDIUM);
+    public static final DeferredHolder<Block, ThrusterBlock> SHIP_THRUSTER_SMALL =
+            fixedThruster("ship_thruster_small", ThrusterBlock.Size.SMALL);
+    public static final DeferredHolder<Block, ThrusterBlock> SHIP_THRUSTER_LARGE =
+            fixedThruster("ship_thruster_large", ThrusterBlock.Size.LARGE);
+
+    public static final DeferredHolder<Block, SteamThrusterBlock> SHIP_STEAM_THRUSTER =
+            steamThruster("ship_steam_thruster", ThrusterBlock.Size.MEDIUM);
+    public static final DeferredHolder<Block, SteamThrusterBlock> SHIP_STEAM_THRUSTER_SMALL =
+            steamThruster("ship_steam_thruster_small", ThrusterBlock.Size.SMALL);
+    public static final DeferredHolder<Block, SteamThrusterBlock> SHIP_STEAM_THRUSTER_LARGE =
+            steamThruster("ship_steam_thruster_large", ThrusterBlock.Size.LARGE);
+
+    public static final DeferredHolder<Block, ConnectedPanelBlock> STEEL_ARMOR = steelArmor("steel_armor");
+    public static final DeferredHolder<Block, ConnectedPanelBlock> STEEL_ARMOR_DESERT = steelArmor("steel_armor_desert");
+    public static final DeferredHolder<Block, ConnectedPanelBlock> STEEL_ARMOR_FOREST = steelArmor("steel_armor_forest");
+
+    private static DeferredHolder<Block, ConnectedPanelBlock> steelArmor(String id) {
+        return BLOCKS.register(id, () -> new ConnectedPanelBlock(BlockBehaviour.Properties.of()
+                .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                .strength(5.0F, 12.0F).sound(SoundType.METAL).requiresCorrectToolForDrops(), "steel_armor"));
+    }
+
+    public static final DeferredHolder<Block, Block> THRUSTER_CASING = BLOCKS.register("thruster_casing",
+            () -> new ThrusterNozzleBlock.Casing(thrusterStructure()));
+    public static final DeferredHolder<Block, ThrusterNozzleBlock> THRUSTER_NOZZLE =
+            BLOCKS.register("thruster_nozzle", () -> new ThrusterNozzleBlock(thrusterStructure().noOcclusion()));
+
+    private static BlockBehaviour.Properties thrusterStructure() {
+        return BlockBehaviour.Properties.of().strength(4.5F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops();
+    }
+
+    private static DeferredHolder<Block, ThrusterBlock> fixedThruster(
+            String id, ThrusterBlock.Size size) {
+        return BLOCKS.register(id, () -> new ThrusterBlock(
+                BlockBehaviour.Properties.of().strength(5.0F, 9.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), size));
+    }
+
+    private static DeferredHolder<Block, SteamThrusterBlock> steamThruster(
+            String id, ThrusterBlock.Size size) {
+        return BLOCKS.register(id, () -> new SteamThrusterBlock(
+                BlockBehaviour.Properties.of().strength(4.5F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), size));
+    }
+
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.FlightBlock> SHIP_BOOSTER =
+            BLOCKS.register("ship_booster", () -> new com.ruskserver.moveearth_addtional.flight.FlightBlock(
+                    BlockBehaviour.Properties.of().strength(5.0F, 9.0F).sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops(), false));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.BoosterFuelBlock> SHIP_BOOSTER_FUEL =
+            BLOCKS.register("ship_booster_fuel", () -> new com.ruskserver.moveearth_addtional.flight.BoosterFuelBlock(
+                    BlockBehaviour.Properties.of().strength(3.5F, 7.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.BoosterFuelBlock> CHARGED_BOOSTER_FUEL =
+            BLOCKS.register("charged_booster_fuel", () -> new com.ruskserver.moveearth_addtional.flight.BoosterFuelBlock(
+                    BlockBehaviour.Properties.of().strength(3.5F, 7.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.ChainGunBlock> SHIP_CHAIN_GUN =
+            BLOCKS.register("ship_chain_gun", () -> new com.ruskserver.moveearth_addtional.flight.ChainGunBlock(
+                    BlockBehaviour.Properties.of().strength(4.5F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()
+                            .noOcclusion().pushReaction(PushReaction.BLOCK)));
+
+    public static final DeferredHolder<Block, Block> STEAM_TURRET = BLOCKS.register("steam_turret",
+            () -> new com.ruskserver.moveearth_addtional.flight.TurretDisplayBlock(BlockBehaviour.Properties.of()
+                    .strength(3.5F, 7.0F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK)));
+
+    public static final DeferredHolder<Block, Block> ELECTRIC_TURRET = BLOCKS.register("electric_turret",
+            () -> new com.ruskserver.moveearth_addtional.flight.TurretDisplayBlock(BlockBehaviour.Properties.of()
+                    .strength(3.5F, 7.0F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK)));
+
+    public static final DeferredHolder<Block, Block> VOXEL_DESIGN_TABLE = BLOCKS.register("voxel_design_table",
+            () -> new com.ruskserver.moveearth_addtional.flight.VoxelDesignTable(
+                    BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+
+    public static final DeferredHolder<Block, Block> CANNON_DESIGN_TABLE = BLOCKS.register("cannon_design_table",
+            () -> new com.ruskserver.moveearth_addtional.flight.CannonDesignTableBlock(
+                    BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops()));
+
+    public static final DeferredHolder<Block, ShipAssemblerBlock> SHIP_ASSEMBLER = BLOCKS.register("ship_assembler",
+            () -> new ShipAssemblerBlock(BlockBehaviour.Properties.of().strength(4.0F, 9.0F)
+                    .sound(SoundType.DEEPSLATE).requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK)));
+
     public static final DeferredHolder<Block, Block> SHIPYARD_FRAME = BLOCKS.register("shipyard_frame",
             () -> new Block(BlockBehaviour.Properties.of().strength(5.0F, 12.0F).sound(SoundType.METAL)
                     .requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK)));
+    public static final DeferredHolder<Block, Block> AMMUNITION_DESIGN_TABLE = BLOCKS.register("ammunition_design_table",
+            () -> new com.ruskserver.moveearth_addtional.flight.AmmunitionDesignTableBlock(
+                    BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK)));
     public static final DeferredHolder<Block, ShipyardWorkbenchBlock> SHIPYARD_WORKBENCH = BLOCKS.register("shipyard_workbench",
             () -> new ShipyardWorkbenchBlock(BlockBehaviour.Properties.of().strength(5.0F, 12.0F).sound(SoundType.METAL).noOcclusion()
                     .requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK)));
+
+    public static final DeferredHolder<Block, MiningDrillBlock> MINING_DRILL =
+            BLOCKS.register("mining_drill", () -> miningDrill("mining_drill", 11));
+    public static final DeferredHolder<Block, MiningDrillBlock> MINING_DRILL_LONG =
+            BLOCKS.register("mining_drill_long", () -> miningDrill("mining_drill_long", 11));
+
+    public static final DeferredHolder<Block, MiningDrillBlock> MINING_DRILL_TOWER =
+            BLOCKS.register("mining_drill_tower", () -> miningDrill("mining_drill_tower",
+                    com.ruskserver.moveearth_addtional.plant.PlantRules.TOWER_HEIGHT - 1));
+
+    public static final DeferredHolder<Block, MiningDrillBlock> MINING_DRILL_RIG =
+            BLOCKS.register("mining_drill_rig", () -> miningDrill("mining_drill_rig",
+                    com.ruskserver.moveearth_addtional.plant.PlantRules.TOWER_HEIGHT - 1));
+
+    public static final DeferredHolder<Block, MiningDrillBlock> MINING_DRILL_HEAVY =
+            BLOCKS.register("mining_drill_heavy", () -> miningDrill("mining_drill_heavy",
+                    com.ruskserver.moveearth_addtional.plant.PlantRules.TOWER_HEIGHT - 1));
+
+    public static final DeferredHolder<Block, MiningDrillBlock> MINING_DRILL_CENTERED =
+            BLOCKS.register("mining_drill_centered", () -> miningDrill("mining_drill_centered",
+                    com.ruskserver.moveearth_addtional.plant.PlantRules.TOWER_HEIGHT - 1));
+
+    public static final DeferredHolder<Block, MiningDrillBlock> SUBSPACE_VAULT =
+            BLOCKS.register("subspace_vault", () -> miningDrill("subspace_vault", 19));
+
+    public static final DeferredHolder<Block, MiningDrillBlock> SUBSPACE_VAULT_COMPACT =
+            BLOCKS.register("subspace_vault_compact", () -> miningDrill("subspace_vault_compact", 19));
+
+    public static final DeferredHolder<Block, MiningDrillBlock> SUBSPACE_VAULT_CRADLE =
+            BLOCKS.register("subspace_vault_cradle", () -> miningDrill("subspace_vault_cradle",
+                    com.ruskserver.moveearth_addtional.vault.VaultSites.HEIGHT - 1));
+
+    public static final DeferredHolder<Block, MiningDrillBlock> SUBSPACE_VAULT_FOUR_SUPPORTS =
+            BLOCKS.register("subspace_vault_four_supports", () -> miningDrill("subspace_vault_four_supports",
+                    com.ruskserver.moveearth_addtional.vault.VaultSites.HEIGHT - 1));
+
+    private static MiningDrillBlock miningDrill(String geometry, int layers) {
+        return new MiningDrillBlock(BlockBehaviour.Properties.of().strength(-1, 3600000).sound(SoundType.METAL)
+                .dynamicShape().noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK), geometry, layers);
+    }
 
     public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.plant.PlantCoreBlock> PLANT_CORE = BLOCKS.register("mining_plant_core",
             () -> new com.ruskserver.moveearth_addtional.plant.PlantCoreBlock(BlockBehaviour.Properties.of().strength(-1,3600000).sound(SoundType.METAL).lightLevel(s -> 10).pushReaction(PushReaction.BLOCK)));

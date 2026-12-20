@@ -1,0 +1,44 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "part": "4",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/steam_turret",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/steam_turret",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/steam_turret",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/steam_turret",
+        "y": 270
+      }
+    }
+  ]
+}

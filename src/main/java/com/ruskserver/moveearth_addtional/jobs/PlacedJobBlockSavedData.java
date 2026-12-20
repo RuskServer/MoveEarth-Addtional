@@ -89,7 +89,7 @@ public final class PlacedJobBlockSavedData extends SavedData {
         return data;
     }
 
-    private boolean contains(BlockPos position) {
+    boolean contains(BlockPos position) {
         BitSet bits = sections.get(sectionKey(position));
         return bits != null && bits.get(localIndex(position));
     }

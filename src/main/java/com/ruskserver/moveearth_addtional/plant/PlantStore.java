@@ -17,7 +17,7 @@ public final class PlantStore {
         try { root = Files.exists(path) ? NbtIo.readCompressed(path, NbtAccounter.create(128*1024*1024)) : new CompoundTag(); }
         catch (java.io.IOException ex) { throw new IllegalStateException("Cannot read mining plant ledger", ex); }
         if (root == null) throw new IllegalStateException("Empty mining plant ledger");
-        for (String section : List.of("Plants", "Cargo", "Used")) if (!root.contains(section, Tag.TAG_COMPOUND)) root.put(section,new CompoundTag());
+        for (String section : List.of("Plants", "Cargo", "Used", "Moorings")) if (!root.contains(section, Tag.TAG_COMPOUND)) root.put(section,new CompoundTag());
         reindex();
     }
     public void reindex() {

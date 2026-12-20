@@ -20,7 +20,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -77,22 +76,22 @@ public final class AnalyticsCommand {
                                 .executes(ctx -> showPlayer(ctx.getSource(), getProfileUuid(ctx, "player"), TimeWindow.DAYS_7))
                                 .then(Commands.argument("window", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"7d", "30d", "all"}, b))
-                                        .executes(ctx -> showPlayer(ctx.getSource(), getProfileUuid(ctx, "player"), parseWindow(StringArgumentType.getString(ctx, "window")))))))
+                                        .executes(ctx -> showPlayer(ctx.getSource(), getProfileUuid(ctx, "player"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")))))))
                 // /analytics ranking [window] [limit]
                 .then(Commands.literal("ranking")
                         .executes(ctx -> showRanking(ctx.getSource(), TimeWindow.DAYS_7, 5))
                         .then(Commands.argument("window", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"7d", "30d", "all"}, b))
-                                .executes(ctx -> showRanking(ctx.getSource(), parseWindow(StringArgumentType.getString(ctx, "window")), 5))
+                                .executes(ctx -> showRanking(ctx.getSource(), TimeWindow.parse(StringArgumentType.getString(ctx, "window")), 5))
                                 .then(Commands.argument("limit", IntegerArgumentType.integer(1, 20))
-                                        .executes(ctx -> showRanking(ctx.getSource(), parseWindow(StringArgumentType.getString(ctx, "window")), IntegerArgumentType.getInteger(ctx, "limit"))))))
+                                        .executes(ctx -> showRanking(ctx.getSource(), TimeWindow.parse(StringArgumentType.getString(ctx, "window")), IntegerArgumentType.getInteger(ctx, "limit"))))))
                 // /analytics group <target_owner> [window]
                 .then(Commands.literal("group")
                         .then(Commands.argument("owner", GameProfileArgument.gameProfile())
                                 .executes(ctx -> showGroup(ctx.getSource(), getProfileUuid(ctx, "owner"), TimeWindow.DAYS_7))
                                 .then(Commands.argument("window", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"7d", "30d", "all"}, b))
-                                        .executes(ctx -> showGroup(ctx.getSource(), getProfileUuid(ctx, "owner"), parseWindow(StringArgumentType.getString(ctx, "window")))))))
+                                        .executes(ctx -> showGroup(ctx.getSource(), getProfileUuid(ctx, "owner"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")))))))
                 // /analytics heatmap [dimension] [window] [limit]
                 .then(Commands.literal("heatmap")
                         .executes(ctx -> showHeatmap(ctx.getSource(), "minecraft:overworld", TimeWindow.DAYS_7, 10))
@@ -101,9 +100,9 @@ public final class AnalyticsCommand {
                                 .executes(ctx -> showHeatmap(ctx.getSource(), StringArgumentType.getString(ctx, "dimension"), TimeWindow.DAYS_7, 10))
                                 .then(Commands.argument("window", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"7d", "30d", "all"}, b))
-                                        .executes(ctx -> showHeatmap(ctx.getSource(), StringArgumentType.getString(ctx, "dimension"), parseWindow(StringArgumentType.getString(ctx, "window")), 10))
+                                        .executes(ctx -> showHeatmap(ctx.getSource(), StringArgumentType.getString(ctx, "dimension"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")), 10))
                                         .then(Commands.argument("limit", IntegerArgumentType.integer(1, 30))
-                                                .executes(ctx -> showHeatmap(ctx.getSource(), StringArgumentType.getString(ctx, "dimension"), parseWindow(StringArgumentType.getString(ctx, "window")), IntegerArgumentType.getInteger(ctx, "limit")))))))
+                                                .executes(ctx -> showHeatmap(ctx.getSource(), StringArgumentType.getString(ctx, "dimension"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")), IntegerArgumentType.getInteger(ctx, "limit")))))))
                 // /analytics export <format> [window]
                 .then(Commands.literal("export")
                         .then(Commands.literal("performance")
@@ -112,23 +111,23 @@ public final class AnalyticsCommand {
                                         .executes(ctx -> exportPerformance(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.DAYS_7))
                                         .then(Commands.argument("window", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"7d", "30d", "all"}, b))
-                                                .executes(ctx -> exportPerformance(ctx.getSource(), StringArgumentType.getString(ctx, "format"), parseWindow(StringArgumentType.getString(ctx, "window")))))))
+                                                .executes(ctx -> exportPerformance(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")))))))
                         .then(Commands.literal("chunks")
                                 .then(Commands.argument("format", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"csv", "jsonl"}, b))
                                         .executes(ctx -> exportChunks(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.DAYS_7, "all"))
                                         .then(Commands.argument("window", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"7d", "30d", "all"}, b))
-                                                .executes(ctx -> exportChunks(ctx.getSource(), StringArgumentType.getString(ctx, "format"), parseWindow(StringArgumentType.getString(ctx, "window")), "all"))
+                                                .executes(ctx -> exportChunks(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")), "all"))
                                                 .then(Commands.argument("dimension", StringArgumentType.string())
-                                                        .executes(ctx -> exportChunks(ctx.getSource(), StringArgumentType.getString(ctx, "format"), parseWindow(StringArgumentType.getString(ctx, "window")), StringArgumentType.getString(ctx, "dimension")))))))
+                                                        .executes(ctx -> exportChunks(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")), StringArgumentType.getString(ctx, "dimension")))))))
                         .then(Commands.literal("profiles")
                                 .then(Commands.argument("format", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"csv", "jsonl"}, b))
                                         .executes(ctx -> exportProfiles(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.DAYS_7))
                                         .then(Commands.argument("window", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"7d", "30d", "all"}, b))
-                                                .executes(ctx -> exportProfiles(ctx.getSource(), StringArgumentType.getString(ctx, "format"), parseWindow(StringArgumentType.getString(ctx, "window")))))))
+                                                .executes(ctx -> exportProfiles(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")))))))
                         // /analytics export table <name> <format> [window]
                         .then(Commands.literal("table")
                                 .then(Commands.argument("name", StringArgumentType.word())
@@ -138,7 +137,7 @@ public final class AnalyticsCommand {
                                                 .executes(ctx -> exportTable(ctx.getSource(), StringArgumentType.getString(ctx, "name"), StringArgumentType.getString(ctx, "format"), TimeWindow.DAYS_7))
                                                 .then(Commands.argument("window", StringArgumentType.word())
                                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"1d", "7d", "30d", "all"}, b))
-                                                        .executes(ctx -> exportTable(ctx.getSource(), StringArgumentType.getString(ctx, "name"), StringArgumentType.getString(ctx, "format"), parseWindow(StringArgumentType.getString(ctx, "window"))))))))
+                                                        .executes(ctx -> exportTable(ctx.getSource(), StringArgumentType.getString(ctx, "name"), StringArgumentType.getString(ctx, "format"), TimeWindow.parse(StringArgumentType.getString(ctx, "window"))))))))
                         // /analytics export events <format> [window] [type_prefix]
                         .then(Commands.literal("events")
                                 .then(Commands.argument("format", StringArgumentType.word())
@@ -146,9 +145,9 @@ public final class AnalyticsCommand {
                                         .executes(ctx -> exportEvents(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.DAYS_7, null))
                                         .then(Commands.argument("window", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"1d", "7d", "30d", "all"}, b))
-                                                .executes(ctx -> exportEvents(ctx.getSource(), StringArgumentType.getString(ctx, "format"), parseWindow(StringArgumentType.getString(ctx, "window")), null))
+                                                .executes(ctx -> exportEvents(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")), null))
                                                 .then(Commands.argument("type_prefix", StringArgumentType.word())
-                                                        .executes(ctx -> exportEvents(ctx.getSource(), StringArgumentType.getString(ctx, "format"), parseWindow(StringArgumentType.getString(ctx, "window")), StringArgumentType.getString(ctx, "type_prefix")))))))
+                                                        .executes(ctx -> exportEvents(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")), StringArgumentType.getString(ctx, "type_prefix")))))))
                         // /analytics export all <format> [window]: everything in one ZIP
                         .then(Commands.literal("all")
                                 .then(Commands.argument("format", StringArgumentType.word())
@@ -156,13 +155,13 @@ public final class AnalyticsCommand {
                                         .executes(ctx -> exportAll(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.DAYS_7))
                                         .then(Commands.argument("window", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"1d", "7d", "30d", "all"}, b))
-                                                .executes(ctx -> exportAll(ctx.getSource(), StringArgumentType.getString(ctx, "format"), parseWindow(StringArgumentType.getString(ctx, "window")))))))
+                                                .executes(ctx -> exportAll(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")))))))
                         .then(Commands.argument("format", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"csv", "jsonl"}, b))
                                 .executes(ctx -> exportData(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.DAYS_7))
                                 .then(Commands.argument("window", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"7d", "30d", "all"}, b))
-                                        .executes(ctx -> exportData(ctx.getSource(), StringArgumentType.getString(ctx, "format"), parseWindow(StringArgumentType.getString(ctx, "window")))))))
+                                        .executes(ctx -> exportData(ctx.getSource(), StringArgumentType.getString(ctx, "format"), TimeWindow.parse(StringArgumentType.getString(ctx, "window")))))))
         );
     }
 
@@ -433,16 +432,6 @@ public final class AnalyticsCommand {
         server.execute(() -> source.sendFailure(Component.literal(
                 "[MoveEarth] エクスポートに失敗しました: " + e.getMessage())));
         return null;
-    }
-
-    private static TimeWindow parseWindow(String val) {
-        if (val == null) return TimeWindow.DAYS_7;
-        return switch (val.toLowerCase()) {
-            case "1d", "1day", "24h" -> TimeWindow.DAY_1;
-            case "30d", "30days" -> TimeWindow.DAYS_30;
-            case "all", "all_time" -> TimeWindow.ALL_TIME;
-            default -> TimeWindow.DAYS_7;
-        };
     }
 
     private static UUID getProfileUuid(CommandContext<CommandSourceStack> ctx, String argName) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

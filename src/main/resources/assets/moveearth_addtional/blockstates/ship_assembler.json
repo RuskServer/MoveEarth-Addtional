@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "moveearth_addtional:block/ship_assembler"
+    },
+    "facing=east": {
+      "model": "moveearth_addtional:block/ship_assembler",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "moveearth_addtional:block/ship_assembler",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "moveearth_addtional:block/ship_assembler",
+      "y": 270
+    }
+  }
+}

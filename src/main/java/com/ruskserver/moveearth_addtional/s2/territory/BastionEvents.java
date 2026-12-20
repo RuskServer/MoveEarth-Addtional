@@ -1,7 +1,6 @@
 package com.ruskserver.moveearth_addtional.s2.territory;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
-import com.ruskserver.moveearth_addtional.compat.warnautics.WarnauticsC4Placement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BoatItem;
@@ -33,16 +32,28 @@ public final class BastionEvents {
         boolean restricted;
         if (event instanceof BlockEvent.EntityMultiPlaceEvent multiPlace) {
             restricted = multiPlace.getReplacedBlockSnapshots().stream()
-                    .anyMatch(snapshot -> BastionService.isRestricted(player, level, snapshot.getPos()));
+                    .anyMatch(snapshot -> placementRestricted(player, level, snapshot.getPos(), snapshot.getState(), level.getBlockState(snapshot.getPos())));
         } else {
-            restricted = BastionService.isRestricted(player, level, event.getPos());
+            restricted = placementRestricted(player, level, event.getPos(), event.getBlockSnapshot().getState(), event.getPlacedBlock());
         }
         if (!restricted) return;
-        if (!(event instanceof BlockEvent.EntityMultiPlaceEvent)
-                && WarnauticsC4Placement.canPlaceOnHostileReinforcement(
-                player, level, event.getPos(), event.getPlacedBlock())) return;
         event.setCanceled(true);
-        BastionService.deny(player, BastionService.Action.BLOCK_PLACE);
+        boolean treatyDenied=event instanceof BlockEvent.EntityMultiPlaceEvent multi
+                ?multi.getReplacedBlockSnapshots().stream().anyMatch(snapshot->
+                    com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.railEdit(player,level,snapshot.getPos(),snapshot.getState(),level.getBlockState(snapshot.getPos()))
+                            ==com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.Decision.DENY)
+                :com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.railEdit(player,level,event.getPos(),event.getBlockSnapshot().getState(),event.getPlacedBlock())
+                        ==com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.Decision.DENY;
+        if(treatyDenied)com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.deny(player);
+        else BastionService.deny(player, BastionService.Action.BLOCK_PLACE);
+    }
+
+    private static boolean placementRestricted(net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.server.level.ServerLevel level,BlockPos pos,BlockState before,BlockState after){
+        var decision=com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.railEdit(player,level,pos,before,after);
+        if(decision==com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.Decision.DENY)return true;
+        return decision!=com.ruskserver.moveearth_addtional.s2.governance.TreatyAccess.Decision.ALLOW
+                &&BastionService.isRestricted(player,level,pos);
     }
 
     @SubscribeEvent
@@ -50,14 +61,6 @@ public final class BastionEvents {
         if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
                 || !(player.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
         ItemStack held = event.getItemStack();
-        if (held.getItem() instanceof com.simibubi.create.content.contraptions.glue.SuperGlueItem) {
-            if (BastionCreateProtection.denyGlueSelection(player, event.getPos(),
-                    event.getPos().relative(event.getFace()))) {
-                event.setCanceled(true);
-                event.setCancellationResult(InteractionResult.FAIL);
-            }
-            return;
-        }
         BastionService.Action action;
         BlockPos target;
 

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WLC",
+    "IBI",
+    "BBB"
+  ],
+  "key": {
+    "W": {
+      "item": "moveearth_addtional:bare_copper_wire"
+    },
+    "L": {
+      "item": "minecraft:lever"
+    },
+    "C": {
+      "item": "moveearth_addtional:early_circuit"
+    },
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_plate"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:ship_cockpit",
+    "count": 1
+  }
+}

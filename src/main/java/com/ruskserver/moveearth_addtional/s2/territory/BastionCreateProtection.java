@@ -1,8 +1,12 @@
 package com.ruskserver.moveearth_addtional.s2.territory;
 
+import com.ruskserver.moveearth_addtional.plant.PlantService;
+import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.reinforcement.ReinforcementSavedData;
+import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -16,6 +20,27 @@ import java.util.UUID;
 /** Server-side checks for Create actions that bypass vanilla placement events. */
 public final class BastionCreateProtection {
     private BastionCreateProtection() { }
+
+    public static boolean canEditTrainAt(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        if (player.isSpectator() || BastionService.isRestricted(player, level, pos)) return false;
+        if (player.hasPermissions(2) || player.isCreative()) return true;
+        var nation = NationSavedData.get(level.getServer()).nationIdFor(player.getUUID()).orElse(null);
+        return PlantService.allowsEdit(level, pos, nation);
+    }
+
+    public static boolean canEditAutomatedOrPlayer(ServerPlayer actor, ServerLevel level, BlockPos pos, UUID machine) {
+        if (actor != null) return canEditTrainAt(actor, level, pos);
+        if (!PlantService.allowsEdit(level, pos, machine)) return false;
+        var host = TerritorySavedData.get(level.getServer())
+                .controllingNation(level.getServer(), level.dimension().location(), pos);
+        return host.isEmpty() || !BastionPolicy.blocksMachineMovement(Optional.ofNullable(machine), host,
+                NationUpkeepService.penalty(level.getServer(), host.get()).bastionEnabled());
+    }
+
+    public static void denyTrainEdit(ServerPlayer player) {
+        player.sendSystemMessage(MoveEarthMessage.error(
+                Component.translatable("message.moveearth_addtional.bastion.train_edit")));
+    }
 
     public static boolean denyGlueSelection(ServerPlayer player, BlockPos from, BlockPos to) {
         if (!(player.level() instanceof ServerLevel level) || from == null || to == null) return false;

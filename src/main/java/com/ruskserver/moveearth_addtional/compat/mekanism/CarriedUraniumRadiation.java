@@ -1,6 +1,5 @@
 package com.ruskserver.moveearth_addtional.compat.mekanism;
 
-import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.compat.mekanism.CleanWaterRule.Water;
 import com.ruskserver.moveearth_addtional.config.MekanismBalanceConfig;
 import net.minecraft.core.BlockPos;
@@ -16,7 +15,6 @@ import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.Map;
@@ -30,7 +28,6 @@ import java.util.WeakHashMap;
  * <p>The inventory includes armor, the offhand, and the contents of shulker
  * boxes and bundles carried in it; chests and other placed storage are safe.
  */
-@EventBusSubscriber(modid = Moveearth_addtional.MODID)
 public final class CarriedUraniumRadiation {
     private static final String KEY = "message.moveearth_addtional.radiation.";
     private static final long CARRY_NOTICE_TICKS = 30L * 20L;

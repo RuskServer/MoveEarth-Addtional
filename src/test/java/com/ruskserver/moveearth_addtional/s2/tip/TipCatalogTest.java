@@ -37,7 +37,7 @@ class TipCatalogTest {
         assertTrue(TipCatalog.availableIds(true).contains("wiki"));
         assertFalse(TipCatalog.availableIds(false).contains("wiki"));
         assertTrue(TipCatalog.LOADING.stream().noneMatch(TipCatalog.Tip::wiki));
-        assertTrue(TipCatalog.availableIds(false).contains("industry_mekanism"));
+        assertTrue(TipCatalog.availableIds(false).contains("territory_map"));
     }
 
     private static JsonObject load(String language) throws Exception {

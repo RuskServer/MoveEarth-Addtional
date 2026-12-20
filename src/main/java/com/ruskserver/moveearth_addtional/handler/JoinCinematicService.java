@@ -21,7 +21,7 @@ import java.util.UUID;
  * Tells each joining client whether its join cinematic may play. A few seconds spent looking down from the sky
  * are harmless at home and dangerous in someone else's land, so it plays only for a player who is not
  * combat-tagged and stands in the wilderness, their own nation's land or an ally's. Decided half a second after
- * login, once a first join's random spawn has moved the player to where they will actually start.
+ * login, using the player's position at that time.
  */
 @EventBusSubscriber(modid = Moveearth_addtional.MODID)
 public final class JoinCinematicService {

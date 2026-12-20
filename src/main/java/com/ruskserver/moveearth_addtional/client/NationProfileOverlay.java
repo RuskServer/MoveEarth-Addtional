@@ -128,10 +128,12 @@ final class NationProfileOverlay {
         int sy = side.y() - 12 - sideScroll;
         sy = section(graphics, font, side, sy, "同盟国", SUCCESS, refs(profile.allies()));
         sy = section(graphics, font, side, sy + 6, "敵対国", DANGER, refs(profile.hostiles()));
-        section(graphics, font, side, sy + 6, "交戦中", GOLD, profile.wars().stream()
+        sy = section(graphics, font, side, sy + 6, "交戦中", GOLD, profile.wars().stream()
                 .map(war -> (war.attacking() ? "攻撃中 → " : "防衛中 ← ")
                         + (war.opponentTag().isBlank() ? "" : "[" + war.opponentTag() + "] ") + war.opponentName())
                 .toList());
+        section(graphics,font,side,sy+6,Component.translatable("governance.moveearth_addtional.pact.history").getString(),MUTED,
+                profile.exits().stream().map(e->Component.translatable("governance.moveearth_addtional.pact."+(e.paid()?"paid":"free"),e.title()).getString()).toList());
         graphics.disableScissor();
     }
 
@@ -167,10 +169,10 @@ final class NationProfileOverlay {
         if (members.contains(mouseX, mouseY)) {
             memberScroll = MoveEarthUi.scroll(memberScroll, scrollY, LINE, profile.members().size() * LINE, members.height());
         } else if (sideList(modal).contains(mouseX, mouseY)) {
-            // Three titles, each list (or its "none"), and the gaps between the sections, as drawn.
-            int lines = 3 + Math.max(1, profile.allies().size()) + Math.max(1, profile.hostiles().size())
+            // Four titles, each list (or its "none"), and the gaps between the sections, as drawn.
+            int lines = 4 + Math.max(1,profile.exits().size()) + Math.max(1, profile.allies().size()) + Math.max(1, profile.hostiles().size())
                     + Math.max(1, profile.wars().size());
-            sideScroll = MoveEarthUi.scroll(sideScroll, scrollY, LINE, lines * LINE + 12, members.height() + 12);
+            sideScroll = MoveEarthUi.scroll(sideScroll, scrollY, LINE, lines * LINE + 18, members.height() + 12);
         }
         return true;
     }

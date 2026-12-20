@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "front": "moveearth_addtional:block/steam_crusher_on_front",
+    "side": "moveearth_addtional:block/steam_casing_side",
+    "top": "moveearth_addtional:block/steam_crusher_on_top",
+    "bottom": "moveearth_addtional:block/steam_casing_side"
+  }
+}

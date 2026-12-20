@@ -1,10 +1,10 @@
 package com.ruskserver.moveearth_addtional.client.wiki;
 
 import com.ruskserver.moveearth_addtional.client.HubTabs;
+import com.ruskserver.moveearth_addtional.client.ui.MoveEarthLinkConfirmationScreen;
 import com.ruskserver.moveearth_addtional.client.ui.SuppressesChatOverlay;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -339,6 +339,6 @@ public final class WikiScreen extends Screen implements SuppressesChatOverlay {
     }
 
     private void openWeb(String url) {
-        ConfirmLinkScreen.confirmLinkNow(this, url);
+        MoveEarthLinkConfirmationScreen.open(this, url);
     }
 }

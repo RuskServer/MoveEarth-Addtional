@@ -4,6 +4,15 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ScopePipMathTest {
+    @Test void plainAndHybridOpticsFollowTaczMaskSelection() {
+        var kinds = java.util.List.of(false, true);
+        assertTrue(ScopePipMath.matchesLens(kinds, 254, false));
+        assertFalse(ScopePipMath.matchesLens(kinds, 254, true));
+        assertTrue(ScopePipMath.matchesLens(kinds, 253, true));
+        assertFalse(ScopePipMath.matchesLens(kinds, 255, false));
+        assertFalse(ScopePipMath.matchesLens(kinds, 252, false));
+    }
+
     @Test
     void magnifiedScopesWithLensMasksAreEnabledRegardlessOfPack() {
         assertTrue(ScopePipMath.eligibleOptic(true, 4.25, 2, 1, 1));

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "moveearth_addtional:block/steam_ordnance_steam_input"
+    },
+    "facing=east": {
+      "model": "moveearth_addtional:block/steam_ordnance_steam_input",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "moveearth_addtional:block/steam_ordnance_steam_input",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "moveearth_addtional:block/steam_ordnance_steam_input",
+      "y": 270
+    }
+  }
+}

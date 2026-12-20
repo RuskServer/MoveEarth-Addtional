@@ -1,0 +1,532 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "array": "0",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "array": "1",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle_large"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "array": "0",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "array": "1",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "array": "0",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "array": "1",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "array": "0",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "array": "1",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "array": "0",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "array": "1",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "array": "0",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "array": "1",
+        "status": "0"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_idle_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "array": "0",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "array": "1",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready_large"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "array": "0",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "array": "1",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "array": "0",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "array": "1",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "array": "0",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "array": "1",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "array": "0",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "array": "1",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "array": "0",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "array": "1",
+        "status": "1"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_ready_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "array": "0",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "array": "1",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked_large"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "array": "0",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "array": "1",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "array": "0",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "array": "1",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "array": "0",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "array": "1",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "array": "0",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "array": "1",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "array": "0",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "array": "1",
+        "status": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_locked_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "array": "0",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "array": "1",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked_large"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "array": "0",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "array": "1",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked_large",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "array": "0",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "array": "1",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked_large",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "array": "0",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "array": "1",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked_large",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "array": "0",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "array": "1",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked_large",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "array": "0",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "array": "1",
+        "status": "3"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/ship_connector_blocked_large",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "array": "2"
+      },
+      "apply": {
+        "model": "moveearth_addtional:block/thrusters/projector_edge"
+      }
+    }
+  ]
+}

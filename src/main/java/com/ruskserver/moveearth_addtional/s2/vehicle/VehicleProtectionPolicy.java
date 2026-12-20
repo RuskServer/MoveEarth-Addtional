@@ -5,7 +5,7 @@ import java.util.UUID;
 /**
  * Pure rules that give vehicles the protections territory already has.
  *
- * <p>Vehicle blocks live in Sable plot coordinates where no territory exists, so every rule keyed on the
+ * <p>Vehicle blocks live in vehicle storage coordinates where no territory exists, so every rule keyed on the
  * territory at a position (peace truce, rebuilding truce, offline defense) used to see "nobody's land".
  */
 public final class VehicleProtectionPolicy {

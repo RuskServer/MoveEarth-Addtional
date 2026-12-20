@@ -1,5 +1,7 @@
 package com.ruskserver.moveearth_addtional.pvp.loadout;
 
+import com.ruskserver.moveearth_addtional.network.common.NetworkDecodeLimits;
+import net.minecraft.network.codec.StreamCodec;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.attachment.AttachmentType;
 import net.minecraft.core.HolderLookup;
@@ -24,6 +26,12 @@ import java.util.Objects;
  * 武器、アタッチメント、説明、カラーなどのメタデータを保持します。
  */
 public class PvpLoadoutDefinition {
+    public static final StreamCodec<RegistryFriendlyByteBuf, List<PvpLoadoutDefinition>> LIST_CODEC =
+            StreamCodec.of((buf, definitions) -> {
+                buf.writeVarInt(definitions.size());
+                for (var definition : definitions) definition.write(buf);
+            }, buf -> NetworkDecodeLimits.readList(buf.readVarInt(), 256, "loadout", () -> read(buf)));
+
 
     public static final int MAX_TEXT_LENGTH = 512;
     public static final int MAX_WEAPONS = 9;
@@ -147,7 +155,7 @@ public class PvpLoadoutDefinition {
         String attachmentSummary = buf.readUtf(MAX_TEXT_LENGTH);
         String bodyTtk = buf.readUtf(128);
         int color = buf.readInt();
-        List<WeaponDefinition> weapons = com.ruskserver.moveearth_addtional.network.common.NetworkDecodeLimits.readList(
+        List<WeaponDefinition> weapons = NetworkDecodeLimits.readList(
                 buf.readVarInt(), MAX_WEAPONS, "weapon", () -> WeaponDefinition.read(buf));
         return new PvpLoadoutDefinition(id, displayName, description, weaponSummary, attachmentSummary, bodyTtk, color, weapons);
     }
@@ -216,7 +224,7 @@ public class PvpLoadoutDefinition {
         public static WeaponDefinition read(RegistryFriendlyByteBuf buf) {
             int slot = buf.readVarInt();
             ResourceLocation gunId = buf.readResourceLocation();
-            List<ResourceLocation> attachments = com.ruskserver.moveearth_addtional.network.common.NetworkDecodeLimits.readList(
+            List<ResourceLocation> attachments = NetworkDecodeLimits.readList(
                     buf.readVarInt(), MAX_ATTACHMENTS_PER_WEAPON, "attachment", buf::readResourceLocation);
             return new WeaponDefinition(slot, gunId, attachments);
         }

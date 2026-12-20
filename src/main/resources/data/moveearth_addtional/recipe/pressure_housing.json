@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "S S",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "moveearth_addtional:steel_plate"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:pressure_housing",
+    "count": 1
+  }
+}

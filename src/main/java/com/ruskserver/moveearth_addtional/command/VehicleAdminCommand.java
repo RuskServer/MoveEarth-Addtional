@@ -1,5 +1,8 @@
 package com.ruskserver.moveearth_addtional.command;
 
+import com.ruskserver.lunar.api.LunarShips;
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
@@ -31,14 +34,14 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Staff tools for a vehicle lost to a Sable fault: what its cargo record holds, and that cargo handed out in
+ * Staff tools for a vehicle lost to a vehicle fault: what its cargo record holds, and that cargo handed out in
  * shulker boxes to give back ({@link VehicleCargoBackup}). Operators only.
  *
  * <pre>
  * /vehicleadmin cargo list [nation]       vehicles with a record, newest first
  * /vehicleadmin cargo show &lt;id&gt; [gen]     what one snapshot held (gen 1 = newest)
  * /vehicleadmin cargo give &lt;id&gt; [gen]     that snapshot's items, in shulker boxes, to you
- * /vehicleadmin info                      the Sable body you look at: owner, vehicle, governing core
+ * /vehicleadmin info                      the Lunar body you look at: owner, vehicle, governing core
  * /vehicleadmin heal                      examine that body again and repair what is found
  * /vehicleadmin relink &lt;id&gt;               bind that body to a vehicle (and move its record to a core on it)
  * /vehicleadmin remove &lt;id&gt;               drop a vehicle record whose craft is gone
@@ -77,30 +80,13 @@ public final class VehicleAdminCommand {
                                                         StringArgumentType.getString(ctx, "id"),
                                                         IntegerArgumentType.getInteger(ctx, "gen")))))))
                 .then(Commands.literal("info").executes(ctx -> info(ctx.getSource().getPlayerOrException())))
-                .then(Commands.literal("heal").executes(ctx -> heal(ctx.getSource().getPlayerOrException())))
-                .then(Commands.literal("relink")
-                        .then(Commands.argument("id", StringArgumentType.word())
-                                .executes(ctx -> relink(ctx.getSource().getPlayerOrException(),
-                                        StringArgumentType.getString(ctx, "id")))))
                 .then(Commands.literal("remove")
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .executes(ctx -> remove(ctx.getSource(), StringArgumentType.getString(ctx, "id"))))));
     }
 
-    /** The Sable body under the player's crosshair, within 16 blocks, or null. */
-    private static dev.ryanhcode.sable.sublevel.ServerSubLevel lookedAt(ServerPlayer player) {
-        var hit = player.pick(16.0D, 1.0F, false);
-        if (!(hit instanceof net.minecraft.world.phys.BlockHitResult block)
-                || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return null;
-        return dev.ryanhcode.sable.Sable.HELPER.getContaining(player.serverLevel(), block.getBlockPos())
-                instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel body && !body.isRemoved() ? body : null;
-    }
+    /** The Lunar body under the player's crosshair, within 16 blocks, or null. */
 
-    private static dev.ryanhcode.sable.sublevel.ServerSubLevel requireBody(ServerPlayer player) {
-        var body = lookedAt(player);
-        if (body == null) player.sendSystemMessage(Component.literal("§c構造物（Sableの物理ボディ）を見て実行してください。"));
-        return body;
-    }
 
     private static String shortId(UUID id) {
         return id == null ? "なし" : id.toString().substring(0, 8);
@@ -113,44 +99,21 @@ public final class VehicleAdminCommand {
     }
 
     private static int info(ServerPlayer player) {
-        var body = requireBody(player);
-        if (body == null) return 0;
-        var level = player.serverLevel();
-        var vehicles = com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData.get(player.server);
-        UUID bound = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology.boundVehicleId(body);
-        var record = bound == null ? null : vehicles.vehicle(bound).orElse(null);
-        var governing = com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology
-                .at(level, body.getPlot().getCenterBlock()).orElse(null);
-        player.sendSystemMessage(Component.literal("§6=== 構造物 " + shortId(body.getUniqueId()) + " ==="));
-        player.sendSystemMessage(Component.literal("§7所有国: §f" + nationName(player.server,
-                com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology.owningNation(level, body))
-                + " §7(刻印: " + nationName(player.server,
-                com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology.taggedNation(body)) + ")"));
-        player.sendSystemMessage(Component.literal("§7紐付いた車両: §f" + shortId(bound)
-                + (bound == null ? "" : record == null ? " §c(記録なし)" : " §a(記録あり)")));
-        if (record != null) {
-            player.sendSystemMessage(Component.literal("§7  コア位置 " + record.corePos().toShortString()
-                    + " / コアの構造物 " + shortId(record.subLevelId()) + " / HP " + record.health() + "/"
-                    + record.maximumHealth()));
+        var start = player.getEyePosition();
+        var hit = LunarShips.clipHulls(player.serverLevel(), start,
+                start.add(player.getLookAngle().scale(16)), java.util.Set.of()).orElse(null);
+        if (hit == null) {
+            player.sendSystemMessage(MoveEarthMessage.error(Component.translatable("message.moveearth_addtional.vehicle.look_at_lunar")));
+            return 0;
         }
-        player.sendSystemMessage(Component.literal("§7この構造物を守っている車両: §f" + (governing == null
-                ? "なし（コアのある構造物とつながっていない）"
-                : shortId(governing.vehicle().id()) + " (" + nationName(player.server, governing.vehicle().nationId())
-                + "、つながった構造物 " + governing.connectedBodies().size() + "個)")));
+        var level = player.serverLevel();
+        var pos = LunarShips.backingBlock(level, hit.ship(), net.minecraft.core.BlockPos.ZERO).orElseThrow();
+        var vehicle = VehicleSpace.movingVehicleAt(level, pos).orElse(null);
+        player.sendSystemMessage(MoveEarthMessage.info(Component.literal(hit.ship() + " | "
+                + (vehicle == null ? "—" : nationName(player.server, vehicle.nationId()) + " | " + vehicle.id()))));
         return 1;
     }
 
-    private static int heal(ServerPlayer player) {
-        var body = requireBody(player);
-        if (body == null) return 0;
-        var report = com.ruskserver.moveearth_addtional.compat.vehicle.VehicleIntegrityService
-                .heal(player.serverLevel(), body);
-        player.sendSystemMessage(Component.literal(report.changed()
-                ? "§a修復しました: 記録の付け直し " + report.relinked() + "件 / 幽霊記録の削除 " + report.ghosts()
-                + "件 / コア記録の復元 " + report.restored() + "件" + (report.stamped() ? " / 所有国を刻印" : "")
-                : "§7直すものは見つかりませんでした。"));
-        return 1;
-    }
 
     private static UUID vehicleByPrefix(CommandSourceStack source, String prefix) {
         var vehicles = com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData.get(source.getServer());
@@ -164,20 +127,6 @@ public final class VehicleAdminCommand {
         return matches.getFirst();
     }
 
-    private static int relink(ServerPlayer player, String prefix) {
-        var body = requireBody(player);
-        UUID vehicleId = body == null ? null : vehicleByPrefix(player.createCommandSourceStack(), prefix);
-        if (vehicleId == null) return 0;
-        var level = player.serverLevel();
-        com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology.bind(level, body, vehicleId);
-        // A core of this vehicle standing on the body takes the record with it.
-        var report = com.ruskserver.moveearth_addtional.compat.vehicle.VehicleIntegrityService.heal(level, body);
-        Moveearth_addtional.LOGGER.info("{} relinked body {} to vehicle {}", player.getGameProfile().getName(),
-                body.getUniqueId(), vehicleId);
-        player.sendSystemMessage(Component.literal("§a構造物 " + shortId(body.getUniqueId()) + " を車両 "
-                + shortId(vehicleId) + " に紐付けました" + (report.relinked() > 0 ? "（コア記録も移しました）" : "") + "。"));
-        return 1;
-    }
 
     private static int remove(CommandSourceStack source, String prefix) {
         UUID vehicleId = vehicleByPrefix(source, prefix);

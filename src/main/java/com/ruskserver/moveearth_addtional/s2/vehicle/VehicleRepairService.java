@@ -1,9 +1,10 @@
 package com.ruskserver.moveearth_addtional.s2.vehicle;
 
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.CompatEventHandler;
 import com.ruskserver.moveearth_addtional.block.entity.VehicleCoreBlockEntity;
-import com.ruskserver.moveearth_addtional.compat.vehicle.SableVehicleTopology;
 import com.ruskserver.moveearth_addtional.item.ModItems;
 import com.ruskserver.moveearth_addtional.s2.S2Permission;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
@@ -33,7 +34,7 @@ public final class VehicleRepairService {
     public static void recordHit(ServerLevel level, BlockPos pos) {
         var data = VehicleSavedData.get(level.getServer());
         var core = data.at(level.dimension().location(), pos).orElse(null);
-        if (core == null) core = SableVehicleTopology.at(level, pos).map(value -> value.vehicle()).orElse(null);
+        if (core == null) core = VehicleSpace.movingVehicleAt(level, pos).orElse(null);
         if (core != null) data.recordHit(core.id(), level.getServer().overworld().getGameTime());
     }
 
@@ -54,7 +55,7 @@ public final class VehicleRepairService {
                 || !vehicle.nationId().equals(nations.nationIdFor(player.getUUID()).orElse(null))
                 || !nations.can(player.getUUID(), S2Permission.MANAGE_REINFORCEMENT)
                 || !NationUpkeepService.penalty(player.server, vehicle.nationId()).reinforcementProtectionEnabled()
-                || SableVehicleTopology.distanceSquared(level, player, event.getPos()) > 36D) {
+                || VehicleSpace.distanceSquared(level, player, event.getPos()) > 36D) {
             message(player, "denied"); return;
         }
         if (vehicle.health() >= vehicle.maximumHealth()) { message(player, "full"); return; }

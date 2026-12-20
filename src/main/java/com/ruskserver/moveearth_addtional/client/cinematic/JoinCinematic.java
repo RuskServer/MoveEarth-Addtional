@@ -133,6 +133,10 @@ public final class JoinCinematic {
     /** The camera this frame, or null when the cinematic is not playing. Called from the camera's setup. */
     public static CameraPose pose(Entity entity, float partialTick) {
         if (state != State.RUNNING || entity == null) return null;
+        if (entity.getVehicle() instanceof com.ruskserver.moveearth_addtional.flight.FlightSeat) {
+            stop();
+            return null;
+        }
         double now = seconds();
         JoinCinematicPath.Frame frame = JoinCinematicPath.at(now, openingHeight, previousSeconds);
         previousSeconds = now;

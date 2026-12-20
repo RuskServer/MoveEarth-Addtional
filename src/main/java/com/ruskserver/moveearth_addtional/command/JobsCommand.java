@@ -48,8 +48,13 @@ public final class JobsCommand {
                                         StringArgumentType.getString(context, "job")))))
                 .then(Commands.literal("leave")
                         .then(jobArgument()
-                                .executes(context -> leave(context.getSource().getPlayerOrException(),
-                                        StringArgumentType.getString(context, "job")))))
+                                .executes(context -> {
+                                    context.getSource().getPlayerOrException().sendSystemMessage(MoveEarthMessage.warning(
+                                            "復帰時にレベル・習得数が半減します。確定するには末尾に confirm を追加してください。"));
+                                    return 0;
+                                })
+                                .then(Commands.literal("confirm").executes(context -> leave(context.getSource().getPlayerOrException(),
+                                        StringArgumentType.getString(context, "job"))))))
                 .then(Commands.literal("info")
                         .then(jobArgument()
                                 .executes(context -> info(context.getSource(),
@@ -159,7 +164,7 @@ public final class JobsCommand {
         }
         String displayName = definition.map(JobDefinition::displayName).orElse(jobId.toString());
         player.sendSystemMessage(MoveEarthMessage.success("Jobs: " + displayName
-                + "を解除しました。進捗は保持されます。"));
+                + "を解除しました。復帰時のレベルと習得数は半分になります。"));
         return 1;
     }
 

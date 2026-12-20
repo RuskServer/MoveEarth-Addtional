@@ -33,7 +33,7 @@ public final class NationFoundationSite {
      * @param sightClear         the player can actually see the supporting block.
      *                           The server traces this itself rather than trusting
      *                           the client, which is the point of checking it
-     * @param onVehicle          the block belongs to a Sable sub-level, i.e. a
+     * @param onVehicle          the block belongs to a moving
      *                           vehicle rather than the world
      * @param replaceable        the block itself gives way to the core. Grass,
      *                           flowers and a single snow layer all do

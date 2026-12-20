@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "moveearth_addtional:item/stone_hammer"
+  }
+}

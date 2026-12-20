@@ -10,6 +10,7 @@ public final class VehiclePayloads {
 
     public static void register(PayloadRegistrar registrar) {
         registrar.playToClient(S2C_OpenVehicleCoreScreenPacket.TYPE, S2C_OpenVehicleCoreScreenPacket.STREAM_CODEC, S2C_OpenVehicleCoreScreenPacket::handle);
+        com.ruskserver.moveearth_addtional.s2.vehicle.VehicleNamePackets.register(registrar);
         registrar.playToClient(S2C_WeldingTargetPacket.TYPE, S2C_WeldingTargetPacket.STREAM_CODEC, S2C_WeldingTargetPacket::handle);
     }
 }

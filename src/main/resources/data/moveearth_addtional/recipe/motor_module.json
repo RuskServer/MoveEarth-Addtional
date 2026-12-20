@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AXA",
+    "BYB",
+    "AXA"
+  ],
+  "key": {
+    "A": {
+      "item": "moveearth_addtional:fine_copper_wire"
+    },
+    "X": {
+      "item": "moveearth_addtional:early_circuit"
+    },
+    "B": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "Y": {
+      "item": "moveearth_addtional:turbine_rotor"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:motor_module",
+    "count": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "moveearth_addtional:block/coke_oven/parts/exhaust_side",
+    "north": "moveearth_addtional:block/coke_oven/parts/exhaust_side",
+    "east": "moveearth_addtional:block/coke_oven/parts/exhaust_side",
+    "south": "moveearth_addtional:block/coke_oven/parts/exhaust_side",
+    "west": "moveearth_addtional:block/coke_oven/parts/exhaust_side",
+    "up": "moveearth_addtional:block/coke_oven/parts/exhaust_top",
+    "down": "moveearth_addtional:block/coke_oven/parts/exhaust_side"
+  }
+}

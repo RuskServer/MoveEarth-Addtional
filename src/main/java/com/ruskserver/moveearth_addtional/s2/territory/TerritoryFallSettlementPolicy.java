@@ -38,14 +38,10 @@ public final class TerritoryFallSettlementPolicy {
                 Math.max(TerritoryPreviewArea.MIN_RADIUS, safeOriginal - CAPITAL_RADIUS_LOSS));
     }
 
-    /**
-     * A fallen capital may shrink but not regrow while its nation is under the settlement truce or
-     * its recovery episode is still active; otherwise the lost radius could be restored at once.
-     * Completing recovery lifts the lock, which gives the defeated side a concrete goal.
-     */
+    /** Capital expansion is locked only for the settlement truce. */
     public static boolean enlargementLocked(boolean capital, int currentRadius, int requestedRadius,
-                                            boolean settlementTruce, boolean recovering) {
-        return capital && requestedRadius > currentRadius && (settlementTruce || recovering);
+                                            boolean settlementTruce) {
+        return capital && requestedRadius > currentRadius && settlementTruce;
     }
 
     public enum Outcome { CAPITAL_REBUILDING, OUTPOST_OCCUPIED, OUTPOST_NEUTRALIZED }

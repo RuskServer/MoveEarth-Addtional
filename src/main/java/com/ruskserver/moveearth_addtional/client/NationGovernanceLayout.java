@@ -16,10 +16,12 @@ final class NationGovernanceLayout {
                 new Rect(panel.x() + 20 + bw, footer, bw, 22),
                 new Rect(panel.right() - 12 - bw, footer, bw, 22), compact);
     }
-    static Rect[] homeActions(Rect content) {
-        int w = Math.max(1, (content.width() - 8) / 2);
-        return new Rect[]{new Rect(content.x(), content.bottom() - 22, w, 22),
-                new Rect(content.right() - w, content.bottom() - 22, w, 22)};
+    static boolean compactSuccession(Rect content) { return content.width() < 400; }
+    static Rect successionFooter(Rect content) {
+        return new Rect(content.x(),content.bottom()-22,content.width(),22);
+    }
+    static Rect successionRow(Rect card) {
+        return new Rect(card.right()-214,card.y()+8,74,22);
     }
     record Layout(Rect panel, Rect list, Rect back, Rect refresh, Rect confirm, boolean compact) { }
 }

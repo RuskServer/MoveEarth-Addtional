@@ -1,0 +1,339 @@
+package com.ruskserver.lunar.ship;
+
+import com.ruskserver.lunar.client.ShipClient;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+
+import java.util.List;
+
+public final class ShipMotion {
+    private static final ThreadLocal<java.util.Map<Player, Vec3>> MOMENTUM =
+        ThreadLocal.withInitial(java.util.WeakHashMap::new);
+    private static final ThreadLocal<java.util.Map<Entity, BlockPos>> SUPPORT =
+        ThreadLocal.withInitial(java.util.WeakHashMap::new);
+
+    private ShipMotion() {}
+
+    private static List<Ship.State> states(Entity entity, AABB path) {
+        if (entity.level() instanceof ServerLevel level) {
+            if (stored(entity)) return List.of();
+            return ShipServer.collisionStates(level, path);
+        }
+        return entity.level().isClientSide && (!(entity instanceof Player player) || player.isLocalPlayer())
+            ? ShipClient.collisionStates(path) : List.of();
+    }
+
+    private static boolean stored(Entity entity) {
+        return entity.level() instanceof ServerLevel level && (level.dimension().equals(ShipyardCircuit.DIMENSION)
+            || ShipyardCircuit.sameWorldAt(level, entity.blockPosition()) != null);
+    }
+
+    static boolean transportable(Entity entity) {
+        return !entity.noPhysics && !entity.isPassenger() && !entity.isSpectator() && entity.isAlive() && !stored(entity)
+            && (entity instanceof LivingEntity || entity instanceof VehicleEntity || entity instanceof ItemEntity
+                || entity instanceof ExperienceOrb || entity instanceof FallingBlockEntity || entity instanceof PrimedTnt);
+    }
+
+    public static boolean supported(Player player) {
+        return hasSupportAt(player, 0, 0, .062);
+    }
+
+    public static boolean hasSupportAt(Player player, double x, double z, double depth) {
+        depth = Math.max(.001, depth);
+        Vec3 position = player.position().add(x, 0, z);
+        AABB path = player.getBoundingBox().move(x, 0, z).expandTowards(0, -depth, 0).inflate(.001);
+        for (Ship.State shipState : states(player, path)) {
+            if (Double.isFinite(ShipEntityCollision.supportDistance(player, shipState, position, depth))) return true;
+        }
+        return false;
+    }
+
+    public static Vec3 collide(Entity entity, Vec3 requested, Vec3 resolved) {
+        if (entity.noPhysics || entity.isSpectator() || entity.isPassenger() || entity instanceof Projectile
+            || requested.lengthSqr() < 1e-14) return resolved;
+        double step = entity.maxUpStep();
+        AABB path = entity.getBoundingBox().expandTowards(requested).inflate(.02, step + .1, .02);
+        return ShipEntityCollision.move(entity, states(entity, path), requested, resolved);
+    }
+
+    public static boolean canEnterPose(Player player, net.minecraft.world.entity.Pose pose) {
+        AABB candidate = player.getDimensions(pose).makeBoundingBox(player.position()).deflate(1e-7);
+        return ShipEntityCollision.penetration(player, states(player, candidate.inflate(.001)), candidate) <= 1e-6;
+    }
+
+    public static boolean crossesHull(Player player, AABB before, double x, double y, double z) {
+        if (player.isSpectator() || player.isPassenger() || player.isSleeping()) return false;
+        AABB destination = player.getBoundingBox().move(x - player.getX(), y - player.getY(), z - player.getZ());
+        var shipStates = states(player, before.minmax(destination).inflate(.001));
+        double afterDepth = ShipEntityCollision.penetration(player, shipStates, destination);
+        // Client rendering may trail the current pose. Correct real overlap,
+        // while allowing a small discrepancy at a moving contact surface.
+        return afterDepth > .045 && afterDepth > ShipEntityCollision.penetration(player, shipStates, before) + .02;
+    }
+
+    public static boolean boatOnShip(Boat boat) {
+        return Ship.supported(boat, boatShip(boat));
+    }
+
+    public static double boatWaterSurface(Boat boat) {
+        return boatWaterSurface(boat, boatShip(boat));
+    }
+
+    static double boatWaterSurface(Boat boat, Ship.State shipState) {
+        if (shipState == null) return Double.NaN;
+        var pose = shipState.pose();
+        Vec3 local = pose.toLocal(boat.position());
+        double cos = Math.abs(Math.cos(pose.yaw()));
+        double sin = Math.abs(Math.sin(pose.yaw()));
+        double halfWidth = boat.getBbWidth() * .5 - .001;
+        double reach = halfWidth * (cos + sin);
+        double bottom = local.y - .001;
+        AABB contact = new AABB(local.x - reach, bottom, local.z - reach, local.x + reach,
+            bottom + boat.getBbHeight(), local.z + reach);
+        if (!shipState.layout().bounds().intersects(contact)) return Double.NaN;
+        double surface = Double.NEGATIVE_INFINITY;
+        for (BlockPos cell : BlockPos.betweenClosed(BlockPos.containing(contact.minX, contact.minY, contact.minZ),
+            BlockPos.containing(contact.maxX, contact.maxY, contact.maxZ))) {
+            FluidState fluid = shipState.layout().getFluidState(cell);
+            if (!fluid.is(FluidTags.WATER)) continue;
+            Vec3 center = pose.toWorld(cell.getX() + .5, cell.getY(), cell.getZ() + .5);
+            double worldReach = halfWidth + .5 * (cos + sin);
+            if (Math.abs(center.x - boat.getX()) >= worldReach || Math.abs(center.z - boat.getZ()) >= worldReach) continue;
+            surface = Math.max(surface, cell.getY() + fluid.getHeight(shipState.layout(), cell));
+        }
+        return surface > bottom ? pose.y() + surface : Double.NaN;
+    }
+
+    private static Ship.State boatShip(Boat boat) {
+        return boat.level() instanceof ServerLevel level ? ShipServer.state(level, boat.position()) : ShipClient.state(boat.position());
+    }
+
+    public static boolean onClimbable(Player player) {
+        Ship.State shipState = state(player);
+        if (shipState == null || player.isSpectator()) return false;
+        BlockPos local = BlockPos.containing(shipState.pose().toLocal(player.position()));
+        var block = shipState.layout().getBlockState(local);
+        if (block.is(BlockTags.CLIMBABLE)) return true;
+        if (!(block.getBlock() instanceof TrapDoorBlock) || !block.getValue(TrapDoorBlock.OPEN)) return false;
+        var below = shipState.layout().getBlockState(local.below());
+        return below.is(Blocks.LADDER) && below.getValue(LadderBlock.FACING) == block.getValue(TrapDoorBlock.FACING);
+    }
+
+    public static FluidQuery fluidQuery(Player player) {
+        Ship.State shipState = state(player);
+        if (shipState == null || player.isSpectator() || player.isPassenger()) return null;
+        Vec3 feet = shipState.pose().toLocal(player.position());
+        double radius = player.getBbWidth() * .5
+            * (Math.abs(Math.cos(shipState.pose().yaw())) + Math.abs(Math.sin(shipState.pose().yaw())));
+        AABB local = new AABB(feet.x - radius, feet.y, feet.z - radius, feet.x + radius,
+            feet.y + player.getBbHeight(), feet.z + radius);
+        return local.intersects(shipState.layout().bounds()) ? new FluidQuery(shipState, local) : null;
+    }
+
+    public record FluidQuery(Ship.State shipState, AABB bounds) {
+        public BlockGetter blocks() {
+            return shipState.layout();
+        }
+
+        public Vec3 flowToWorld(Vec3 flow) {
+            var pose = shipState.pose();
+            return pose.toWorld(flow.x, flow.y, flow.z).subtract(pose.x(), pose.y(), pose.z());
+        }
+
+        public FluidState atEye(Player player) {
+            return fluidAt(shipState, player.getEyePosition());
+        }
+    }
+
+    public static FluidState clientFluidAt(Vec3 visible) {
+        Ship.State shipState = ShipClient.state(visible);
+        if (shipState == null || shipState.layout().storage() == null) return Fluids.EMPTY.defaultFluidState();
+        return fluidAt(shipState, visible);
+    }
+
+    private static FluidState fluidAt(Ship.State shipState, Vec3 visible) {
+        Vec3 local = shipState.pose().toLocal(visible);
+        BlockPos position = BlockPos.containing(local);
+        FluidState fluid = shipState.layout().getFluidState(position);
+        return position.getY() + fluid.getHeight(shipState.layout(), position) > local.y
+            ? fluid : Fluids.EMPTY.defaultFluidState();
+    }
+
+    public static Boolean clientReachBacking(Player player, BlockPos stored, double padding) {
+        Ship.State shipState = ShipClient.storageState(stored);
+        if (shipState == null) return null;
+        BlockPos local = stored.subtract(shipState.layout().origin());
+        if (!ShipLayout.withinEditBounds(local)) return null;
+        return player.isAlive() && withinBlockReach(player, shipState.pose().toLocal(player.getEyePosition()), local, padding);
+    }
+
+    public static Vec3 clientPositionInStorage(Player player, BlockPos stored) {
+        Ship.State shipState = ShipClient.storageState(stored);
+        if (shipState == null) return null;
+        BlockPos origin = shipState.layout().origin();
+        if (!ShipLayout.withinEditBounds(stored.subtract(origin))) return null;
+        return shipState.pose().toLocal(player.position()).add(origin.getX(), origin.getY(), origin.getZ());
+    }
+
+    static boolean withinBlockReach(Player player, Vec3 eye, BlockPos local, double padding) {
+        AABB box = new AABB(local);
+        Vec3 nearest = new Vec3(Math.clamp(eye.x, box.minX, box.maxX),
+            Math.clamp(eye.y, box.minY, box.maxY), Math.clamp(eye.z, box.minZ, box.maxZ));
+        double reach = player.blockInteractionRange() + padding;
+        return eye.distanceToSqr(nearest) <= reach * reach;
+    }
+
+    public static Vec3 projectBacking(Level level, Vec3 stored) {
+        if (level instanceof ServerLevel server) return ShipyardCircuit.projectPosition(server, stored);
+        if (!level.isClientSide) return null;
+        Ship.State shipState = ShipClient.storageState(BlockPos.containing(stored));
+        if (shipState == null) return null;
+        Vec3 local = stored.subtract(Vec3.atLowerCornerOf(shipState.layout().origin()));
+        return ShipLayout.withinEditBounds(BlockPos.containing(local))
+            ? shipState.pose().toWorld(local.x, local.y, local.z) : null;
+    }
+
+    public static Direction bedDirection(Entity entity, BlockPos stored) {
+        if (!entity.level().isClientSide) return null;
+        Ship.State shipState = ShipClient.storageState(stored);
+        if (shipState == null) return null;
+        BlockPos local = stored.subtract(shipState.layout().origin());
+        BlockState state = shipState.layout().getBlockState(local);
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.BedBlock)) return null;
+        var facing = state.getValue(net.minecraft.world.level.block.BedBlock.FACING);
+        return Direction.fromYRot(facing.toYRot() - Math.toDegrees(shipState.pose().yaw()));
+    }
+
+    public static void transport(Entity entity, List<Ship.Transit> transits) {
+        if (!transportable(entity) || (entity instanceof Player player && player.getAbilities().flying)) return;
+        Vec3 start = entity.position();
+        AABB around = entity.getBoundingBox().inflate(.35);
+        Ship.Transit attached = null;
+        boolean sleeping = entity instanceof Player player && player.isSleeping();
+        BlockPos previousSupport = SUPPORT.get().get(entity);
+        double closest = Double.POSITIVE_INFINITY;
+        if (entity.getDeltaMovement().y <= .08 || sleeping) {
+            for (Ship.Transit transit : transits) {
+                Ship.State previous = transit.before();
+                boolean atBed = sleeping && previous.layout().storage() != null && ((Player) entity).getSleepingPos()
+                    .map(pos -> ShipLayout.withinEditBounds(pos.subtract(previous.layout().origin()))).orElse(false);
+                if (!atBed && !previous.pose().worldBounds(previous.layout().bounds().inflate(2)).intersects(around)) continue;
+                boolean floating = entity instanceof Boat boat && Double.isFinite(boatWaterSurface(boat, previous));
+                double distance = atBed || floating ? 0 : ShipEntityCollision.supportDistance(entity, previous, start, .062);
+                if (!Double.isFinite(distance)) continue;
+                if (distance < closest - 1e-5 || Math.abs(distance - closest) <= 1e-5
+                    && previous.layout().origin().equals(previousSupport)) {
+                    closest = distance;
+                    attached = transit;
+                }
+            }
+        }
+
+        Vec3 target = start;
+        if (attached != null) {
+            Ship.State previous = attached.before();
+            Ship.State next = attached.after();
+            SUPPORT.get().put(entity, previous.layout().origin());
+            if (!previous.pose().equals(next.pose())) {
+                Vec3 local = previous.pose().toLocal(start);
+                Vec3 desired = next.pose().toWorld(local.x, local.y, local.z);
+                boolean floating = entity instanceof Boat boat && Double.isFinite(boatWaterSurface(boat, previous));
+                // If terrain is carrying the player's weight, hull motion is handled as obstacle contact.
+                // Rotating or translating beneath the same feet must not drag them along the terrain.
+                boolean remainsOnTerrain = entity instanceof Player && !sleeping
+                        && ShipEntityCollision.terrainSupports(entity, entity.getBoundingBox());
+                if (remainsOnTerrain) {
+                    SUPPORT.get().remove(entity);
+                    remember((Player) entity,Vec3.ZERO);
+                }
+                if (!remainsOnTerrain && !sleeping && !floating && (previous.pose().tilted() || next.pose().tilted())
+                    && !previous.pose().rotation().equals(next.pose().rotation())) {
+                    desired = ShipEntityCollision.followSurface(entity, next, desired);
+                }
+                if (!remainsOnTerrain) {
+                    Vec3 delta = desired.subtract(start);
+                    var others = states(entity, around.expandTowards(delta));
+                    others = others.stream().filter(shipState -> !shipState.layout().origin().equals(next.layout().origin())).toList();
+                    target = start.add(ShipEntityCollision.carry(entity, others, delta));
+                    if (entity instanceof Player player) remember(player, target.subtract(start));
+                    if (entity instanceof Boat boat) {
+                        double angle = next.pose().yaw() - previous.pose().yaw();
+                        boat.setYRot(boat.getYRot() - (float) Math.toDegrees(angle));
+                        boat.setDeltaMovement(boat.getDeltaMovement().yRot((float) angle));
+                    }
+                }
+            } else if (entity instanceof Player player) {
+                remember(player, Vec3.ZERO);
+            }
+        } else {
+            SUPPORT.get().remove(entity);
+        }
+
+        boolean movingNearby = attached != null && !attached.before().pose().equals(attached.after().pose());
+        if (!movingNearby) for (Ship.Transit transit : transits) {
+            var next = transit.after();
+            if (!transit.before().pose().equals(next.pose()) && next.pose()
+                .worldBounds(next.layout().bounds().inflate(2)).intersects(around)) {
+                movingNearby = true;
+                break;
+            }
+        }
+        if (movingNearby && !sleeping) target = ShipEntityCollision.recover(entity, states(entity, around.expandTowards(target.subtract(start))), target);
+        if (!target.equals(start)) entity.setPos(target.x, target.y, target.z);
+    }
+
+    static void remember(Player player, Vec3 delta) {
+        double horizontal = delta.horizontalDistance();
+        double scale = horizontal > .8 ? .8 / horizontal : 1;
+        MOMENTUM.get().put(player, new Vec3(delta.x * scale, Math.clamp(delta.y, -.8, .8), delta.z * scale));
+    }
+
+    static void clear(Player player) {
+        MOMENTUM.get().remove(player);
+        SUPPORT.get().remove(player);
+    }
+
+    public static void finishMovement(Player player) {
+        Vec3 velocity = MOMENTUM.get().get(player);
+        if (velocity == null) return;
+        if (player.isSpectator() || player.isPassenger() || player.getAbilities().flying || !player.isAlive()) {
+            clear(player);
+            return;
+        }
+        if (supported(player)) return;
+        clear(player);
+        if (!player.onGround()) player.setDeltaMovement(player.getDeltaMovement().add(velocity));
+    }
+
+    private static Ship.State state(Player player) {
+        if (player.level() instanceof ServerLevel serverLevel) {
+            return ShipServer.state(serverLevel, player.position());
+        }
+        if (player.level().isClientSide && player.isLocalPlayer()) return ShipClient.state(player.position());
+        return null;
+    }
+}

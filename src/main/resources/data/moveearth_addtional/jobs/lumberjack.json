@@ -1,6 +1,6 @@
 {
-  "display_name": "木こり",
-  "description": "設置されていない原木を伐採するとXPを獲得します",
+  "display_name": "建築",
+  "description": "伐採と補強・修復作業でXPを獲得します",
   "max_level": 50,
   "xp_curve": {
     "base": 100,

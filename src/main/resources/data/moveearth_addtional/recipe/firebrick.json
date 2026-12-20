@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "moveearth_addtional:unfired_firebrick"
+  },
+  "result": {
+    "id": "moveearth_addtional:firebrick"
+  },
+  "experience": 0.2,
+  "cookingtime": 200
+}
