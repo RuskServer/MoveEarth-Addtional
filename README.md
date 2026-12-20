@@ -296,20 +296,10 @@ Pull Requestへ添付したりしないでください。
 
 ## ドキュメントポータル
 
-詳細な設計書および運用ガイドは、以下のドキュメントを参照してください。
-
-- **運用・ゲームプレイガイド**:
-  - [Discord Bot 運用・設定ガイド](DISCORD_BOT_OPERATIONS.md)
-  - [攻城戦・防壁補強プレイガイド](siege_gameplay_guide.md)
-  - [市場・物流システム検証](market_logistics_verification.md)
-  - [地形生成ツール・タイル配置手順](tools/terrain/README.md)
-- **設計書・仕様詳細**:
-  - [S2 国家・領土・攻城戦計画書](s2_system_plan.md)
-  - [経済システム再構築計画](economy_rebuild_plan.md)
-  - [地形生成計画書](terrain_generation_plan.md)
-  - [地方別資源計画書](resource_region_plan.md)
-  - [変更履歴 (Changelog)](changelog.md)
-  - [アーカイブ・過去計画書](archive/plans/README.md)
+- [Discord Bot 運用・設定ガイド](DISCORD_BOT_OPERATIONS.md)
+- [攻城戦・防壁補強プレイガイド](siege_gameplay_guide.md)
+- [地形生成ツール・タイル配置手順](tools/terrain/README.md)
+- [変更履歴](changelog.md)
 
 ---
 

@@ -15,13 +15,20 @@ crash-reports/
 # IDE settings
 .idea/
 .vscode/
+.eclipse/
+.settings/
+.classpath
+.project
 *.iml
 *.ipr
 *.iws
 
-# Local AI agent instructions
+# Local agent settings, indexes and working files
 /AGENTS.md
 /.agents/
+/.serena/
+/.codex/
+/.yomiyasu/
 
 # Java and diagnostic output
 *.class
@@ -35,6 +42,14 @@ lib/
 # Packaged artifacts created in the project root
 /*.jar
 /*.zip
+/*.7z
+
+# Local Blockbench source and its texture
+/market_station.json
+/texture14.png
+
+# Local diagnostic probes
+/tools/verification/
 
 # Source audio retained locally; converted OGG assets are tracked under resources
 /*.wav
@@ -43,12 +58,7 @@ lib/
 .DS_Store
 Thumbs.db
 
-# Generated from the development environment's Minecraft resources by
-# tools/terrain/make_noise_settings.py. Holds vanilla surface rules verbatim, so
-# it is regenerated rather than committed.
-/src/main/resources/data/minecraft/worldgen/noise_settings/overworld.json
-
-# Python bytecode from the terrain tooling
+# Python bytecode
 __pycache__/
 *.pyc
 
@@ -57,3 +67,17 @@ __pycache__/
 
 # Server config written when a server is started from the repository root; holds the Discord bot token
 /config/
+
+# Internal design, planning, review and preview files (local/private only)
+/docs/
+/archive/plans/
+/archive/reviews/
+/plans/
+/design/
+/private-docs/
+/*.[mM][dD]
+!/README.md
+!/changelog.md
+!/THIRD_PARTY_NOTICES.md
+!/DISCORD_BOT_OPERATIONS.md
+!/siege_gameplay_guide.md
