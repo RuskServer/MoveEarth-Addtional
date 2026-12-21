@@ -1,6 +1,12 @@
-# v4.0 provisional changelog (through 4.0.0-dev.463-clear-truce)
+# v4.0 provisional changelog (through 4.0.0-dev.464-combat-tag-fixes)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
+
+
+## 4.0.0-dev.464-combat-tag-fixes
+
+- Fix combat tags failing to count down outside scheduled server hours on dedicated servers, and clear stale non-disconnected combat tags on planned disconnects and relogin.
+- Show the combat-tag boss bar immediately upon tagging with the configured duration as its initial maximum, remove obsolete damage/kill handling on invulnerable custody logout proxies, and defer crash-recovery forced logout deaths until after login completion.
 
 
 ## 4.0.0-dev.463-clear-truce

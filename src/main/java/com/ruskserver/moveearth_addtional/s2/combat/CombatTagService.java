@@ -67,6 +67,8 @@ public final class CombatTagService {
             boolean attackerFirst = !data.isTagged(attacker.getUUID());
             data.tag(victim.getUUID(), attacker.getUUID(), duration);
             data.tag(attacker.getUUID(), victim.getUUID(), duration);
+            CombatTagBossBar.update(victim, duration);
+            CombatTagBossBar.update(attacker, duration);
             if (victimFirst) {
                 victim.sendSystemMessage(Component.translatable("message.moveearth_addtional.combat.warning"));
             }
@@ -81,30 +83,7 @@ public final class CombatTagService {
         }
         if (event.getEntity() instanceof ArmorStand body && body.getPersistentData().hasUUID(BODY_OWNER)) {
             clearProxyEquipment(body);
-            UUID owner = body.getPersistentData().getUUID(BODY_OWNER);
-            MinecraftServer server = body.getServer();
-            if (server == null) return;
-            CombatTagSavedData data = CombatTagSavedData.get(server);
-            CombatTagSavedData.CombatState state = data.state(owner).orElse(null);
-            if (state == null) return;
-            boolean inCustody = PrisonerSavedData.get(server).custody(owner).isPresent();
-            if (RealPlayers.attacker(event.getSource()) instanceof ServerPlayer attacker) {
-                data.tag(attacker.getUUID(), owner, S2TerritoryConfig.combatTagTicks());
-                if (!inCustody) data.tag(owner, attacker.getUUID(), S2TerritoryConfig.combatTagTicks());
-            }
-            float nextHealth = state.health() - event.getNewDamage();
-            boolean downed = state.downed();
-            boolean killed = state.killed();
-            if (nextHealth <= 0.0F) {
-                if (downed) killed = true;
-                else downed = true;
-                nextHealth = killed ? 0.0F : 1.0F;
-            }
-            if (downed && !state.downed() && !inCustody) data.tag(owner, state.opponent(), 60L * 20L);
-            data.updateBody(owner, body.level().dimension().location(), body.blockPosition(),
-                    nextHealth, downed, killed);
             event.setNewDamage(0.0F);
-            if (killed) body.discard();
         }
     }
 
@@ -130,7 +109,10 @@ public final class CombatTagService {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         CombatTagBossBar.remove(player.getUUID());
         if (com.ruskserver.moveearth_addtional.TimeRestrictionHandler.consumeScheduledDisconnect(player)
-                || player.server.isStopped()) return; // A planned shutdown is not a combat log.
+                || player.server.isStopped()) {
+            CombatTagSavedData.get(player.server).clearTag(player.getUUID());
+            return; // A planned shutdown is not a combat log.
+        }
         PrisonerSavedData prisoners = PrisonerSavedData.get(player.server);
         boolean inCustody = prisoners.custody(player.getUUID()).isPresent();
         if (!isTagged(player) && !inCustody) return;
@@ -201,14 +183,24 @@ public final class CombatTagService {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         CombatTagSavedData data = CombatTagSavedData.get(player.server);
         CombatTagSavedData.CombatState state = data.state(player.getUUID()).orElse(null);
-        if (state == null || !state.disconnected()) return; // Keep a tag restored after a crash.
+        if (state == null) return;
+        if (!state.disconnected()) {
+            data.consume(player.getUUID());
+            return;
+        }
         data.consume(player.getUUID());
         discardBody(player.server, state);
         boolean inCustody = PrisonerSavedData.get(player.server).custody(player.getUUID()).isPresent();
         if (state.killed() || state.bodyEntity() != null && !inCustody) {
             // A crash between the logout event and player-data save can restore an old inventory
             // even when health was already written as zero. Re-run death only if loot remains.
-            if (player.getHealth() > 0.0F || !player.getInventory().isEmpty()) forceLogoutDeath(player);
+            if (player.getHealth() > 0.0F || !player.getInventory().isEmpty()) {
+                player.server.execute(() -> {
+                    if (!player.hasDisconnected() && player.isAlive()) {
+                        forceLogoutDeath(player);
+                    }
+                });
+            }
             return;
         }
         if (state.dimension() != null && state.position() != null) {
@@ -230,10 +222,8 @@ public final class CombatTagService {
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         if (server.overworld().getGameTime() % 20L != 11L) return;
-        if (!server.isDedicatedServer() || ServerSchedule.isOpenNow()) {
-            for (CombatTagSavedData.CombatState expired : CombatTagSavedData.get(server).advance(20L)) {
-                discardBody(server, expired);
-            }
+        for (CombatTagSavedData.CombatState expired : CombatTagSavedData.get(server).advance(20L)) {
+            discardBody(server, expired);
         }
         Set<UUID> visibleBars = new HashSet<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {

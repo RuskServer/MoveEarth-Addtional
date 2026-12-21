@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.s2.combat;
 
+import com.ruskserver.moveearth_addtional.config.S2TerritoryConfig;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +23,12 @@ public final class CombatTagBossBar {
             remove(player.getUUID());
             return;
         }
-        ActiveBar active = ACTIVE.computeIfAbsent(player.getUUID(), ignored -> new ActiveBar());
+        ActiveBar active = ACTIVE.computeIfAbsent(player.getUUID(), ignored -> {
+            ActiveBar bar = new ActiveBar();
+            bar.maximumTicks = Math.max(S2TerritoryConfig.combatTagTicks(), remainingTicks);
+            bar.lastRemainingTicks = remainingTicks;
+            return bar;
+        });
         active.maximumTicks = CombatTagBossBarDisplay.updatedMaximum(
                 active.maximumTicks, active.lastRemainingTicks, remainingTicks);
         active.lastRemainingTicks = remainingTicks;
