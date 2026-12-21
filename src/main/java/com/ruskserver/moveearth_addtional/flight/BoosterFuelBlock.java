@@ -7,6 +7,10 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import com.ruskserver.moveearth_addtional.block.ModBlocks;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -29,8 +33,24 @@ import com.mojang.serialization.MapCodec;
 
 public final class BoosterFuelBlock extends BaseEntityBlock {
     public BoosterFuelBlock(Properties properties) {
-        super(properties);
+        super(properties.noOcclusion());
         registerDefaultState(defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SolidRocketBlock.outline(state.getValue(BlockStateProperties.AXIS));
+    }
+
+    // Keep movement, support and Lunar collision consistent with servers running the previous build.
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return Shapes.block();
+    }
+
+    @Override
+    protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
+        return 1.0F;
     }
 
     @Override protected MapCodec<BoosterFuelBlock> codec() { return simpleCodec(BoosterFuelBlock::new); }

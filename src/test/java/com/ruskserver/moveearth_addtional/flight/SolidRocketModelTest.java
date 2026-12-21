@@ -107,6 +107,10 @@ class SolidRocketModelTest {
                 assertEquals(NS + "block/solid_rocket/" + particle,
                         model.getAsJsonObject("textures").get("particle").getAsString(), kind + "/" + name);
                 if (kind.equals("item")) assertTrue(model.has("display"), kind + "/" + name);
+                else {
+                    assertFalse(model.get("automatic_culling").getAsBoolean(), name);
+                    assertTrue(model.get("ambientocclusion").getAsBoolean(), name);
+                }
             }
 
             JsonObject variants = json("blockstates/" + name).getAsJsonObject("variants");

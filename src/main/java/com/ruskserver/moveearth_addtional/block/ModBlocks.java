@@ -133,9 +133,9 @@ public class ModBlocks {
     }
 
     public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.FlightBlock> SHIP_BOOSTER =
-            BLOCKS.register("ship_booster", () -> new com.ruskserver.moveearth_addtional.flight.FlightBlock(
+            BLOCKS.register("ship_booster", () -> new com.ruskserver.moveearth_addtional.flight.SolidRocketBlock(
                     BlockBehaviour.Properties.of().strength(5.0F, 9.0F).sound(SoundType.METAL)
-                            .requiresCorrectToolForDrops(), false));
+                            .requiresCorrectToolForDrops()));
     public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.BoosterFuelBlock> SHIP_BOOSTER_FUEL =
             BLOCKS.register("ship_booster_fuel", () -> new com.ruskserver.moveearth_addtional.flight.BoosterFuelBlock(
                     BlockBehaviour.Properties.of().strength(3.5F, 7.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));

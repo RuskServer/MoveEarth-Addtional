@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.447-war-admin)
+# v4.0 provisional changelog (through 4.0.0-dev.448-rocket-visibility)
 
 Updated: 2026-12-21. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.448-rocket-visibility
+
+- Restore terrain faces beside octagonal boosters and fuel cases, reduce dark shading and fit selection outlines to the casing axis. Physical collision remains a full block. Players can update without replacing the dev.447 server.
 
 ## 4.0.0-dev.447-war-admin
 

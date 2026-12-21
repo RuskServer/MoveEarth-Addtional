@@ -2,6 +2,7 @@
   "parent": "minecraft:block/block",
   "loader": "neoforge:obj",
   "model": "moveearth_addtional:models/block/solid_rocket/ship_booster.obj",
+  "ambientocclusion": true,
   "automatic_culling": false,
   "flip_v": false,
   "emissive_ambient": true,
