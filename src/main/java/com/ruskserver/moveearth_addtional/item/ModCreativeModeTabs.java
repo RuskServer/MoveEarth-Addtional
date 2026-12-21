@@ -70,6 +70,7 @@ public class ModCreativeModeTabs {
         output.accept(Section.ARMAMENT, ModItems.AMMUNITION_DESIGN_TABLE.get());
         com.ruskserver.moveearth_addtional.industry.SteamOrdnance.creativeItems(item -> output.accept(Section.ARMAMENT, item));
 
+        output.accept(Section.TERRITORY, ModItems.DEFENSE_FLAG.get());
         output.accept(Section.TERRITORY, ModItems.TERRITORY_CORE.get());
         output.accept(Section.TERRITORY, ModItems.PLAYER_DETECTOR.get());
         output.accept(Section.TERRITORY, ModItems.PRISON_INTAKE.get());

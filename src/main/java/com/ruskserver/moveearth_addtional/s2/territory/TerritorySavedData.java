@@ -299,6 +299,25 @@ public final class TerritorySavedData extends SavedData {
         return Optional.of(updated);
     }
 
+    public boolean transferSiegeIsland(int island, UUID coreId, UUID defender, UUID attacker) {
+        var key = coreIdIndex.get(coreId);
+        if (key == null) return false;
+        var existing = resolveSiegeIsland(new ChunkPos(key.pos()));
+        if (existing.status() != SiegeIslandStatus.READY || existing.id() != island
+                || !existing.core().id().equals(coreId)) return false;
+        var core = existing.core();
+        if (core.nationId().equals(attacker)) return true;
+        if (!core.nationId().equals(defender)) return false;
+        var updated = new CoreRecord(core.id(), attacker, core.placedBy(), core.dimension(), core.pos(),
+                core.type(), core.radius(), core.state(), core.health(), core.maximumHealth(),
+                core.regenDelayTicks(), core.regenProgressTicks());
+        cores.put(key, updated);
+        rebuildIndexes();
+        setDirty();
+        TerritoryCoreHealthService.syncCore(attachedServer, updated);
+        return true;
+    }
+
     /** Finalizes a fallen core without deleting any blocks, containers, or items in its territory. */
     public Optional<SettlementResult> settleFallenCore(UUID coreId, UUID attackerNation,
                                                         double recoveryPercent) {
@@ -835,7 +854,8 @@ public final class TerritorySavedData extends SavedData {
         if (core == null) return ChunkClaimResult.NOT_OWNED;
         if (skyOverworld(dimension)) {
             if (core.type != CoreType.OUTPOST || !isIslandHolding(chunk.x,chunk.z)) return ChunkClaimResult.ANCHOR;
-            if (core.state != CoreState.ACTIVE || com.ruskserver.moveearth_addtional.s2.siege.SiegeSavedData.get(server).isCoreLocked(core.id))
+            if (core.state != CoreState.ACTIVE || com.ruskserver.moveearth_addtional.s2.siege.SiegeSavedData.get(server).isCoreLocked(core.id)
+                    || com.ruskserver.moveearth_addtional.s2.siege.IslandWarService.controlsLegacyStart(server.overworld(), core))
                 return ChunkClaimResult.LOCKED;
             var level = server.overworld();
             if (!level.hasChunkAt(core.pos) || !(level.getBlockEntity(core.pos) instanceof

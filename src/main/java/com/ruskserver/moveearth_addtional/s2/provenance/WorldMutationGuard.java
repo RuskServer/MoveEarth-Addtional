@@ -159,6 +159,12 @@ public final class WorldMutationGuard {
         // Natural growth/fluids/world generation and explicit system operations have no artificial context.
         if (origin == null) return true;
         if (com.ruskserver.moveearth_addtional.vault.VaultSites.protects(level,pos)) return false;
+        var existing = level.getBlockState(pos);
+        if ((replacement == null || !existing.is(replacement.getBlock()))
+                && (existing.is(com.ruskserver.moveearth_addtional.block.ModBlocks.DEFENSE_FLAG.get())
+                || existing.is(com.ruskserver.moveearth_addtional.block.ModBlocks.TERRITORY_CORE.get()))
+                && com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle.protectsBlock(level, pos,
+                existing.is(com.ruskserver.moveearth_addtional.block.ModBlocks.TERRITORY_CORE.get()))) return false;
         // A machine updating its own lit/powered state is housekeeping, not placement/replacement.
         if (origin instanceof BlockEntity block && block.getBlockPos().equals(pos)
                 && replacement != null && level.getBlockState(pos).is(replacement.getBlock())) return true;

@@ -196,7 +196,7 @@ public final class FlightControl implements LunarForceController {
     }
 
     /** The player currently flying this ship, or null when nobody valid is at the controls. */
-    static ServerPlayer pilot(ServerLevel level, UUID id) {
+    public static ServerPlayer pilot(ServerLevel level, UUID id) {
         var pilots = ACTIVE.get(level);
         var pilot = pilots == null ? null : pilots.get(id);
         if (pilot == null || !valid(pilot.seat, level)) return null;

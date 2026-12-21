@@ -84,6 +84,7 @@ public final class MoveEarthItemLore {
             entry("ship_thruster_large", lore(Era.EA, true, "shared.thruster_large", "attach", "control")),
             entry("thruster_nozzle", lore(Era.STA, true, "mount")),
             entry("thruster_casing", lore(Era.STA, true, "mount")),
+            entry("defense_flag", lore(Era.STA, false, "place", "capture")),
             entry("territory_core", lore(Era.ARTIFACT, false, "capital", "outpost")),
             entry("player_detector", lore(Era.ARTIFACT, false, "install", "range", "alert", "upkeep", "spacing")),
             entry("vehicle_core", lore(Era.ARTIFACT, true, "install", "manage")),

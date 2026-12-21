@@ -68,7 +68,10 @@ public final class SiegeService {
                                                                BlockPos target, boolean effectiveDamage,
                                                                TerritorySavedData.CoreRecord core) {
         if (IslandWarService.controlsLegacyStart(level, core)) {
-            return new SiegeSavedData.AttemptResult(SiegeSavedData.AttemptStatus.START_WINDOW_CLOSED, null);
+            UUID nation = resolvedNation(attribution, level, target, core);
+            var status = IslandSiegeBattle.mayAttack(level, core, nation)
+                    ? SiegeSavedData.AttemptStatus.IGNORED : SiegeSavedData.AttemptStatus.START_WINDOW_CLOSED;
+            return new SiegeSavedData.AttemptResult(status, null);
         }
         NationSavedData nations = NationSavedData.get(level.getServer());
         UUID attackerNation = resolvedNation(attribution, level, target, core);
@@ -308,7 +311,7 @@ public final class SiegeService {
                                           TerritorySavedData.CoreRecord core) {
         if (core == null) return null;
         UUID attackerNation = resolvedNation(attribution, level, target, core);
-        if (attackerNation == null) return null;
+        if (attackerNation == null || IslandSiegeBattle.mayAttack(level, core, attackerNation)) return null;
         SiegeAttackerPolicy.Identity identity = SiegeAttackerPolicy.resolve(attackerNation, attribution.actorId(),
                 SiegeSavedData.get(level.getServer()).hasActiveIndividualAttack(attribution.actorId(), core.id()));
         if (identity == null || identity.individual()) return null;
@@ -345,7 +348,8 @@ public final class SiegeService {
         UUID attackerNation = resolvedNation(attribution, level, target, core);
         UUID defenderNation = core.nationId();
         if (IslandWarService.controlsLegacyStart(level, core) && !defenderNation.equals(attackerNation)
-                && !NationSavedData.get(server).isAllied(attackerNation, defenderNation)) {
+                && !NationSavedData.get(server).isAllied(attackerNation, defenderNation)
+                && !IslandSiegeBattle.mayAttack(level, core, attackerNation)) {
             return IslandWarService.text("trial_protected");
         }
         SiegeSavedData siegeData = SiegeSavedData.get(server);

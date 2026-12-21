@@ -67,4 +67,52 @@ class IslandWarStateTest {
         state.section("Wars").getCompound(id.toString()).putString("Stage", IslandWarState.Stage.REFUNDED.name());
         assertFalse(state.blocksDisband(attacker));
     }
+
+    @Test
+    void onlyFourDifferentFlagsCanBeRegisteredAndRegistrationSurvivesReload() {
+        var state = new IslandWarState(new CompoundTag());
+        UUID core = UUID.randomUUID();
+        for (long pos = 1; pos <= 4; pos++) assertTrue(state.putFlag(core, pos));
+        assertFalse(state.putFlag(core, 2));
+        assertFalse(state.putFlag(core, 5));
+        state = new IslandWarState(state.save());
+        assertEquals(java.util.List.of(1L, 2L, 3L, 4L), state.flags(core));
+        assertTrue(state.removeFlag(2));
+        assertFalse(state.removeFlag(2));
+        assertTrue(state.putFlag(core, 5));
+    }
+
+    @Test
+    void flagCapturePausesWhenContestedAndRetakeStartsEmergencySupply() {
+        var point = new CompoundTag();
+        int capture = IslandSiegeBattle.FLAG_SECONDS;
+        for (int i = 0; i < capture - 1; i++) IslandSiegeBattle.advancePoint(point, true, false, i);
+        IslandSiegeBattle.advancePoint(point, true, true, capture);
+        assertFalse(point.getBoolean("Attacker"));
+        assertEquals(capture - 1, point.getInt("Progress"));
+        IslandSiegeBattle.advancePoint(point, true, false, capture + 1);
+        assertTrue(point.getBoolean("Attacker"));
+        for (int i = 0; i < capture; i++) IslandSiegeBattle.advancePoint(point, false, true, 100 + i);
+        assertFalse(point.getBoolean("Attacker"));
+        assertEquals(100 + capture - 1 + 90, point.getLong("EmergencyUntil"));
+        for (int i = 0; i < capture; i++) IslandSiegeBattle.advancePoint(point, true, false, 160 + i);
+        assertEquals(0, point.getLong("EmergencyUntil"));
+        for (int i = 0; i < capture; i++) IslandSiegeBattle.advancePoint(point, false, true, 210 + i);
+        assertEquals(0, point.getLong("EmergencyUntil"));
+    }
+
+    @Test
+    void requiresHalfOfOpeningFlagsRoundedUp() {
+        assertArrayEquals(new int[]{0, 1, 1, 2, 2},
+                java.util.stream.IntStream.rangeClosed(0, 4).map(IslandSiegeBattle::required).toArray());
+    }
+
+    @Test
+    void coreReprotectsWhenHalfOfFlagsOrAirControlIsLost() {
+        assertFalse(IslandSiegeBattle.coreAccessible(false, 4, 4));
+        assertFalse(IslandSiegeBattle.coreAccessible(true, 1, 4));
+        assertTrue(IslandSiegeBattle.coreAccessible(true, 2, 4));
+        assertFalse(IslandSiegeBattle.coreAccessible(false, 0, 0));
+        assertTrue(IslandSiegeBattle.coreAccessible(true, 0, 0));
+    }
 }

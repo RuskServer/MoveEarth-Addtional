@@ -43,6 +43,8 @@ public class ModItems {
     public static final DeferredHolder<Item, BlockItem> TERRITORY_CORE = ITEMS.register("territory_core",
             () -> new TerritoryCoreBlockItem(ModBlocks.TERRITORY_CORE.get(),
                     new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredHolder<Item, BlockItem> DEFENSE_FLAG = ITEMS.register("defense_flag",
+            () -> new BlockItem(ModBlocks.DEFENSE_FLAG.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> PRISON_INTAKE = ITEMS.register("prison_intake",
             () -> new BlockItem(ModBlocks.PRISON_INTAKE.get(), new Item.Properties()
                     .rarity(net.minecraft.world.item.Rarity.RARE)));

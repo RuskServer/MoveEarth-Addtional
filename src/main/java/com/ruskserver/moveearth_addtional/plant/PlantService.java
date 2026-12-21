@@ -288,6 +288,10 @@ public final class PlantService {
     }
 
     public static void transferIslandPlants(MinecraftServer server, int island, UUID nation) {
+        transferIslandPlants(server, island, null, nation);
+    }
+
+    public static void transferIslandPlants(MinecraftServer server, int island, UUID from, UUID nation) {
         var plants = PlantStore.get(server).section("Plants");
         boolean changed = false;
         for (String key : plants.getAllKeys()) {
@@ -295,6 +299,7 @@ public final class PlantService {
             if (!"minecraft:overworld".equals(site.getString("Dimension"))) continue;
             if (com.ruskserver.moveearth_addtional.terrain.SkyIslandClaimAtlas.islandAt(
                     site.getInt("ChunkX"),site.getInt("ChunkZ")) != island) continue;
+            if (from != null && (!site.hasUUID("Owner") || !from.equals(site.getUUID("Owner")))) continue;
             clearCapture(site);
             site.remove("AttackNation");
             site.remove("Starts");

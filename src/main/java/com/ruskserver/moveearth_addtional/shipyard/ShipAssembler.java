@@ -135,7 +135,7 @@ public final class ShipAssembler {
             var blockEntity = level.getBlockEntity(pos);
             boolean supportedPart = state.is(ModBlocks.SHIP_ASSEMBLER.get())
                     || ShipyardPalette.allowed(state, ShipyardPaletteSettings.DEFAULT);
-            if (!supportedPart || !state.getFluidState().isEmpty()
+            if (!supportedPart || state.is(ModBlocks.DEFENSE_FLAG.get()) || !state.getFluidState().isEmpty()
                     || state.getBlock() instanceof PistonHeadBlock || state.getBlock() instanceof BedBlock
                     || state.getBlock() instanceof PistonBaseBlock || !includesOtherHalf(connected, pos, state)
                     || state.hasBlockEntity() && !(blockEntity instanceof VehicleCoreBlockEntity)

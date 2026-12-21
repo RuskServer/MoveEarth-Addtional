@@ -2,6 +2,8 @@ package com.ruskserver.moveearth_addtional.s2.siege;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.ServerSchedule;
+import com.ruskserver.moveearth_addtional.config.S2TerritoryConfig;
+import com.ruskserver.moveearth_addtional.s2.time.OpenTimeService;
 import com.ruskserver.moveearth_addtional.economy.EconomyLedgerSavedData;
 import com.ruskserver.moveearth_addtional.economy.EconomyLedgerSavedData.Account;
 import com.ruskserver.moveearth_addtional.s2.S2Permission;
@@ -28,7 +30,7 @@ import java.util.UUID;
 
 import static com.ruskserver.moveearth_addtional.s2.siege.IslandWarState.Stage;
 
-/** Phase-one trial. Battle execution is connected in phase two. */
+/** Schedules and settles a Siege against one normal sky island. */
 @EventBusSubscriber(modid = Moveearth_addtional.MODID)
 public final class IslandWarService {
     private IslandWarService() {}
@@ -71,6 +73,18 @@ public final class IslandWarService {
             var war = wars.getCompound(key);
             Stage stage = IslandWarState.stage(war, state.opening());
             if (!IslandWarState.ongoing(stage)) continue;
+            if (stage == Stage.ATTACK_SETTLEMENT) {
+                settleVictory(server, ledger, war);
+                continue;
+            }
+            if (stage == Stage.DEFENSE_SETTLEMENT) {
+                settleDefense(server, ledger, war, sieges);
+                continue;
+            }
+            if (stage == Stage.FIGHTING || stage == Stage.INTERMISSION) {
+                advanceBattle(server, ledger, war, stage, now, open, sieges);
+                continue;
+            }
             long day = war.getLong("ReadyOpening");
             long today = now.toLocalDate().toEpochDay();
             boolean windowEnded = war.contains("ReadyDate")
@@ -94,12 +108,97 @@ public final class IslandWarService {
             } else if (stage == Stage.PREPARING || stage == Stage.BATTLE_READY) {
                 if (windowEnded || state.opening() != day || !validTarget(server, war, sieges)) {
                     settle(ledger, war, war.getUUID("Attacker"), Stage.REFUNDED);
-                } else if (stage == Stage.PREPARING && now.toInstant().toEpochMilli() >= war.getLong("StartAt")) {
-                    war.putString("Stage", Stage.BATTLE_READY.name());
-                    ledger.setDirty();
+                } else if (open && now.toInstant().toEpochMilli() >= war.getLong("StartAt")) {
+                    IslandSiegeBattle.begin(ledger, war, server.overworld(), target(server, war), now, false);
+                    announce(server, war, "battle_begin");
                 }
             }
         }
+    }
+
+    private static void advanceBattle(MinecraftServer server, EconomyLedgerSavedData ledger, CompoundTag war,
+                                      Stage stage, ZonedDateTime now, boolean open, SiegeSavedData sieges) {
+        long time = now.toInstant().toEpochMilli();
+        if (war.getLong("BattleSample") >= time / 1000L) return;
+        var core = TerritorySavedData.get(server).coreById(war.getUUID("Core")).orElse(null);
+        if (core == null || !core.nationId().equals(war.getUUID("Defender"))
+                || core.state() != TerritorySavedData.CoreState.ACTIVE
+                || !targetReason(server, sieges, war.getUUID("Attacker"), core).isEmpty()) {
+            finishBattle(server, ledger, war, war.getUUID("Attacker"), Stage.REFUNDED, "battle_cancelled");
+            return;
+        }
+        if (stage == Stage.INTERMISSION) {
+            if (open && ledger.islandWars().opening() >= war.getLong("NextOpening")
+                    && !now.toLocalTime().isBefore(java.time.LocalTime.of(20, 30))
+                    && now.toLocalTime().isBefore(java.time.LocalTime.of(22, 0))) {
+                var island = target(server, war);
+                if (island.status() != TerritorySavedData.SiegeIslandStatus.READY
+                        || !island.core().id().equals(war.getUUID("Core"))) {
+                    finishBattle(server, ledger, war, war.getUUID("Attacker"), Stage.REFUNDED, "battle_cancelled");
+                    return;
+                }
+                var nominalStart = now.toLocalDate().atTime(20, 30).atZone(now.getZone());
+                IslandSiegeBattle.begin(ledger, war, server.overworld(), island, nominalStart, true);
+                announce(server, war, "battle_begin");
+            }
+            return;
+        }
+        war.putLong("BattleSample", time / 1000L);
+        switch (IslandSiegeBattle.update(ledger, war, server.overworld(), time)) {
+            case ACTIVE -> { }
+            case CONTINUE -> {
+                war.putString("Stage", Stage.INTERMISSION.name());
+                war.putLong("NextOpening", ledger.islandWars().opening() + 1L);
+                war.putBoolean("AirControl", false);
+                IslandSiegeBattle.clearHud(war.getUUID("Id"));
+                ledger.setDirty();
+                announce(server, war, "battle_intermission");
+            }
+            case ATTACKER -> {
+                war.putString("Stage", Stage.ATTACK_SETTLEMENT.name());
+                ledger.setDirty();
+                server.overworld().getDataStorage().save();
+                settleVictory(server, ledger, war);
+            }
+            case DEFENDER -> {
+                war.putLong("TruceEnd", OpenTimeService.now(server) + S2TerritoryConfig.peaceTruceTicks());
+                war.putString("Stage", Stage.DEFENSE_SETTLEMENT.name());
+                ledger.setDirty();
+                server.overworld().getDataStorage().save();
+                settleDefense(server, ledger, war, sieges);
+            }
+        }
+    }
+
+    private static void settleDefense(MinecraftServer server, EconomyLedgerSavedData ledger, CompoundTag war,
+                                      SiegeSavedData sieges) {
+        long remaining = Math.max(0, war.getLong("TruceEnd") - OpenTimeService.now(server));
+        sieges.startPeaceTruce(war.getUUID("Attacker"), war.getUUID("Defender"), remaining);
+        server.overworld().getDataStorage().save();
+        finishBattle(server, ledger, war, war.getUUID("Defender"), Stage.LOST, "battle_defended");
+    }
+
+    private static void settleVictory(MinecraftServer server, EconomyLedgerSavedData ledger, CompoundTag war) {
+        UUID attacker = war.getUUID("Attacker");
+        UUID defender = war.getUUID("Defender");
+        int island = war.getInt("Island");
+        if (!TerritorySavedData.get(server).transferSiegeIsland(island, war.getUUID("Core"), defender, attacker)) {
+            finishBattle(server, ledger, war, attacker, Stage.REFUNDED, "battle_cancelled");
+            return;
+        }
+        com.ruskserver.moveearth_addtional.plant.PlantService.transferIslandPlants(server, island, defender, attacker);
+        server.overworld().getDataStorage().save();
+        ledger.islandWars().section("Claims").remove(attacker + ":" + island);
+        finishBattle(server, ledger, war, attacker, Stage.WON, "battle_captured");
+    }
+
+    private static void finishBattle(MinecraftServer server, EconomyLedgerSavedData ledger, CompoundTag war,
+                                     UUID recipient, Stage result, String message) {
+        settle(ledger, war, recipient, result);
+        if (IslandWarState.stage(war, ledger.islandWars().opening()) != result) return;
+        IslandSiegeBattle.clearHud(war.getUUID("Id"));
+        IslandSiegeBattle.releaseFlags(server.overworld(), war);
+        announce(server, war, message);
     }
 
     private static void settle(EconomyLedgerSavedData ledger, CompoundTag war, UUID recipient, Stage result) {
@@ -143,12 +242,24 @@ public final class IslandWarService {
                 if (!IslandWarState.ongoing(stage)) continue;
                 boolean outgoing = entry.getUUID("Attacker").equals(attacker);
                 if (!outgoing && !entry.getUUID("Defender").equals(attacker)) continue;
-                var row = entry.copy();
+                var row = new CompoundTag();
+                row.putUUID("Id", entry.getUUID("Id"));
+                row.putInt("Island", entry.getInt("Island"));
+                row.putLong("Guarantee", entry.getLong("Guarantee"));
+                if (stage == Stage.PREPARING || stage == Stage.BATTLE_READY) row.putLong("StartAt", entry.getLong("StartAt"));
+                if (stage == Stage.FIGHTING) {
+                    row.putLong("BattleEnd", entry.getLong("BattleEnd"));
+                    row.putInt("BattleDay", entry.getInt("BattleDay"));
+                    row.putInt("HeldFlags", entry.getInt("HeldFlags"));
+                    row.putInt("RequiredFlags", IslandSiegeBattle.required(entry.getList("Points",
+                            net.minecraft.nbt.Tag.TAG_COMPOUND).size()));
+                }
                 row.putString("Stage", stage.name());
                 row.putBoolean("Outgoing", outgoing);
                 row.putString("Opponent", nations.nation(entry.getUUID(outgoing ? "Defender" : "Attacker"))
                         .map(NationSavedData.Nation::name).orElse("—"));
-                row.putLong("Wait", Math.max(0, entry.getLong("ReadyOpening") - state.opening()));
+                row.putLong("Wait", Math.max(0, entry.getLong(
+                        stage == Stage.INTERMISSION ? "NextOpening" : "ReadyOpening") - state.opening()));
                 row.putString("StartReason", outgoing && manager ? startReason(server, entry, stage, now, sieges) : "permission");
                 rows.add(row);
             }
@@ -271,11 +382,15 @@ public final class IslandWarService {
     }
 
     private static boolean validTarget(MinecraftServer server, CompoundTag war, SiegeSavedData sieges) {
-        var island = TerritorySavedData.get(server).inspectSiegeIsland(ResourceLocation.parse(war.getString("Dimension")),
-                new ChunkPos(war.getInt("X"), war.getInt("Z")));
+        var island = target(server, war);
         return island.status() == TerritorySavedData.SiegeIslandStatus.READY && island.id() == war.getInt("Island")
                 && island.core().id().equals(war.getUUID("Core")) && island.core().nationId().equals(war.getUUID("Defender"))
                 && targetReason(server, sieges, war.getUUID("Attacker"), island.core()).isEmpty();
+    }
+
+    private static TerritorySavedData.SiegeIsland target(MinecraftServer server, CompoundTag war) {
+        return TerritorySavedData.get(server).inspectSiegeIsland(ResourceLocation.parse(war.getString("Dimension")),
+                new ChunkPos(war.getInt("X"), war.getInt("Z")));
     }
 
     private static String targetReason(MinecraftServer server, SiegeSavedData sieges, UUID attacker,

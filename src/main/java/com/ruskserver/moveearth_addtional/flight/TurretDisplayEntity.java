@@ -1,6 +1,8 @@
 package com.ruskserver.moveearth_addtional.flight;
 
 import com.ruskserver.moveearth_addtional.s2.governance.DeploymentRegister;
+import com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle;
+import com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle.DefenseSupply;
 import com.ruskserver.moveearth_addtional.block.ModBlocks;
 import com.ruskserver.moveearth_addtional.block.entity.ModBlockEntities;
 import com.ruskserver.moveearth_addtional.industry.MachineTracking;
@@ -165,8 +167,14 @@ public final class TurretDisplayEntity extends BlockEntity implements MachineTra
             combat.reset();
             return;
         }
+        var defense = IslandSiegeBattle.defenseSupply(world, worldPosition, nation, installed);
+        if (defense == DefenseSupply.STOPPED) {
+            combat.reset();
+            return;
+        }
+        boolean emergency = defense == DefenseSupply.EMERGENCY;
         var facing = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
-        if (Math.floorMod(now + worldPosition.asLong(), 20) == 0 && charge < cost() * 8) {
+        if (!emergency && Math.floorMod(now + worldPosition.asLong(), 20) == 0 && charge < cost() * 8) {
             int received = supply.draw(world, worldPosition, facing.getOpposite(), steam(), cost() * 8 - charge);
             if (received > 0) {
                 charge += received;
@@ -175,7 +183,8 @@ public final class TurretDisplayEntity extends BlockEntity implements MachineTra
         }
         if (mounted.isEmpty() || design == null || owner == null) return;
         var actor = world.getServer().getPlayerList().getPlayer(owner);
-        if (rounds.isEmpty() || charge < cost() || actor == null || actor.serverLevel() != world || !actor.isAlive() || actor.isSpectator()) {
+        if (!emergency && (rounds.isEmpty() || charge < cost())
+                || actor == null || actor.serverLevel() != world || !actor.isAlive() || actor.isSpectator()) {
             combat.reset();
             if (heading != 0 || elevation != 0) {
                 heading = elevation = 0;
@@ -183,11 +192,14 @@ public final class TurretDisplayEntity extends BlockEntity implements MachineTra
             }
             return;
         }
-        var result = combat.step(world, worldPosition, facing, actor, nation, design, rounds, now >= readyAt);
+        var result = combat.step(world, worldPosition, facing, actor, nation, design,
+                emergency ? ItemStack.EMPTY : rounds, now >= readyAt);
         if (result.fired()) {
-            rounds.shrink(1);
-            charge -= cost();
-            readyAt = design.nextShotAt(now);
+            if (!emergency) {
+                rounds.shrink(1);
+                charge -= cost();
+            }
+            readyAt = emergency ? now + Math.max(1, design.interval() * 2 / 3) : design.nextShotAt(now);
             setChanged();
         }
         if (Math.abs(heading - result.heading()) > .5f || Math.abs(elevation - result.elevation()) > .25f) {

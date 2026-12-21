@@ -28,6 +28,9 @@ public class ModBlocks {
                     .lightLevel(state -> 9)
                     .requiresCorrectToolForDrops()
             ));
+    public static final DeferredHolder<Block, DefenseFlagBlock> DEFENSE_FLAG = BLOCKS.register("defense_flag",
+            () -> new DefenseFlagBlock(BlockBehaviour.Properties.of().noOcclusion()
+                    .strength(4F, 12F).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)));
     public static final DeferredHolder<Block, PrisonIntakeBlock> PRISON_INTAKE = BLOCKS.register("prison_intake",
             () -> new PrisonIntakeBlock(BlockBehaviour.Properties.of()
                     .strength(8.0F, 1200.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()

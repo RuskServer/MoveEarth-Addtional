@@ -114,11 +114,19 @@ final class IslandWarHubView {
         if (war.hasUUID("Id")) {
             line(g, font, r, 25, target(war), TEXT);
             line(g, font, r, 39, label("stage_" + war.getString("Stage").toLowerCase(Locale.ROOT)), GOLD);
-            if (war.getLong("Wait") > 0) line(g, font, r, 53, label("waiting_days", war.getLong("Wait")), MUTED);
+            if (war.getLong("BattleEnd") > 0) {
+                line(g, font, r, 53, label("battle_ends", war.getInt("BattleDay"),
+                        JST.format(Instant.ofEpochMilli(war.getLong("BattleEnd")))), MUTED);
+            } else if ("INTERMISSION".equals(war.getString("Stage"))) {
+                line(g, font, r, 53, label("battle_resume"), MUTED);
+            } else if (war.getLong("Wait") > 0) line(g, font, r, 53, label("waiting_days", war.getLong("Wait")), MUTED);
             else if (war.getLong("StartAt") > 0)
                 line(g, font, r, 53, label("starts_at", JST.format(Instant.ofEpochMilli(war.getLong("StartAt")))), MUTED);
             else if (refusal(war).isEmpty()) line(g, font, r, 53, label("start_hours"), MUTED);
             line(g, font, r, 67, label("guarantee", war.getLong("Guarantee")), MUTED);
+            if (war.getInt("RequiredFlags") > 0) {
+                line(g, font, r, 81, label("battle_flags", war.getInt("HeldFlags"), war.getInt("RequiredFlags")), TEXT);
+            }
         } else {
             line(g, font, r, 27, label(error.isEmpty() ? view == null ? "loading" : "no_wars" : error), MUTED);
             if (view != null && error.isEmpty()) line(g, font, r, 45, label("map_hint"), MUTED);
@@ -129,7 +137,7 @@ final class IslandWarHubView {
         if (canChooseIsland(war)) {
             drawButton(g, font, map, label("map"), ACCENT, map.contains(mx, my), true);
         }
-        if (war.hasUUID("Id") && war.getBoolean("Outgoing")) {
+        if ("READY".equals(war.getString("Stage")) && war.getBoolean("Outgoing")) {
             String reason = refusal(war);
             drawButton(g, font, start, label("action_start"), GOLD, start.contains(mx, my), reason.isEmpty());
             if (!reason.isEmpty() && !hasModal() && start.contains(mx, my))
@@ -145,7 +153,8 @@ final class IslandWarHubView {
             WorldMapClient.openClaims(game, parent);
             return true;
         }
-        if (startButton(r).contains(mx, my) && war.getBoolean("Outgoing") && refusal(war).isEmpty()) {
+        if ("READY".equals(war.getString("Stage")) && startButton(r).contains(mx, my)
+                && war.getBoolean("Outgoing") && refusal(war).isEmpty()) {
             confirmation = war.copy();
         }
         return true;

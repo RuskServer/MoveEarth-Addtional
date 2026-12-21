@@ -1,0 +1,11 @@
+{
+  "loader": "neoforge:obj",
+  "model": "moveearth_addtional:models/block/defense_flag/contested.obj",
+  "automatic_culling": false,
+  "flip_v": false,
+  "shade_quads": true,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "minecraft:block/stone_bricks"
+  }
+}

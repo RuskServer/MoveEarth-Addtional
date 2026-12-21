@@ -1,0 +1,27 @@
+newmtl stone_plinth
+Kd 1 1 1
+map_Kd minecraft:block/stone_bricks
+
+newmtl stone_top
+Kd 1 1 1
+map_Kd minecraft:block/smooth_stone
+
+newmtl blue_gray_cast_iron
+Kd 1 1 1
+map_Kd minecraft:block/polished_deepslate
+
+newmtl recessed_steel
+Kd 1 1 1
+map_Kd minecraft:block/polished_blackstone
+
+newmtl iron_edge
+Kd 1 1 1
+map_Kd minecraft:block/iron_block
+
+newmtl muted_brass
+Kd 1 1 1
+map_Kd minecraft:block/stripped_spruce_log
+
+newmtl cloth
+Kd 1 1 1
+map_Kd moveearth_addtional:block/defense_flag/attacker

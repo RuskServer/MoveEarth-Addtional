@@ -108,6 +108,10 @@ public final class FlightGunImpacts {
         if (SiegeService.blocksTerrainAttack(attack, level, pos)
                 || impact.target().hull() != null && SiegeService.blocksTerrainAttack(attack, level, impact.worldCell())) return;
 
+        if (state.is(com.ruskserver.moveearth_addtional.block.ModBlocks.TERRITORY_CORE.get())
+                && com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle.hitFortification(
+                level, pos, nation, impact.wear().direct())) return;
+
         var earlier = damage.get(impact.target());
         int prior = earlier != null && earlier.original() == state ? earlier.points() : 0;
         if (impact.wear().direct() < durability - prior) {

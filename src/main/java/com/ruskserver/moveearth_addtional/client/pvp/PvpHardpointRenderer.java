@@ -22,9 +22,9 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 public final class PvpHardpointRenderer {
     private static final double MAX_RENDER_DISTANCE_SQUARED = 192.0D * 192.0D;
     private static final double MAX_MARKER_DISTANCE = 192.0D;
-    private static final double RAIL_WIDTH = 0.10D;
-    private static final double RAIL_HEIGHT = 0.055D;
-    private static final double FLOOR_OFFSET = 0.035D;
+    static final double RAIL_WIDTH = 0.10D;
+    static final double RAIL_HEIGHT = 0.055D;
+    static final double FLOOR_OFFSET = 0.035D;
 
     private PvpHardpointRenderer() {
     }
@@ -127,7 +127,7 @@ public final class PvpHardpointRenderer {
                 red, green, blue, 0.72F);
     }
 
-    private static void renderBox(PoseStack poseStack, MultiBufferSource buffers, Vec3 camera, AABB worldBox,
+    static void renderBox(PoseStack poseStack, MultiBufferSource buffers, Vec3 camera, AABB worldBox,
                                   float red, float green, float blue, float alpha) {
         DebugRenderer.renderFilledBox(poseStack, buffers,
                 worldBox.move(-camera.x, -camera.y, -camera.z), red, green, blue, alpha);

@@ -32,6 +32,10 @@ public final class SkyIslandClaimAtlas {
         return index < 0 ? 0 : Layout.ISLANDS[index];
     }
 
+    public static int surfaceTopAt(int x, int z) {
+        return index(x, z) < 0 ? 0 : SkyIslandColumns.top(x + HALF, z + HALF);
+    }
+
     public static int capitalId(int x, int z) {
         return -1 - index(x, z);
     }

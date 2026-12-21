@@ -77,6 +77,7 @@
     "minecraft:vault": "storage",
     "minecraft:white_shulker_box": "storage",
     "minecraft:yellow_shulker_box": "storage",
+    "moveearth_addtional:defense_flag": "world_infrastructure",
     "moveearth_addtional:blaze_processing_machine": "world_infrastructure",
     "moveearth_addtional:diamond_deposit_block": "world_infrastructure",
     "moveearth_addtional:emerald_deposit_block": "world_infrastructure",

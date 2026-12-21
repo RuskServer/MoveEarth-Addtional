@@ -104,6 +104,8 @@ public final class PeaceTerritoryShieldService {
                 ? origin.snapshot().nationId()
                 : source.actor() != null ? nations.nationIdFor(source.actor()).orElse(null) : source.nation();
         if(com.ruskserver.moveearth_addtional.plant.PlantService.combat(victim.serverLevel(),position,home,attackingNation))return false;
+        if (com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle.opposingSides(
+                victim.serverLevel(), position, home, attackingNation)) return false;
         if (!PeaceTerritoryShieldPolicy.blocks(victim.getUUID(), home, land, source.actor(), attackingNation,
                 true, false, false, false)) return false;
         boolean combat = SiegeSavedData.get(victim.server).combatAt(victim.server, home, dimension, position,

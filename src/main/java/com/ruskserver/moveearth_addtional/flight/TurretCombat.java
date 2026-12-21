@@ -3,6 +3,7 @@ package com.ruskserver.moveearth_addtional.flight;
 import com.ruskserver.lunar.api.LunarShips;
 import com.ruskserver.moveearth_addtional.industry.network.ConduitNetwork;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
+import com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle;
 import com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import net.minecraft.core.BlockPos;
@@ -100,14 +101,16 @@ final class TurretCombat {
                         }
                     }
                 }
-                if (hostile(nation, other, nations.relation(nation, other)))
+                if (hostile(nation, other, nations.relation(nation, other))
+                        || IslandSiegeBattle.opposingSides(world, root, nation, other))
                     candidates.add(new Candidate(id, center, null, 0));
             }
             for (var player : world.players()) {
                 if (player == actor || player.isCreative() || player.isSpectator() || !player.isAlive()
                         || player.position().distanceToSqr(origin) > (RANGE + 8) * (RANGE + 8)) continue;
                 var other = nations.nationIdFor(player.getUUID()).orElse(null);
-                if (!hostile(nation, other, nations.relation(nation, other))) continue;
+                if (!hostile(nation, other, nations.relation(nation, other))
+                        && !IslandSiegeBattle.opposingSides(world, root, nation, other)) continue;
                 if (remind) warn(world, player, origin, player.getUUID().equals(focused));
                 if (player.getVehicle() instanceof FlightSeat || !world.getServer().isPvpAllowed()
                         || !actor.canHarmPlayer(player)) continue;

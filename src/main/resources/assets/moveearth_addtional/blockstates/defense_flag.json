@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "control=0,facing=north": {
+      "model": "moveearth_addtional:block/defense_flag_defender"
+    },
+    "control=0,facing=east": {
+      "model": "moveearth_addtional:block/defense_flag_defender",
+      "y": 90
+    },
+    "control=0,facing=south": {
+      "model": "moveearth_addtional:block/defense_flag_defender",
+      "y": 180
+    },
+    "control=0,facing=west": {
+      "model": "moveearth_addtional:block/defense_flag_defender",
+      "y": 270
+    },
+    "control=1,facing=north": {
+      "model": "moveearth_addtional:block/defense_flag_contested"
+    },
+    "control=1,facing=east": {
+      "model": "moveearth_addtional:block/defense_flag_contested",
+      "y": 90
+    },
+    "control=1,facing=south": {
+      "model": "moveearth_addtional:block/defense_flag_contested",
+      "y": 180
+    },
+    "control=1,facing=west": {
+      "model": "moveearth_addtional:block/defense_flag_contested",
+      "y": 270
+    },
+    "control=2,facing=north": {
+      "model": "moveearth_addtional:block/defense_flag_attacker"
+    },
+    "control=2,facing=east": {
+      "model": "moveearth_addtional:block/defense_flag_attacker",
+      "y": 90
+    },
+    "control=2,facing=south": {
+      "model": "moveearth_addtional:block/defense_flag_attacker",
+      "y": 180
+    },
+    "control=2,facing=west": {
+      "model": "moveearth_addtional:block/defense_flag_attacker",
+      "y": 270
+    }
+  }
+}

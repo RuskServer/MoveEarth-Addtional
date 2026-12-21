@@ -51,6 +51,15 @@ public final class TerritoryCoreEvents {
         NationSavedData data = NationSavedData.get(player.server);
         java.util.UUID playerNation = data.nationIdFor(player.getUUID()).orElse(null);
         if (event.getLevel() instanceof ServerLevel level
+                && com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle.protectsBlock(level, event.getPos(), true)) {
+            if (!player.isCreative() && SiegeService.attackBlockReason(player, level, event.getPos()) == null
+                    && com.ruskserver.moveearth_addtional.s2.combat.RealPlayers.real(player) != null) {
+                com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle.hitFortification(level, event.getPos(), playerNation, 8);
+            }
+            event.setCanceled(true);
+            return;
+        }
+        if (event.getLevel() instanceof ServerLevel level
                 && playerNation != null && !playerNation.equals(core.nationId())) {
             SiegeService.recordAttack(player, level, event.getPos(), false);
         }

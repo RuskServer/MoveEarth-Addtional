@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["WBW", " B ", "SSS"],
+  "key": {
+    "W": {"tag": "minecraft:wool"},
+    "B": {"item": "moveearth_addtional:bronze_ingot"},
+    "S": {"item": "minecraft:stone_bricks"}
+  },
+  "result": {"id": "moveearth_addtional:defense_flag", "count": 1}
+}

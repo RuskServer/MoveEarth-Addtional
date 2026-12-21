@@ -13,6 +13,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.UUID;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import com.ruskserver.moveearth_addtional.client.pvp.SiegeFlagRenderer;
 
 public final class IslandWarPackets {
     private IslandWarPackets() {}
@@ -40,6 +43,37 @@ public final class IslandWarPackets {
                             new View(id, IslandWarService.act(player, action, dimension, chunk, reference, price)));
                 }
             });
+        }
+    }
+
+    public record Flag(BlockPos pos, boolean attacker, boolean contested) {}
+
+    public record Flags(UUID war, ResourceLocation dimension, boolean attacking, List<Flag> points)
+            implements CustomPacketPayload {
+        public static final Type<Flags> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
+                Moveearth_addtional.MODID, "island_war_flags"));
+        public static final StreamCodec<FriendlyByteBuf, Flags> CODEC = StreamCodec.of((buf, data) -> {
+            buf.writeUUID(data.war);
+            buf.writeResourceLocation(data.dimension);
+            buf.writeBoolean(data.attacking);
+            buf.writeCollection(data.points, (out, flag) -> {
+                out.writeBlockPos(flag.pos);
+                out.writeBoolean(flag.attacker);
+                out.writeBoolean(flag.contested);
+            });
+        }, buf -> new Flags(buf.readUUID(), buf.readResourceLocation(), buf.readBoolean(),
+                buf.readList(in -> new Flag(in.readBlockPos(), in.readBoolean(), in.readBoolean()))));
+
+        @Override public Type<Flags> type() { return TYPE; }
+
+        public void handle(IPayloadContext context) {
+            context.enqueueWork(() -> SiegeFlagRenderer.receive(this));
+        }
+
+        static void send(ServerPlayer player, UUID war, boolean attacking, List<Flag> points) {
+            if (player.connection.hasChannel(TYPE)) {
+                PacketDistributor.sendToPlayer(player, new Flags(war, player.level().dimension().location(), attacking, points));
+            }
         }
     }
 

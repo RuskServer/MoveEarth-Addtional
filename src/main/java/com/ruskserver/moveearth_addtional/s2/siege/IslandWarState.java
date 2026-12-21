@@ -5,6 +5,8 @@ import net.minecraft.nbt.CompoundTag;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.UUID;
+import java.util.Arrays;
+import java.util.List;
 
 import static com.ruskserver.moveearth_addtional.ServerSchedule.OPEN_HOUR;
 import static com.ruskserver.moveearth_addtional.ServerSchedule.SIEGE_START_CUTOFF_HOUR;
@@ -58,7 +60,7 @@ public final class IslandWarState {
         return 60 + Math.clamp((int) Math.floor((blocks - 2_000d) / 256d), 0, 30);
     }
 
-    enum Stage { NEGOTIATING, READY, PREPARING, BATTLE_READY, REFUNDED, FORFEITED }
+    enum Stage { NEGOTIATING, READY, PREPARING, BATTLE_READY, FIGHTING, INTERMISSION, ATTACK_SETTLEMENT, DEFENSE_SETTLEMENT, WON, LOST, REFUNDED, FORFEITED }
 
     static Stage stage(CompoundTag war, long opening) {
         Stage stage = Stage.valueOf(war.getString("Stage"));
@@ -66,13 +68,48 @@ public final class IslandWarState {
     }
 
     boolean reservesCore(UUID core) {
-        if (!data.contains("Wars")) return false;
+        return forCore(core) != null;
+    }
+
+    CompoundTag forCore(UUID core) {
+        if (!data.contains("Wars")) return null;
         var wars = section("Wars");
         for (String key : wars.getAllKeys()) {
             var war = wars.getCompound(key);
-            if (war.hasUUID("Core") && core.equals(war.getUUID("Core")) && ongoing(stage(war, opening()))) return true;
+            if (war.hasUUID("Core") && core.equals(war.getUUID("Core")) && ongoing(stage(war, opening()))) return war;
         }
-        return false;
+        return null;
+    }
+
+    List<Long> flags(UUID core) {
+        return Arrays.stream(section("DefenseFlags").getLongArray(core.toString())).boxed().toList();
+    }
+
+    boolean putFlag(UUID core, long pos) {
+        var flags = section("DefenseFlags");
+        String key = core.toString();
+        long[] current = flags.getLongArray(key);
+        if (current.length >= IslandSiegeBattle.MAX_FLAGS || Arrays.stream(current).anyMatch(value -> value == pos)) {
+            return false;
+        }
+        long[] next = Arrays.copyOf(current, current.length + 1);
+        next[current.length] = pos;
+        flags.putLongArray(key, next);
+        return true;
+    }
+
+    boolean removeFlag(long pos) {
+        var flags = section("DefenseFlags");
+        boolean changed = false;
+        for (String key : List.copyOf(flags.getAllKeys())) {
+            long[] current = flags.getLongArray(key);
+            long[] next = Arrays.stream(current).filter(value -> value != pos).toArray();
+            if (current.length == next.length) continue;
+            if (next.length == 0) flags.remove(key);
+            else flags.putLongArray(key, next);
+            changed = true;
+        }
+        return changed;
     }
 
     public boolean blocksDisband(UUID nation) {
@@ -86,6 +123,6 @@ public final class IslandWarState {
     }
 
     static boolean ongoing(Stage stage) {
-        return stage != Stage.REFUNDED && stage != Stage.FORFEITED;
+        return stage != Stage.REFUNDED && stage != Stage.FORFEITED && stage != Stage.WON && stage != Stage.LOST;
     }
 }

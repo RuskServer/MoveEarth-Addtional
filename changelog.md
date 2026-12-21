@@ -1,7 +1,23 @@
-# v4.0 provisional changelog (through 4.0.0-dev.442-industry-balance)
+# v4.0 provisional changelog (through 4.0.0-dev.445-siege-beacons)
 
 Updated: 2026-12-21. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.445-siege-beacons
+
+- Show participating players a terrain-following capture circle and a thin, depth-tested sky beam at each active Siege flag. Update both server and client to see the markers.
+
+## 4.0.0-dev.444-defense-flag-mip
+
+- Pad the Defense Flag fabric textures to preserve the block texture atlas mip level.
+
+## 4.0.0-dev.443-island-battle
+
+- Add placeable Defense Flags to normal claimed islands. During an island Siege, infantry can capture or retake flags. Contested flags pause capture.
+- Start the battle after preparation. Holding half the flags and controlling the island airspace unlocks core fortification damage, followed by five minutes of infantry occupation.
+- Stop defending turrets assigned to captured flags. Retaking a flag briefly reactivates existing turrets without consuming ammunition or power.
+- Show objectives and the frontline collapse timer in a boss bar and battle timing in the War tab. Carry held flags and fortification damage into an eligible second battle.
+- Settle normal island victories with a territory transfer and guarantee return. On a successful defense, transfer the guarantee to the defenders and apply a truce.
 
 ## 4.0.0-dev.442-industry-balance
 
