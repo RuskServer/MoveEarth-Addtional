@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.458-shell-damage)
+# v4.0 provisional changelog (through 4.0.0-dev.459-deck-gravity)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.459-deck-gravity
+
+- Lunar 0.20.49 keeps crew movement, jumping and gravity aligned with the deck during rolls. Restore world gravity and inherit hull velocity when walking off the edge. Update both client and server.
 
 ## 4.0.0-dev.458-shell-damage
 

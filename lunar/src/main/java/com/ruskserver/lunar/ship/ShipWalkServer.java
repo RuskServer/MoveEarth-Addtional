@@ -27,7 +27,7 @@ public final class ShipWalkServer {
         var ship = ShipServer.find(player.serverLevel(), hint.frame.generation());
         if (ship == null || !anchor.equals(ship.layout.origin()) || ship.frame == hint.frame.tick()) return packet;
         var previous = ship.aimedPoses.get(hint.frame.tick());
-        if (previous == null || !ShipEntityCollision.supported(player, new Ship.State(ship.pose, ship.layout), player.position()))
+        if (previous == null || !ShipMotion.aboveDeck(player))
             return packet;
         var reported = new Vec3(packet.getX(0), packet.getY(0), packet.getZ(0));
         var target = ShipWalk.transfer(previous, ship.pose, reported);

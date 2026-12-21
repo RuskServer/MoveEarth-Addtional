@@ -41,20 +41,32 @@ class ShipWalkTest {
     @Test void tiltKeepsTheStrideLengthAndShiftsTheEyesAroundTheFeet() {
         var p = roll(28);
         var up = ShipWalk.up(p);
-        var stride = ShipWalk.stride(new Vec3(.2, -.08, 0), up);
+        var stride = ShipWalk.controls(up, new Vec3(0, 0, 1), 0).world(new Vec3(.2, 0, 0));
         assertEquals(.2, stride.x / up.y, 1e-8);
         var eye = p.toWorld(0, 0, 0).add(0, 1.62, 0).add(ShipWalk.offset(up, 1.62));
         assertEquals(0, eye.distanceTo(p.toWorld(0, 1.62, 0)), 1e-8);
     }
 
-    @Test void downhillSlipGrowsUntilTheFloorStopsSupportingThePlayer() {
-        assertEquals(Vec3.ZERO, ShipWalk.slide(ShipWalk.up(roll(30))));
-        double first = ShipWalk.slide(ShipWalk.up(roll(35))).x;
-        assertTrue(first < 0 && ShipWalk.slide(ShipWalk.up(roll(50))).x < first);
-        assertTrue(ShipWalk.slide(ShipWalk.up(roll(-50))).x > 0);
-        assertTrue(ShipWalk.up(roll(52)).y < ShipWalk.WALKABLE);
-        assertEquals(Vec3.ZERO, ShipWalk.slide(ShipWalk.up(roll(180))));
-        var jump = new Vec3(.2, .42, .1);
-        assertEquals(jump, ShipWalk.stride(jump, ShipWalk.up(roll(45))));
+    @Test void mouseAndStrafeUseTheSameFrameWhenInverted() {
+        var forward = new Vec3(0, 0, 1);
+        for (var degrees : new int[]{0, 90, 180, 270}) {
+            var up = ShipWalk.up(roll(degrees));
+            var controls = ShipWalk.controls(up, forward, 0);
+            assertEquals(0, controls.world(new Vec3(-1, 0, 0)).distanceTo(
+                    controls.turn(forward, Math.PI / 2, 0)), 1e-8);
+            assertEquals(.5, controls.turn(forward, 0, -Math.PI / 6).dot(up), 1e-8);
+        }
+    }
+
+    @Test void gravityAndJumpFollowTheDeckThroughAFullRoll() {
+        for (int angle = 0; angle <= 360; angle += 5) {
+            var pose = roll(angle);
+            var up = ShipWalk.up(pose);
+            var controls = ShipWalk.controls(up, new Vec3(0, 0, 1), 0);
+            assertEquals(0, up.scale(-.08).distanceTo(controls.world(new Vec3(0, -.08, 0))), 1e-8);
+            var jump = new Vec3(.2, .42, .1);
+            assertEquals(0, controls.input(controls.world(jump)).distanceTo(jump), 1e-8);
+            assertEquals(.42, controls.world(jump).dot(up), 1e-8);
+        }
     }
 }

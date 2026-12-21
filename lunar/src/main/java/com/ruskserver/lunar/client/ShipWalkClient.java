@@ -110,7 +110,7 @@ public final class ShipWalkClient {
         var left = Vec3.directionFromRotation(0, event.getYaw() - 90);
         var up = Vec3.directionFromRotation(event.getPitch() - 90, event.getYaw());
         double vertical = frame.up.dot(up);
-        if (vertical > .1) event.setRoll(event.getRoll() - (float)Math.toDegrees(Math.atan2(frame.up.dot(left), vertical)));
+        if (Math.abs(vertical) + Math.abs(frame.up.dot(left)) > 1e-5) event.setRoll(event.getRoll() - (float)Math.toDegrees(Math.atan2(frame.up.dot(left), vertical)));
     }
 
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)

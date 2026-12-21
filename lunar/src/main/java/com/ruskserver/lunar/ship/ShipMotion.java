@@ -39,7 +39,42 @@ public final class ShipMotion {
     private static final ThreadLocal<java.util.Map<Player, Ship.Pose>> WALK =
         ThreadLocal.withInitial(java.util.WeakHashMap::new);
 
+    private record Step(Vec3 velocity, Vec3 input, Vec3 actual) {}
+    private static final ThreadLocal<java.util.Map<Player, Step>> STEPS =
+        ThreadLocal.withInitial(java.util.WeakHashMap::new);
+
     private ShipMotion() {}
+
+    private static ShipWalk.Controls controls(Player player) {
+        return ShipWalk.controls(ShipWalk.up(WALK.get().get(player)), player.getLookAngle(), player.getYRot());
+    }
+
+    public static boolean turnOnDeck(Player player, double horizontal, double vertical) {
+        if (!player.isLocalPlayer() || walkingOn(player) == null || !WALK.get().get(player).tilted()) return false;
+        var look = controls(player).turn(player.getLookAngle(),
+                Math.toRadians(horizontal * .15), Math.toRadians(vertical * .15));
+        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float) Math.toDegrees(Math.atan2(-look.y, look.horizontalDistance()));
+        float change = net.minecraft.util.Mth.wrapDegrees(yaw - player.getYRot());
+        player.yRotO += change;
+        player.xRotO += pitch - player.getXRot();
+        player.setYRot(player.getYRot() + change);
+        player.setXRot(pitch);
+        return true;
+    }
+
+    public static boolean aboveDeck(Player player) {
+        var anchor = walkingOn(player);
+        if (anchor == null) return false;
+        for (var state : states(player, player.getBoundingBox().inflate(ShipWalk.JUMP_CLEARANCE))) {
+            if (anchor.equals(state.layout().origin())) return aboveDeck(player, state);
+        }
+        return false;
+    }
+
+    private static boolean aboveDeck(Player player, Ship.State state) {
+        return Double.isFinite(ShipEntityCollision.supportDistance(player, state, player.position(), ShipWalk.JUMP_CLEARANCE));
+    }
 
     public static BlockPos walkingOn(Player player) {
         if (!WALK.get().containsKey(player) || player.isPassenger() || player.isSpectator()
@@ -55,7 +90,6 @@ public final class ShipMotion {
     public interface CarryBaseline {
         void lunar$carried(Vec3 delta);
     }
-
 
     private static List<Ship.State> states(Entity entity, AABB path) {
         if (entity.level() instanceof ServerLevel level) {
@@ -83,8 +117,10 @@ public final class ShipMotion {
 
     public static boolean hasSupportAt(Player player, double x, double z, double depth) {
         depth = Math.max(.001, depth);
-        Vec3 position = player.position().add(x, 0, z);
-        AABB path = player.getBoundingBox().move(x, 0, z).expandTowards(0, -depth, 0).inflate(.001);
+        var offset = new Vec3(x, 0, z);
+        if (player.isLocalPlayer() && walkingOn(player) != null) offset = controls(player).world(offset);
+        Vec3 position = player.position().add(offset);
+        AABB path = player.getBoundingBox().move(offset).inflate(depth).inflate(.001);
         for (Ship.State shipState : states(player, path)) {
             if (Double.isFinite(ShipEntityCollision.supportDistance(player, shipState, position, depth))) return true;
         }
@@ -94,9 +130,20 @@ public final class ShipMotion {
     public static Vec3 collide(Entity entity, Vec3 requested, Vec3 resolved) {
         if (entity.noPhysics || entity.isSpectator() || entity.isPassenger() || entity instanceof Projectile
             || requested.lengthSqr() < 1e-14) return resolved;
-        if (entity instanceof Player player && player.isLocalPlayer() && walkingOn(player) != null
-                && requested.equals(resolved) && requested.y <= 0) {
-            requested = resolved = ShipWalk.stride(requested, ShipWalk.up(WALK.get().get(player)));
+        if (entity instanceof Player player && walkingOn(player) != null) {
+            var anchor = walkingOn(player);
+            boolean local = player.isLocalPlayer() && SELF.get() == player;
+            var frame = controls(player);
+            Vec3 world = local ? frame.world(requested) : requested;
+            var nearby = states(player, player.getBoundingBox().expandTowards(world).inflate(2));
+            for (var state : nearby) {
+                if (!anchor.equals(state.layout().origin())) continue;
+                var moved = ShipEntityCollision.deckMove(player, state, world);
+                var others = nearby.stream().filter(other -> other != state).toList();
+                var actual = ShipEntityCollision.carry(player, others, moved);
+                if (local) STEPS.get().put(player, new Step(player.getDeltaMovement(), requested, frame.input(actual)));
+                return actual;
+            }
         }
         double step = entity.maxUpStep();
         AABB path = entity.getBoundingBox().expandTowards(requested).inflate(.02, step + .1, .02);
@@ -262,7 +309,15 @@ public final class ShipMotion {
         boolean sleeping = entity instanceof Player player && player.isSleeping();
         BlockPos previousSupport = SUPPORT.get().get(entity);
         double closest = Double.POSITIVE_INFINITY;
-        if (entity.getDeltaMovement().y <= .08 || sleeping) {
+        if (entity instanceof Player rider && walkingOn(rider) != null) {
+            for (var transit : transits) {
+                if (transit.before().layout().origin().equals(previousSupport) && aboveDeck(rider, transit.before())) {
+                    attached = transit;
+                    break;
+                }
+            }
+        }
+        if (attached == null && (entity.getDeltaMovement().y <= .08 || sleeping)) {
             for (Ship.Transit transit : transits) {
                 Ship.State previous = transit.before();
                 boolean atBed = sleeping && previous.layout().storage() != null && ((Player) entity).getSleepingPos()
@@ -286,7 +341,8 @@ public final class ShipMotion {
             boolean terrain = entity instanceof Player && !sleeping
                     && ShipEntityCollision.terrainSupports(entity, entity.getBoundingBox());
             boolean walk = entity instanceof Player && !sleeping && !terrain
-                    && ShipWalk.up(next.pose()).y >= ShipWalk.WALKABLE;
+                    && (previous.layout().origin().equals(previousSupport) && WALK.get().containsKey((Player) entity)
+                        || ShipWalk.up(next.pose()).y >= ShipWalk.WALKABLE);
             boolean boarding = walk && (!previous.layout().origin().equals(previousSupport)
                     || !WALK.get().containsKey((Player) entity));
             SUPPORT.get().put(entity, previous.layout().origin());
@@ -331,7 +387,8 @@ public final class ShipMotion {
         } else {
             // A different ship can advance while this one waits for its physics worker.
             if (previousSupport != null && transits.stream().noneMatch(t -> previousSupport.equals(t.before().layout().origin()))
-                    && entity instanceof Player p && supported(p)) return;
+                    && entity instanceof Player p && (aboveDeck(p) || supported(p))) return;
+            if (entity instanceof Player player && walkingOn(player) != null) leave(player);
             SUPPORT.get().remove(entity);
             if (entity instanceof Player player) WALK.get().remove(player);
         }
@@ -365,16 +422,47 @@ public final class ShipMotion {
         SUPPORT.get().remove(player);
     }
 
+    private static final ThreadLocal<Player> SELF = new ThreadLocal<>();
+
+    public static void beginMovement(Player player, boolean self) {
+        if (self && player.isLocalPlayer() && walkingOn(player) != null) SELF.set(player);
+    }
+
+    private static void leave(Player player) {
+        var velocity = MOMENTUM.get().get(player);
+        var relative = player.getDeltaMovement();
+        if (player.isLocalPlayer() && walkingOn(player) != null) relative = controls(player).world(relative);
+        clear(player);
+        if (velocity != null && (!player.onGround() || !ShipEntityCollision.terrainSupports(player, player.getBoundingBox())))
+            player.setDeltaMovement(relative.add(velocity));
+    }
+
     public static void finishMovement(Player player) {
-        Vec3 velocity = MOMENTUM.get().get(player);
-        if (velocity == null) return;
+        if (SELF.get() == player) SELF.remove();
+        var step = STEPS.get().remove(player);
+        if (step != null) {
+            // Entity.move compared world displacement to upright input. Restore its flags
+            // and velocity in the frame used by vanilla jump, friction and gravity.
+            boolean vertical = Math.abs(step.input.y - step.actual.y) > 1e-6;
+            boolean horizontal = step.input.subtract(step.actual).horizontalDistanceSqr() > 1e-10;
+            player.horizontalCollision = horizontal;
+            player.verticalCollision = vertical;
+            player.verticalCollisionBelow = vertical && step.input.y < 0;
+            player.setOnGround(player.verticalCollisionBelow || step.input.y <= 0 && supported(player));
+            var v = step.velocity;
+            player.setDeltaMovement(horizontal ? step.actual.x : v.x, vertical ? 0 : v.y, horizontal ? step.actual.z : v.z);
+        }
+        if (!MOMENTUM.get().containsKey(player)) return;
         if (player.isSpectator() || player.isPassenger() || player.getAbilities().flying || !player.isAlive()) {
             clear(player);
             return;
         }
-        if (player.getDeltaMovement().y <= .08 && supported(player)) return;
-        clear(player);
-        if (!player.onGround()) player.setDeltaMovement(player.getDeltaMovement().add(velocity));
+        if (aboveDeck(player)) {
+            player.fallDistance = 0;
+            return;
+        }
+        if (walkingOn(player) == null && player.getDeltaMovement().y <= .08 && supported(player)) return;
+        leave(player);
     }
 
     private static Ship.State state(Player player) {

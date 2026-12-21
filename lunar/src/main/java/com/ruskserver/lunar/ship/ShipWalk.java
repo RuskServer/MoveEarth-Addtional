@@ -6,7 +6,7 @@ import net.minecraft.world.phys.Vec3;
 /** Transform feet (not the centre of the vanilla player box) between ship frames. */
 public final class ShipWalk {
     public static final double WALKABLE = .62;
-    private static final double GRIP = Math.cos(Math.toRadians(30));
+    static final double JUMP_CLEARANCE = 2.0;
     private ShipWalk() {}
 
     public static Vec3 up(Ship.Pose pose) {
@@ -31,20 +31,35 @@ public final class ShipWalk {
         return up.scale(height).subtract(0, height, 0);
     }
 
-    public static Vec3 slide(Vec3 up) {
-        if (up.y >= GRIP || up.y < WALKABLE) return Vec3.ZERO;
-        double slope = (GRIP - up.y) / (GRIP - WALKABLE);
-        return new Vec3(up.x, 0, up.z).normalize().scale(.16 * slope * slope);
+    // Vanilla integrates gravity and drag in an upright frame. Rotate that frame only
+    // at the movement boundary, keeping the camera's forward direction on the deck.
+    public record Controls(Vec3 left, Vec3 up, Vec3 forward, Vec3 heading) {
+        public Vec3 world(Vec3 movement) {
+            return left.scale(movement.x * heading.z - movement.z * heading.x)
+                    .add(up.scale(movement.y)).add(forward.scale(movement.dot(heading)));
+        }
+
+        public Vec3 turn(Vec3 look, double yawDelta, double pitchDelta) {
+            double pitch = Math.asin(Math.clamp(-look.dot(up), -1., 1.));
+            double limit = Math.toRadians(89.9);
+            pitch = Math.clamp(pitch + pitchDelta, -limit, limit);
+            var across = forward.scale(Math.cos(yawDelta)).subtract(left.scale(Math.sin(yawDelta)));
+            return across.scale(Math.cos(pitch)).subtract(up.scale(Math.sin(pitch)));
+        }
+
+        public Vec3 input(Vec3 world) {
+            double x = world.dot(left), z = world.dot(forward);
+            return new Vec3(x * heading.z + z * heading.x, world.dot(up), z * heading.z - x * heading.x);
+        }
     }
 
-    // Project a horizontal stride along the surface while preserving its length.
-    public static Vec3 stride(Vec3 motion, Vec3 up) {
-        if (up.y >= .999998 || up.y < WALKABLE || motion.y > 0) return motion;
-        var walk = new Vec3(motion.x, 0, motion.z);
-        double rise = walk.dot(up) / up.y;
-        double scale = rise == 0 ? 1 : Math.sqrt(walk.lengthSqr() / (walk.lengthSqr() + rise * rise));
-        var planar = walk.scale(scale).add(slide(up));
-        return new Vec3(planar.x, motion.y, planar.z);
+    public static Controls controls(Vec3 up, Vec3 look, float yaw) {
+        Vec3 heading = Vec3.directionFromRotation(0, yaw).normalize();
+        Vec3 left = up.cross(look);
+        if (left.lengthSqr() < 1e-8) left = up.cross(heading);
+        if (left.lengthSqr() < 1e-8) left = up.cross(new Vec3(0, 1, 0));
+        left = left.normalize();
+        return new Controls(left, up, left.cross(up), heading);
     }
 
     public static Vec3 interpolate(Ship.Pose from, Ship.Pose to, Ship.Pose rendered, Vec3 start, Vec3 end, float partial) {

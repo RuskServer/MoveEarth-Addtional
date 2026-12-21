@@ -34,6 +34,18 @@ final class ShipEntityCollision {
     }
 
     private static double supportDistance(Entity entity, Ship.State shipState, AABB box, double depth) {
+        if (entity instanceof net.minecraft.world.entity.player.Player player
+                && shipState.layout().origin().equals(ShipMotion.walkingOn(player))) {
+            var center = box.getCenter();
+            var feet = shipState.pose().toLocal(new Vec3(center.x, box.minY, center.z));
+            double half = box.getXsize() * .5 - EPSILON;
+            var soles = new AABB(feet.x - half, feet.y + FLOOR_SKIN, feet.z - half,
+                    feet.x + half, feet.y + 2 * FLOOR_SKIN, feet.z + half);
+            double distance = depth + FLOOR_SKIN + EPSILON;
+            var shapes = Ship.colliders(entity, shipState, soles, new Vec3(0, -distance, 0), feet.y);
+            double drop = -Shapes.collide(net.minecraft.core.Direction.Axis.Y, soles, shapes, -distance);
+            return drop < distance ? Math.max(0, drop - FLOOR_SKIN) : Double.POSITIVE_INFINITY;
+        }
         // A small raise keeps touching or slightly overlapping corners from being classified as a side hit.
         AABB raised = box.move(0,FLOOR_SKIN,0);
         Vec3 down = new Vec3(0,-depth-FLOOR_SKIN,0);
@@ -62,9 +74,9 @@ final class ShipEntityCollision {
     static Vec3 alignFeet(Entity entity, Ship.State shipState, Vec3 feet) {
         // Drop no farther than the gap left by changing from upright to tilted collision.
         var up = ShipWalk.up(shipState.pose());
-        double drop = entity.getBbWidth() * .71 * up.horizontalDistance() / up.y + SUPPORT_DEPTH;
+        double drop = entity.getBbWidth() * .71 * up.horizontalDistance() + SUPPORT_DEPTH;
         double gap = supportDistance(entity, shipState, feet, drop);
-        return Double.isFinite(gap) ? feet.subtract(0, gap, 0) : feet;
+        return Double.isFinite(gap) ? feet.subtract(up.scale(gap)) : feet;
     }
 
     static Vec3 followSurface(Entity entity, Ship.State shipState, Vec3 position) {
@@ -135,6 +147,41 @@ final class ShipEntityCollision {
         var down = new Vec3(0, -stepped.y + Math.min(0, requested.y) - SUPPORT_DEPTH, 0);
         Hit landing = sweep.cast(box.move(stepped), down);
         return landing != null && landing.floor() ? stepped.add(down.scale(landing.time)) : null;
+    }
+
+    // Resolve against the actual block shapes in ship space. In particular, a ceiling
+    // remains a ceiling even when its world-space normal points straight up.
+    static Vec3 deckMove(Entity entity, Ship.State ship, Vec3 motion) {
+        var pose = ship.pose();
+        var feet = pose.toLocal(entity.position());
+        var box = entity.getDimensions(entity.getPose()).makeBoundingBox(feet);
+        var delta = new Vec3(motion.dot(pose.axis(LunarPhysics.X_AXIS)), motion.dot(ShipWalk.up(pose)),
+                motion.dot(pose.axis(LunarPhysics.Z_AXIS)));
+        double step = entity.maxUpStep();
+        var shapes = Ship.colliders(entity, ship, box.expandTowards(0, step, 0), delta, feet.y);
+        Vec3 moved = clip(box, shapes, delta);
+        if (step > 0 && delta.y <= 0 && (entity.onGround() || moved.y > delta.y)
+                && moved.horizontalDistanceSqr() + EPSILON < delta.horizontalDistanceSqr()) {
+            double rise = Shapes.collide(net.minecraft.core.Direction.Axis.Y, box, shapes, step);
+            Vec3 across = clip(box.move(0, rise, 0), shapes, new Vec3(delta.x, 0, delta.z));
+            if (across.horizontalDistanceSqr() > moved.horizontalDistanceSqr() + EPSILON) {
+                double down = Shapes.collide(net.minecraft.core.Direction.Axis.Y, box.move(across).move(0, rise, 0),
+                        shapes, delta.y - rise);
+                moved = across.add(0, rise + down, 0);
+            }
+        }
+        return pose.axis(LunarPhysics.X_AXIS).scale(moved.x).add(ShipWalk.up(pose).scale(moved.y))
+                .add(pose.axis(LunarPhysics.Z_AXIS).scale(moved.z));
+    }
+
+    private static Vec3 clip(AABB box, List<net.minecraft.world.phys.shapes.VoxelShape> shapes, Vec3 delta) {
+        double y = Shapes.collide(net.minecraft.core.Direction.Axis.Y, box, shapes, delta.y);
+        box = box.move(0, y, 0);
+        boolean zFirst = Math.abs(delta.z) > Math.abs(delta.x);
+        double z = zFirst ? Shapes.collide(net.minecraft.core.Direction.Axis.Z, box, shapes, delta.z) : 0;
+        double x = Shapes.collide(net.minecraft.core.Direction.Axis.X, box.move(0, 0, z), shapes, delta.x);
+        if (!zFirst) z = Shapes.collide(net.minecraft.core.Direction.Axis.Z, box.move(x, 0, 0), shapes, delta.z);
+        return new Vec3(x, y, z);
     }
 
     static Vec3 carry(Entity entity, List<Ship.State> otherShips, Vec3 delta) {

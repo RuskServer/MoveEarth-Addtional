@@ -22,6 +22,17 @@ abstract class PlayerShipCollisionMixin {
         }
     }
 
+    @Inject(method = "turn", at = @At("HEAD"), cancellable = true)
+    private void lunar$turn(double horizontal, double vertical, CallbackInfo callback) {
+        if ((Object) this instanceof Player player && ShipMotion.turnOnDeck(player, horizontal, vertical))
+            callback.cancel();
+    }
+
+    @Inject(method = "move", at = @At("HEAD"))
+    private void lunar$beginMove(MoverType type, Vec3 movement, CallbackInfo callback) {
+        if ((Object) this instanceof Player player) ShipMotion.beginMovement(player, type == MoverType.SELF);
+    }
+
     @Inject(method = "move", at = @At("RETURN"))
     private void inheritShipMomentum(MoverType type, Vec3 movement, CallbackInfo callback) {
         if ((Object) this instanceof Player player) ShipMotion.finishMovement(player);
