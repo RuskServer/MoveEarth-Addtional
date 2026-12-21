@@ -142,6 +142,22 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
 
     private boolean onlineMembersOnly;
     private EditBox memberSearch;
+    private final IslandWarHubView islandWar = new IslandWarHubView();
+
+    void acceptIslandWar(com.ruskserver.moveearth_addtional.s2.siege.IslandWarPackets.View view) {
+        islandWar.accept(view);
+    }
+
+    private boolean showsIslandWar() {
+        return navigation.page() == S2HubNavigation.Page.SIEGES
+                && snapshot.member() && IslandWarScreen.available(minecraft);
+    }
+
+    private Rect warListBounds(Rect content) {
+        int top = showsIslandWar() ? Math.min(content.bottom(), IslandWarHubView.card(content).bottom() + 22)
+                : diplomacyListBounds(content).y();
+        return new Rect(content.x(), top, content.width(), Math.max(0, content.bottom() - top));
+    }
 
     public S2HubScreen(S2C_S2HubSnapshotPacket packet) {
         super(Component.translatable("screen.moveearth_addtional.s2.title"));
@@ -187,10 +203,12 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
     }
 
     /** Opens the hub from the tab strip of another screen, at the page last viewed. */
-    static void requestFromTab() {
-        // Its reply opens the hub; it must not be taken for a stale background refresh.
+    static void requestFromTab() { requestTab(lastTab); }
+
+    static void requestTab(S2HubTab tab) {
+        // The reply opens the hub even if its previous screen left a refresh in flight.
         backgroundRefreshSentAt = 0L;
-        PacketDistributor.sendToServer(new C2S_RequestS2HubPacket(lastTab));
+        PacketDistributor.sendToServer(new C2S_RequestS2HubPacket(tab));
     }
 
     @Override
@@ -198,6 +216,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
         Rect area = mapArea(hubLayout().content());
         if (area != null) land.tick(minecraft, area);
         governance.tickEmbedded(governancePage()&&snapshot.member());
+        islandWar.tick(minecraft, showsIslandWar());
         if (++ticksSinceRefresh >= AUTO_REFRESH_TICKS && pendingRequestId < 0 && backgroundRefreshSentAt == 0L) {
             ticksSinceRefresh = 0;
             backgroundRefreshSentAt = net.minecraft.Util.getMillis();
@@ -217,6 +236,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
     protected void init() {
         // Narrower than this and the hub's lists and buttons start to crowd.
         HubTabs.fit(this, MIN_FIT_WIDTH, MIN_FIT_HEIGHT);
+        if (showsIslandWar()) islandWar.entered();
         Rect bounds = memberSearchBounds(hubLayout().content());
         String previousSearch = memberSearch == null ? "" : memberSearch.getValue();
         memberSearch = new EditBox(font, bounds.x(), bounds.y(), bounds.width(), bounds.height(),
@@ -387,6 +407,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
         if (allyPermissionsNationId != null) drawAllyPermissions(graphics, mouseX, mouseY);
         if (nationProfile.isOpen()) drawNationProfile(graphics, mouseX, mouseY);
         if(governancePage())governance.renderOverlay(graphics,mouseX,mouseY);
+        if (showsIslandWar()) islandWar.renderModal(graphics, font, content, width, height, mouseX, mouseY);
         if (toastTicks > 0 && toast != null) drawToast(graphics, font, width, height, toast, toastColor);
         graphics.pose().popPose();
     }
@@ -1106,18 +1127,25 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
     private void drawConflictRows(GuiGraphics graphics, Rect content, int mouseX, int mouseY,
                                   boolean includePeace, boolean includeTruces,
                                   boolean includePrisoners, boolean includeSieges) {
-        graphics.drawString(font, Component.translatable(includePeace
-                        ? "screen.moveearth_addtional.s2.diplomacy.peace.detail"
-                        : includePrisoners ? "screen.moveearth_addtional.s2.war.prisoners.detail"
-                        : "screen.moveearth_addtional.siege.detail"),
-                content.x(), content.y() + 4, MUTED, false);
+        if (includeSieges && showsIslandWar()) {
+            islandWar.render(graphics, font, content, mouseX, mouseY);
+            if (snapshot.sieges().isEmpty()) return;
+            graphics.drawString(font, IslandWarScreen.label("active_sieges"), content.x(),
+                    IslandWarHubView.card(content).bottom() + 8, MUTED, false);
+        } else {
+            graphics.drawString(font, Component.translatable(includePeace
+                            ? "screen.moveearth_addtional.s2.diplomacy.peace.detail"
+                            : includePrisoners ? "screen.moveearth_addtional.s2.war.prisoners.detail"
+                            : "screen.moveearth_addtional.siege.detail"),
+                    content.x(), content.y() + 4, MUTED, false);
+        }
         if (includePrisoners) {
             Rect prisoners = prisonerManagementBounds(content);
             drawButton(graphics, font, prisoners,
                     Component.translatable("screen.moveearth_addtional.prisoner.open"), GOLD,
                     prisoners.contains(mouseX, mouseY), true);
         }
-        Rect list = diplomacyListBounds(content);
+        Rect list = includeSieges ? warListBounds(content) : diplomacyListBounds(content);
         if ((!includeSieges || snapshot.sieges().isEmpty())
                 && (!includePeace || snapshot.peaceProposals().isEmpty())
                 && (!includeTruces || snapshot.truces().isEmpty() && snapshot.protections().isEmpty())
@@ -1391,6 +1419,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (showsIslandWar() && islandWar.clickModal(minecraft, hubLayout().content(), mouseX, mouseY, button)) return true;
         if(governancePage()&&governance.hasModal())return governance.mouseClicked(mouseX,mouseY,button);
         if (button != 0){
             if(governancePage()&&snapshot.member()&&hubLayout().content().contains(mouseX,mouseY))return governance.mouseClicked(mouseX,mouseY,button);
@@ -1659,6 +1688,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
                 }
             }
         }
+        if (showsIslandWar() && islandWar.click(minecraft, this, content, mouseX, mouseY)) return true;
         if (snapshot.member() && navigation.page() == S2HubNavigation.Page.RELATIONS) {
             Rect list = diplomacyListBounds(content);
             if (list.contains(mouseX, mouseY)) {
@@ -1684,7 +1714,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
                 PacketDistributor.sendToServer(new C2S_RequestPrisonerScreenPacket(null));
                 return true;
             }
-            Rect list = diplomacyListBounds(content);
+            Rect list = listBounds(content);
             if (list.contains(mouseX, mouseY)) {
                 int row = 0;
                 if (navigation.page() == S2HubNavigation.Page.PEACE) {
@@ -1739,6 +1769,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (showsIslandWar() && (islandWar.hasModal() || IslandWarHubView.card(hubLayout().content()).contains(mouseX, mouseY))) return true;
         if(governancePage()&&(governance.hasModal()||hubLayout().content().contains(mouseX,mouseY)))
             return governance.mouseScrolled(mouseX,mouseY,scrollX,scrollY);
         if (nationProfile.isOpen()) return nationProfile.scroll(mouseX, mouseY, scrollY, width, height);
@@ -2144,7 +2175,8 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
         return switch (navigation.page()) {
             case MEMBERS -> memberListBounds(content);
             case ROLES -> roleListBounds(content);
-            case RELATIONS, PEACE, SIEGES, PRISONERS -> diplomacyListBounds(content);
+            case SIEGES -> warListBounds(content);
+            case RELATIONS, PEACE, PRISONERS -> diplomacyListBounds(content);
             default -> content;
         };
     }
@@ -2170,6 +2202,7 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
         navigation.saveScrollOffset(scrollOffset);
         if (page.section() != navigation.section()) navigation.selectSection(page.section());
         navigation.selectPage(page);
+        if (page == S2HubNavigation.Page.SIEGES) islandWar.entered();
         scrollOffset = navigation.scrollOffset();
         tab = navigation.networkTab();
         lastTab = tab;
@@ -2469,6 +2502,10 @@ public final class S2HubScreen extends Screen implements SuppressesChatOverlay, 
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (showsIslandWar() && islandWar.hasModal()) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) islandWar.cancel();
+            return true;
+        }
         if(governancePage()){
             if(keyCode==GLFW.GLFW_KEY_ESCAPE&&governance.escape())return true;
             if(keyCode==GLFW.GLFW_KEY_ENTER&&governance.activateFocused())return true;

@@ -67,6 +67,9 @@ public final class SiegeService {
     private static SiegeSavedData.AttemptResult recordAttackOn(AttackAttribution attribution, ServerLevel level,
                                                                BlockPos target, boolean effectiveDamage,
                                                                TerritorySavedData.CoreRecord core) {
+        if (IslandWarService.controlsLegacyStart(level, core)) {
+            return new SiegeSavedData.AttemptResult(SiegeSavedData.AttemptStatus.START_WINDOW_CLOSED, null);
+        }
         NationSavedData nations = NationSavedData.get(level.getServer());
         UUID attackerNation = resolvedNation(attribution, level, target, core);
         if (attribution.frozen() && attribution.contractId() != null && attackerNation == null) {
@@ -341,6 +344,10 @@ public final class SiegeService {
         MinecraftServer server = level.getServer();
         UUID attackerNation = resolvedNation(attribution, level, target, core);
         UUID defenderNation = core.nationId();
+        if (IslandWarService.controlsLegacyStart(level, core) && !defenderNation.equals(attackerNation)
+                && !NationSavedData.get(server).isAllied(attackerNation, defenderNation)) {
+            return IslandWarService.text("trial_protected");
+        }
         SiegeSavedData siegeData = SiegeSavedData.get(server);
         if (attackerNation != null && !attackerNation.equals(defenderNation)
                 && siegeData.isPeaceTruceActive(attackerNation, defenderNation)) {

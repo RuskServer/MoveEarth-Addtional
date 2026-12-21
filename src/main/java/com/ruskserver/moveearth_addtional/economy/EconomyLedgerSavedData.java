@@ -40,6 +40,11 @@ public final class EconomyLedgerSavedData extends SavedData {
     /** Jobs tax owed to each nation, paid into its treasury in batches ({@link #flushJobTax}). */
     private final Map<UUID, Long> pendingJobTax = new LinkedHashMap<>();
     private final Map<UUID, EventIncome> eventIncome = new LinkedHashMap<>();
+    private com.ruskserver.moveearth_addtional.s2.siege.IslandWarState islandWars =
+            new com.ruskserver.moveearth_addtional.s2.siege.IslandWarState(new CompoundTag());
+
+    public com.ruskserver.moveearth_addtional.s2.siege.IslandWarState islandWars() { return islandWars; }
+
     private UUID harvestId;
     private long harvestEndTick;
     private boolean harvestSettled = true;
@@ -539,6 +544,7 @@ public final class EconomyLedgerSavedData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.put("IslandWars", islandWars.save());
         tag.put("TreatyRewards",rewards.save());
         tag.put("TreatyTrades",contracts.save());
         ListTag accountList = new ListTag();
@@ -638,6 +644,7 @@ public final class EconomyLedgerSavedData extends SavedData {
 
     public static EconomyLedgerSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
         EconomyLedgerSavedData data = new EconomyLedgerSavedData();
+        data.islandWars = new com.ruskserver.moveearth_addtional.s2.siege.IslandWarState(tag.getCompound("IslandWars"));
         data.rewards.load(tag.getList("TreatyRewards",Tag.TAG_COMPOUND));
         data.contracts.load(tag.getList("TreatyTrades",Tag.TAG_COMPOUND));
         ListTag accountList = tag.getList("Accounts", Tag.TAG_COMPOUND);

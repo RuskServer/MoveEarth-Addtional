@@ -1,0 +1,91 @@
+package com.ruskserver.moveearth_addtional.s2.siege;
+
+import net.minecraft.nbt.CompoundTag;
+
+import java.time.LocalDate;
+import java.time.ZonedDateTime;
+import java.util.UUID;
+
+import static com.ruskserver.moveearth_addtional.ServerSchedule.OPEN_HOUR;
+import static com.ruskserver.moveearth_addtional.ServerSchedule.SIEGE_START_CUTOFF_HOUR;
+
+/** The preview, claim and guarantee journal shares the ledger's save with treasury transfers. */
+public final class IslandWarState {
+    static final int NEGOTIATION_OPENINGS = 3;
+    static final int CLAIM_OPENINGS = 14;
+    static final int PREPARATION_MINUTES = 10;
+
+    private final CompoundTag data;
+
+    public IslandWarState(CompoundTag data) { this.data = data; }
+
+    public CompoundTag save() { return data.copy(); }
+
+    CompoundTag section(String key) {
+        if (!data.contains(key, net.minecraft.nbt.Tag.TAG_COMPOUND)) data.put(key, new CompoundTag());
+        return data.getCompound(key);
+    }
+
+    long opening() { return data.getLong("Opening"); }
+
+    boolean observeOpening(LocalDate date, boolean open) {
+        long today = date.toEpochDay();
+        if (!open || (data.contains("OpeningDate") && today <= data.getLong("OpeningDate"))) return false;
+        data.putLong("OpeningDate", today);
+        data.putLong("Opening", opening() + 1L);
+        return true;
+    }
+
+    int influence(UUID nation) {
+        var score = section("Influence");
+        String key = nation.toString();
+        return score.contains(key) ? score.getInt(key) : 30;
+    }
+
+    void setInfluence(UUID nation, int score) {
+        section("Influence").putInt(nation.toString(), Math.clamp(score, 0, 100));
+    }
+
+    static boolean canAnnounceStart(ZonedDateTime now) {
+        var start = now.toLocalDate().atTime(OPEN_HOUR, 0).atZone(now.getZone());
+        var cutoff = now.toLocalDate().atTime(SIEGE_START_CUTOFF_HOUR, 0).atZone(now.getZone());
+        return !now.isBefore(start) && now.plusMinutes(PREPARATION_MINUTES).isBefore(cutoff);
+    }
+
+    static long guarantee(int chunks) { return 1_000L + 25L * chunks; }
+
+    static int claimCost(double blocks) {
+        return 60 + Math.clamp((int) Math.floor((blocks - 2_000d) / 256d), 0, 30);
+    }
+
+    enum Stage { NEGOTIATING, READY, PREPARING, BATTLE_READY, REFUNDED, FORFEITED }
+
+    static Stage stage(CompoundTag war, long opening) {
+        Stage stage = Stage.valueOf(war.getString("Stage"));
+        return stage == Stage.NEGOTIATING && opening >= war.getLong("ReadyOpening") ? Stage.READY : stage;
+    }
+
+    boolean reservesCore(UUID core) {
+        if (!data.contains("Wars")) return false;
+        var wars = section("Wars");
+        for (String key : wars.getAllKeys()) {
+            var war = wars.getCompound(key);
+            if (war.hasUUID("Core") && core.equals(war.getUUID("Core")) && ongoing(stage(war, opening()))) return true;
+        }
+        return false;
+    }
+
+    public boolean blocksDisband(UUID nation) {
+        var wars = section("Wars");
+        for (String key : wars.getAllKeys()) {
+            var war = wars.getCompound(key);
+            if (ongoing(stage(war, opening()))
+                    && (nation.equals(war.getUUID("Attacker")) || nation.equals(war.getUUID("Defender")))) return true;
+        }
+        return false;
+    }
+
+    static boolean ongoing(Stage stage) {
+        return stage != Stage.REFUNDED && stage != Stage.FORFEITED;
+    }
+}

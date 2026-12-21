@@ -63,6 +63,11 @@ public final class NationAdministrationService {
         }
 
         var ledger = com.ruskserver.moveearth_addtional.economy.EconomyLedgerSavedData.get(actor.server);
+        if (ledger.islandWars().blocksDisband(nationId)) {
+            actor.sendSystemMessage(MoveEarthMessage.warning(
+                    com.ruskserver.moveearth_addtional.s2.siege.IslandWarService.text("disband_locked")));
+            return new NationSavedData.NationAdminResult(NationSavedData.NationAdminStatus.INVALID, expectedRevision);
+        }
         if(ledger.contracts.hasAssets(nationId)||ledger.rewards.reserved(nationId)){
             actor.sendSystemMessage(MoveEarthMessage.warning(Component.translatable("governance.moveearth_addtional.trade.assets")));
             return new NationSavedData.NationAdminResult(NationSavedData.NationAdminStatus.INVALID,expectedRevision);

@@ -1,7 +1,27 @@
-# v4.0 provisional changelog (through 4.0.0-dev.437-war-island-targets)
+# v4.0 provisional changelog (through 4.0.0-dev.441-war-map-action)
 
 Updated: 2026-12-21. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.441-war-map-action
+
+- Show the War tab's map selection action only when the nation has no pending island Siege notice. Keep the target and preparation status visible on active notices.
+
+## 4.0.0-dev.440-war-hub
+
+- Show island Siege notices, preparation status and start controls directly in the S2 Hub War tab. Keep ongoing Sieges visible below. Open the map to select a target and return to War after filing the notice.
+- Show the attack or defense role and the guarantee alongside each pending island Siege. Update both builds to use the new display.
+
+## 4.0.0-dev.439-island-war-access
+
+- Enable island Siege notices in sky worlds without a JVM option. A pending notice protects the selected core from legacy Siege starts while unrelated outposts continue to use the existing rules.
+- Keep the 10-minute preparation and battle-ready handoff available through the map and S2 Hub. Update both builds.
+
+## 4.0.0-dev.438-island-war-notices
+
+- Add an opt-in island Siege preparation trial. Use the map to publish a claim and file a Siege notice, then use S2 Hub to declare the start after three server openings. The 10-minute preparation ends in a saved battle-ready state.
+- Persist influence, claims, notices and TC guarantees together with treasury transactions. The trial pauses legacy hostile attacks against sky outposts. Battle execution will use the prepared state in a later build.
+- Enable the trial on a copied world with the JVM option `-Dmoveearth.islandWarTrial=true`. Update both builds to use the new screens.
 
 ## 4.0.0-dev.437-war-island-targets
 

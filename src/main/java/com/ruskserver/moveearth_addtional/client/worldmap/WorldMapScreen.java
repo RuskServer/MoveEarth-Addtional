@@ -862,6 +862,14 @@ final class WorldMapScreen extends Screen implements SuppressesChatOverlay {
         var pos = VehicleSpace.worldPosition(player.level(), player.position());
         var current = new ChunkPos(BlockPos.containing(pos));
         if (islandClaims && selectedIsland().isEmpty()) return label("no_island");
+        if (islandClaims && com.ruskserver.moveearth_addtional.client.IslandWarScreen.available(minecraft)
+                && area.size() == 1 && overlay.containsForeign(area)) {
+            ChunkPos selected = start;
+            actions.add(new MenuAction(com.ruskserver.moveearth_addtional.client.IslandWarScreen.label("title"),
+                    GOLD, true, () -> minecraft.setScreen(
+                            new com.ruskserver.moveearth_addtional.client.IslandWarScreen(this, dimension, selected))));
+        }
+
         boolean remove = area.size() == 1 && current.equals(start) && overlay.own(start);
         String reason = pendingUntil > ticks ? "pending" : !canClaim ? "claim_permission"
                 : area.size() == 0 ? "claim_area_limit"

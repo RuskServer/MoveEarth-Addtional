@@ -12,6 +12,7 @@ import com.ruskserver.moveearth_addtional.network.s2c.siege.S2C_DispatchActionRe
 import com.ruskserver.moveearth_addtional.network.s2c.siege.S2C_DispatchSnapshotPacket;
 import com.ruskserver.moveearth_addtional.network.s2c.siege.S2C_WarConsentPromptPacket;
 import com.ruskserver.moveearth_addtional.network.common.C2SPacketGate;
+import com.ruskserver.moveearth_addtional.s2.siege.IslandWarPackets;
 import net.neoforged.neoforge.network.registration.HandlerThread;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -20,6 +21,10 @@ public final class SiegePayloads {
     private SiegePayloads() {}
 
     public static void register(PayloadRegistrar registrar) {
+        var islandWar = registrar.optional().versioned("island-war-v1");
+        islandWar.executesOn(HandlerThread.NETWORK).playToServer(IslandWarPackets.Request.TYPE,
+                IslandWarPackets.Request.CODEC, C2SPacketGate.sensitive(IslandWarPackets.Request::handle));
+        islandWar.playToClient(IslandWarPackets.View.TYPE, IslandWarPackets.View.CODEC, IslandWarPackets.View::handle);
         var sessionConsent = registrar.optional().versioned("3.8-session-siege-v1");
         sessionConsent.playToClient(
                 com.ruskserver.moveearth_addtional.network.s2c.siege.S2C_SessionWarConsentPromptPacket.TYPE,
