@@ -47,7 +47,7 @@ final class CannonVolley {
         if (!level.hasChunkAt(cell)) return;
         var surface = hit.surface();
         FlightGunImpacts.queue(level, actor, cell, hit.ship(), hit.point().subtract(hit.normal().scale(.001)),
-                BlockWear.of(design.caliber(), kind), surface == null ? null : surface.localFace(), false);
+                BlockWear.of(design.caliber(), design.casing(), kind), surface == null ? null : surface.localFace(), false);
         var face = surface == null
                 ? new CannonEffectPackets.ImpactFace(null, 0, BlockPos.containing(hit.point()), hit.point(), Direction.UP)
                 : new CannonEffectPackets.ImpactFace(surface.backingOrigin(), surface.renderGeneration(),
@@ -58,7 +58,7 @@ final class CannonVolley {
     void terrain(BlockHitResult hit, Vec3 start, CannonDesign design, AmmunitionDesign.Kind kind, boolean automated) {
         var cell = hit.getBlockPos();
         FlightGunImpacts.queue(level, actor, cell, null, Vec3.atCenterOf(cell),
-                BlockWear.of(design.caliber(), kind), hit.isInside() ? null : hit.getDirection(), automated);
+                BlockWear.of(design.caliber(), design.casing(), kind), hit.isInside() ? null : hit.getDirection(), automated);
         if (hit.isInside()) return;
         var face = new CannonEffectPackets.ImpactFace(null, 0, cell, hit.getLocation(), hit.getDirection());
         block(cell, start, hit.getLocation(), Vec3.atLowerCornerOf(hit.getDirection().getNormal()), face, design, true);

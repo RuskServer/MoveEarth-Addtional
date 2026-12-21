@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.flight;
 
 import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
 import static com.ruskserver.moveearth_addtional.flight.AmmunitionDesign.Kind.*;
@@ -10,7 +11,7 @@ class BlockWearTest {
     @Test void standardStoneAccumulatesAcrossTheDefaultInterval() {
         var design = CannonDesign.DEFAULT;
         int durability = BlockWear.durability(1.5f);
-        int points = BlockWear.of(design.caliber(), STANDARD).direct();
+        int points = BlockWear.of(design.caliber(), design.casing(), STANDARD).direct();
         assertTrue(points < durability && points * 2 >= durability);
         assertFalse(BlockWear.expired(900, design.nextShotAt(900)));
         assertFalse(BlockWear.expired(900, 1099));
@@ -25,23 +26,50 @@ class BlockWearTest {
     @Test void legacyAndSpecialVariantsHaveDistinctEffects() {
         assertEquals(STANDARD, AmmunitionDesign.kindOf(null));
         assertEquals(PIERCING, AmmunitionDesign.kindOf(new AmmunitionDesign(73, 340, PIERCING, AmmunitionDesign.Tracer.OFF)));
-        var normal = BlockWear.of(70, STANDARD);
-        assertTrue(BlockWear.of(460, STANDARD).direct() > normal.direct());
-        assertTrue(BlockWear.of(20, STANDARD).direct() < normal.direct());
-        assertTrue(BlockWear.of(70, PIERCING).direct() > normal.direct());
-        assertEquals(0, normal.adjacent());
-        assertEquals(0, BlockWear.of(70, PIERCING).adjacent());
-        assertTrue(BlockWear.of(70, BURST).adjacent() > 0);
+        var normal = BlockWear.of(70, 340, STANDARD);
+        assertTrue(BlockWear.of(460, 340, STANDARD).direct() > normal.direct());
+        assertTrue(BlockWear.of(20, 340, STANDARD).direct() < normal.direct());
+        assertTrue(BlockWear.of(70, 340, PIERCING).direct() > normal.direct());
+        assertTrue(BlockWear.of(70, 340, PIERCING).piercing());
+        assertTrue(BlockWear.of(70, 340, BURST).radius() > normal.radius());
     }
 
-    @Test void splashStaysOnOneSurface() {
+    @Test void longerCasesIncreaseHitsInSolidStone() {
+        for (var kind : AmmunitionDesign.Kind.values()) {
+            assertTrue(stone(120, 2400, kind) > stone(120, 60, kind));
+        }
+        assertEquals(311, stone(460, 2400, BURST));
+    }
+
+    private int stone(int caliber, int casing, AmmunitionDesign.Kind kind) {
+        var wear = BlockWear.of(caliber, casing, kind);
+        var cells = new java.util.HashSet<BlockPos>();
+        wear.spread(BlockPos.ZERO, Direction.UP, (pos, points) -> {
+            assertTrue(cells.add(pos));
+            assertTrue(points >= 15);
+            return BlockWear.Result.BROKEN;
+        });
+        assertEquals(wear.budget(), 1 + cells.size());
+        return 1 + cells.size();
+    }
+
+    @Test void blastCannotPassAnIntactWall() {
+        var wear = BlockWear.of(460, 2400, BURST);
+        wear.spread(BlockPos.ZERO, Direction.UP, (pos, points) -> {
+            assertTrue(pos.getY() >= -1);
+            assertTrue(pos.distSqr(BlockPos.ZERO) <= 100);
+            return pos.getY() == -1 ? BlockWear.Result.STOP : BlockWear.Result.AIR;
+        });
+    }
+
+    @Test void piercingStopsAtFirstSurvivingCellInEveryOrientation() {
         for (var face : Direction.values()) {
-            int n = 0;
-            for (var side : Direction.values()) if (BlockWear.adjacentFace(face, side)) n++;
-            assertEquals(4, n);
-            assertFalse(BlockWear.adjacentFace(face, face));
-            assertFalse(BlockWear.adjacentFace(face, face.getOpposite()));
-            assertFalse(BlockWear.adjacentFace(null, face));
+            var cells = new java.util.ArrayList<BlockPos>();
+            BlockWear.of(460, 2400, PIERCING).spread(BlockPos.ZERO, face, (pos, points) -> {
+                cells.add(pos);
+                return cells.size() == 1 ? BlockWear.Result.BROKEN : BlockWear.Result.DAMAGED;
+            });
+            assertEquals(java.util.List.of(BlockPos.ZERO.relative(face, -1), BlockPos.ZERO.relative(face, -2)), cells);
         }
     }
 

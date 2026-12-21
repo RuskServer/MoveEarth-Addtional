@@ -23,6 +23,9 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
+import com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle;
+import com.ruskserver.moveearth_addtional.flight.BlockWear.Result;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.IdentityHashMap;
@@ -84,66 +87,68 @@ public final class FlightGunImpacts {
     private static void apply(ServerLevel level, Impact impact, LinkedHashMap<Target, Damage> damage, long now) {
         var pilot = level.getServer().getPlayerList().getPlayer(impact.pilot());
         if (RealPlayers.real(pilot) == null || pilot.serverLevel() != level || pilot.isSpectator()) return;
-        var pos = impact.target().cell();
-        if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(impact.worldCell())
-                || level.getServer().isUnderSpawnProtection(level, impact.worldCell(), pilot)
-                || !Objects.equals(impact.target().hull(), LunarShips.shipAtBacking(level, pos).orElse(null))) return;
-        var state = level.getBlockState(pos);
-        if (state != impact.original() || state.is(ModBlocks.TERRITORY_CORE.get())
-                || state.is(ModBlocks.VEHICLE_CORE.get()) || state.is(ModBlocks.PRISON_INTAKE.get())) return;
-        int durability = BlockWear.durability(state.getDestroySpeed(level, pos));
-        if (durability == 0) return;
+        var center = impact.target().cell();
+        if (strike(level, pilot, impact, damage, now, center, impact.wear().direct()) != Result.BROKEN) return;
+        impact.wear().spread(center, impact.face(),
+                (cell, points) -> strike(level, pilot, impact, damage, now, cell, points));
+    }
 
+    private static Result strike(ServerLevel level, ServerPlayer pilot, Impact impact,
+                                 LinkedHashMap<Target, Damage> damage, long now, BlockPos pos, int points) {
+        boolean primary = pos.equals(impact.target().cell());
+        UUID hull = impact.target().hull();
+        if (!level.hasChunkAt(pos) || level.isOutsideBuildHeight(pos)) return Result.STOP;
+        var state = level.getBlockState(pos);
+        if (primary && state != impact.original()) return Result.STOP;
+        if (state.isAir()) return Result.AIR;
+        if ((!primary && ((state.hasBlockEntity()) || !state.getFluidState().isEmpty()))
+                || state.is(ModBlocks.VEHICLE_CORE.get()) || state.is(ModBlocks.PRISON_INTAKE.get())
+                || !Objects.equals(hull, LunarShips.shipAtBacking(level, pos).orElse(null))) return Result.STOP;
+        BlockPos world = primary ? impact.worldCell() : pos;
+        if (!primary && hull != null) {
+            var projected = LunarShips.projectBacking(level, Vec3.atCenterOf(pos)).orElse(null);
+            if (projected == null) return Result.STOP;
+            world = BlockPos.containing(projected);
+        }
+        if (!level.getWorldBorder().isWithinBounds(world)
+                || level.getServer().isUnderSpawnProtection(level, world, pilot)) return Result.STOP;
         var source = WorldMutationGuard.fromEntity(pilot);
-        if (!source.attributable()) return;
+        if (!source.attributable()) return Result.STOP;
         var nations = NationSavedData.get(level.getServer());
         var nation = nations.nationIdFor(pilot.getUUID()).orElse(null);
         if (impact.automatedTerrain()) {
             var owner = TerritorySavedData.get(level.getServer()).controllingNation(
                     level.getServer(), level.dimension().location(), pos).orElse(null);
-            if (owner != null && !TurretCombat.hostile(nation, owner, nations.relation(nation, owner))) return;
-            if (state.getBlock() instanceof TurretDisplayBlock) return;
+            if (owner != null && !TurretCombat.hostile(nation, owner, nations.relation(nation, owner))) return Result.STOP;
+            if (state.getBlock() instanceof TurretDisplayBlock) return Result.STOP;
         }
         var attack = new SiegeService.AttackAttribution(nation, pilot.getUUID(), "chain_gun");
         if (SiegeService.blocksTerrainAttack(attack, level, pos)
-                || impact.target().hull() != null && SiegeService.blocksTerrainAttack(attack, level, impact.worldCell())) return;
+                || impact.target().hull() != null && SiegeService.blocksTerrainAttack(attack, level, world)) return Result.STOP;
 
-        if (state.is(com.ruskserver.moveearth_addtional.block.ModBlocks.TERRITORY_CORE.get())
-                && com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle.hitFortification(
-                level, pos, nation, impact.wear().direct())) return;
-
-        var earlier = damage.get(impact.target());
+        if (state.is(ModBlocks.TERRITORY_CORE.get())) {
+            if (primary && impact.wear() != BlockWear.MALFUNCTION && hull == null)
+                IslandSiegeBattle.hitFortification(level, pos, nation, points);
+            return Result.STOP;
+        }
+        int durability = BlockWear.durability(state.getDestroySpeed(level, pos));
+        if (durability == 0) return Result.STOP;
+        var target = new Target(pos, hull);
+        var earlier = damage.get(target);
         int prior = earlier != null && earlier.original() == state ? earlier.points() : 0;
-        if (impact.wear().direct() < durability - prior) {
-            damage.putLast(impact.target(), new Damage(state, prior + impact.wear().direct(), now));
-            return;
+        if (points < durability - prior) {
+            damage.putLast(target, new Damage(state, prior + points, now));
+            return Result.DAMAGED;
         }
 
-        damage.remove(impact.target());
+        damage.remove(target);
         try (var ignored = ActionContext.push(source)) {
             var replacement = state.getFluidState().createLegacyBlock();
-            if (!WorldMutationGuard.allowsMutation(level, pos, replacement)) return;
+            if (!WorldMutationGuard.allowsMutation(level, pos, replacement)) return Result.STOP;
             var broken = NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, pilot));
-            if (broken.isCanceled() || level.getBlockState(pos) != state) return;
-            if (!level.destroyBlock(pos, false, pilot)) return;
+            if (broken.isCanceled() || level.getBlockState(pos) != state) return Result.STOP;
+            if (!level.destroyBlock(pos, false, pilot)) return Result.STOP;
         }
-        // No splash from blocked, cancelled or partially damaged cells. Each neighbour
-        // independently passes the same claim, actor, block and event checks.
-        int splash = impact.wear().adjacent();
-        if (splash == 0 || impact.face() == null) return;
-        UUID hull = impact.target().hull();
-        var secondary = new BlockWear(splash, 0);
-        for (var direction : Direction.values()) {
-            if (!BlockWear.adjacentFace(impact.face(), direction)) continue;
-            var cell = pos.relative(direction);
-            if (!level.hasChunkAt(cell)) continue;
-            var neighbor = level.getBlockState(cell);
-            if (neighbor.isAir() || neighbor.hasBlockEntity()) continue;
-            var projected = hull == null ? Vec3.atCenterOf(cell)
-                    : LunarShips.projectBacking(level, Vec3.atCenterOf(cell)).orElse(null);
-            if (projected == null) continue;
-            apply(level, new Impact(impact.pilot(), new Target(cell, hull), BlockPos.containing(projected),
-                    neighbor, secondary, null, impact.automatedTerrain()), damage, now);
-        }
+        return Result.BROKEN;
     }
 }
