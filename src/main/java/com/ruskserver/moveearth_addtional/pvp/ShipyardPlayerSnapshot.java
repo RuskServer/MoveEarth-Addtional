@@ -17,6 +17,20 @@ public final class ShipyardPlayerSnapshot {
         CompoundTag abilities=new CompoundTag();p.getAbilities().addSaveData(abilities);tag.put("Abilities",abilities);
         return tag;
     }
+    public static void isolateForAirMatch(ServerPlayer p, CompoundTag tag) {
+        if (!PvpPlayerSnapshot.load(tag,p.registryAccess()).enterIsolatedState(p))
+            throw new IllegalStateException("Could not isolate Curios");
+        p.getInventory().clearContent();
+        p.inventoryMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+        p.removeAllEffects();
+        p.setGameMode(GameType.ADVENTURE);
+        if (p.gameMode.getGameModeForPlayer() != GameType.ADVENTURE)
+            throw new IllegalStateException("Adventure mode was denied");
+        p.setHealth(p.getMaxHealth());
+        p.getFoodData().setFoodLevel(20);
+        p.inventoryMenu.broadcastChanges();
+    }
+
     public static void isolate(ServerPlayer p,CompoundTag tag) {
         var snapshot=PvpPlayerSnapshot.load(tag,p.registryAccess());
         if(!snapshot.enterIsolatedState(p))throw new IllegalStateException("Could not isolate Curios");

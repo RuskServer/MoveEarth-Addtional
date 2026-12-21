@@ -97,6 +97,7 @@ public final class FlightPackets {
         BraceSync.register(registrar);
         AmmunitionDesignPackets.register(registrar);
         FleetContacts.register(registrar);
+        AirScore.register(registrar);
         registrar.versioned("flight-engine-v1").optional().playToServer(EngineToggle.TYPE, EngineToggle.CODEC,
                 (value, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer player) FlightControl.toggleEngine(player, value.seat());

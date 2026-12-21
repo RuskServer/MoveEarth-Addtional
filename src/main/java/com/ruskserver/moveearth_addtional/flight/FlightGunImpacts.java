@@ -52,6 +52,7 @@ public final class FlightGunImpacts {
     static void queue(ServerLevel level, ServerPlayer pilot, BlockPos cell, UUID hull, Vec3 worldPoint,
                       BlockWear wear, Direction face, boolean automatedTerrain) {
         if (RealPlayers.real(pilot) == null || pilot.isSpectator() || !level.hasChunkAt(cell)) return;
+        if (AirTdm.arena(level) && wear != BlockWear.MALFUNCTION && !AirTdm.mayHitHull(pilot, hull)) return;
         var state = level.getBlockState(cell);
         if (state.isAir()) return;
         PENDING.computeIfAbsent(level, ignored -> new ArrayList<>())
@@ -101,7 +102,7 @@ public final class FlightGunImpacts {
         var state = level.getBlockState(pos);
         if (primary && state != impact.original()) return Result.STOP;
         if (state.isAir()) return Result.AIR;
-        if ((!primary && ((state.hasBlockEntity()) || !state.getFluidState().isEmpty()))
+        if ((!primary && ((state.hasBlockEntity() && !(AirTdm.arena(level) && state.is(ModBlocks.SHIP_COCKPIT.get()))) || !state.getFluidState().isEmpty()))
                 || state.is(ModBlocks.VEHICLE_CORE.get()) || state.is(ModBlocks.PRISON_INTAKE.get())
                 || !Objects.equals(hull, LunarShips.shipAtBacking(level, pos).orElse(null))) return Result.STOP;
         BlockPos world = primary ? impact.worldCell() : pos;

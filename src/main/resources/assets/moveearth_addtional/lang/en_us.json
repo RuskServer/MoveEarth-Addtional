@@ -4702,5 +4702,15 @@
   "screen.moveearth_addtional.island_war.map_hint": "Select an island on the map to publish a claim or give notice.",
   "screen.moveearth_addtional.island_war.outgoing_target": "Attacking   %s   Island %s",
   "screen.moveearth_addtional.island_war.incoming_target": "Defending   %s   Island %s",
-  "screen.moveearth_addtional.island_war.start_hours": "Start declaration   19:00 to before 21:50 JST"
+  "screen.moveearth_addtional.island_war.start_hours": "Start declaration   19:00 to before 21:50 JST",
+  "airtdm.moveearth_addtional.win": "Victory",
+  "airtdm.moveearth_addtional.loss": "Defeat",
+  "airtdm.moveearth_addtional.draw": "Draw",
+  "airtdm.moveearth_addtional.alive": "Alive",
+  "airtdm.moveearth_addtional.return": "Returning in %s s",
+  "airtdm.moveearth_addtional.objective": "Eliminate the enemy team",
+  "airtdm.moveearth_addtional.single": "No respawns",
+  "airtdm.moveearth_addtional.end": "Ceasefire",
+  "airtdm.moveearth_addtional.watch": "Spectating",
+  "airtdm.moveearth_addtional.outside": "Out of bounds   %s s"
 }

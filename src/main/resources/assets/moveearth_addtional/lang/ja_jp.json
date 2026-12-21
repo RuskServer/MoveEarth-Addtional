@@ -4702,5 +4702,15 @@
   "screen.moveearth_addtional.island_war.map_hint": "地図から通常島を選び、領土請求や予告を行えます。",
   "screen.moveearth_addtional.island_war.outgoing_target": "攻撃側　%s　島 %s",
   "screen.moveearth_addtional.island_war.incoming_target": "防衛側　%s　島 %s",
-  "screen.moveearth_addtional.island_war.start_hours": "受付　19:00から21:50未満 JST"
+  "screen.moveearth_addtional.island_war.start_hours": "受付　19:00から21:50未満 JST",
+  "airtdm.moveearth_addtional.win": "勝利",
+  "airtdm.moveearth_addtional.loss": "敗北",
+  "airtdm.moveearth_addtional.draw": "引き分け",
+  "airtdm.moveearth_addtional.alive": "生存",
+  "airtdm.moveearth_addtional.return": "帰還まで %s 秒",
+  "airtdm.moveearth_addtional.objective": "敵チームを全滅させろ",
+  "airtdm.moveearth_addtional.single": "再出撃なし",
+  "airtdm.moveearth_addtional.end": "戦闘終了",
+  "airtdm.moveearth_addtional.watch": "観戦中",
+  "airtdm.moveearth_addtional.outside": "場外失格まで %s 秒"
 }

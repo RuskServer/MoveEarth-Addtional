@@ -35,7 +35,9 @@ final class CannonVolley {
 
     void entity(LivingEntity victim, Vec3 start, Vec3 end, CannonDesign design) {
         var arrow = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.ARROW);
-        if (!victim.hurt(new DamageSource(arrow, null, actor, start), design.damage())) return;
+        if (AirTdm.arena(level)) {
+            if (!(victim instanceof ServerPlayer player) || !AirTdm.hurt(player, actor, design.damage())) return;
+        } else if (!victim.hurt(new DamageSource(arrow, null, actor, start), design.damage())) return;
         // Air denotes a transient effect. Never attach a decal to the block behind an entity.
         var normal = start.subtract(end).normalize();
         if (normal.lengthSqr() < .99) return;

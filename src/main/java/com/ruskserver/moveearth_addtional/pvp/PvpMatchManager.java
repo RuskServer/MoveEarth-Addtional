@@ -157,6 +157,7 @@ public final class PvpMatchManager {
 
     /** Registers for the next match, or immediately activates the player when a match is running. */
     public boolean join(ServerPlayer player, String loadoutId) {
+        if (player.getPersistentData().contains("MoveEarthAirTdmReturn")) return false;
         if (!PvpAdmissionPolicy.canUpdateSelection(isActive(player), eligibleForAdmission(player))) {
             player.sendSystemMessage(MoveEarthMessage.error("戦闘中・拘束中・ダウン中・死亡中・観戦中はPvPへ参加できません。"));
             return false;

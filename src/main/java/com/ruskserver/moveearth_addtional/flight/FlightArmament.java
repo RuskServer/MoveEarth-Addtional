@@ -81,7 +81,7 @@ final class FlightArmament {
         updateMounts(frame);
         var level = frame.level();
         long time = level.getGameTime();
-        boolean wantsShot = !mounts.isEmpty() && trigger && time - lastInput <= 3;
+        boolean wantsShot = AirTdm.canShoot(pilot, frame.id()) && !mounts.isEmpty() && trigger && time - lastInput <= 3;
         if (!wantsShot && !feedback) return;
 
         CannonVolley volley = null;
@@ -91,7 +91,7 @@ final class FlightArmament {
                 if (!(level.getBlockEntity(backing) instanceof ChainGunMagazine magazine)) continue;
                 var design = magazine.design();
                 if (design == null || (selected != null && !selected.equals(design)) || time - triggerSince < design.spinUp() || !magazine.ready(time)) continue;
-                var kind = magazine.consume();
+                var kind = AirTdm.supplied(pilot, frame.id()) ? magazine.loadedKind() : magazine.consume();
                 if (kind == null) kind = takeRound(ammoChest(frame, mount, backing), magazine);
                 if (kind == null) {
                     magazine.emptyFeed(time);
@@ -136,6 +136,11 @@ final class FlightArmament {
             if (design == null) continue;
             var totals = groups.computeIfAbsent(design, ignored -> new Counts());
             totals.count++;
+            if (AirTdm.supplied(pilot, frame.id())) {
+                totals.loaded += magazine.capacity();
+                loaded += magazine.capacity();
+                continue;
+            }
             totals.loaded += magazine.rounds();
             loaded += magazine.rounds();
             var chest = ammoChest(frame, mount, backing);

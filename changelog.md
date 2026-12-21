@@ -1,7 +1,16 @@
-# v4.0 provisional changelog (through 4.0.0-dev.460-hull-recoil)
+# v4.0 provisional changelog (through 4.0.0-dev.462-air-results)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.462-air-results
+
+- Show air TDM survivors and time below the flight compass. Add a launch countdown, spectator feedback and an eight-second result screen after two seconds of ceasefire.
+
+## 4.0.0-dev.461-air-tdm
+
+- Add command-driven airship team deathmatch in a dedicated 500 × 500 arena. Fly temporary copies of piloted ships with isolated inventories, unlimited cannon ammunition and propulsion, and finite rocket propellant. Install the server JAR and restart to load the arena dimension.
+- Eliminate a pilot on cockpit destruction, lethal damage or a void fall. No respawns. Survivors decide the result at timeout.
 
 ## 4.0.0-dev.460-hull-recoil
 

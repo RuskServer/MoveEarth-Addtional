@@ -318,7 +318,8 @@ public final class FlightHud {
         var seat = pilotSeat(game);
         if (game.player == null || game.options.hideGui || game.screen != null) return;
         var camera = game.gameRenderer.getMainCamera();
-        int top = FlightWheel.open() ? 26 : SiegeHud.draw(graphics, game, seat != null);
+        if (!FlightWheel.open() && AirScoreHud.draw(graphics, game)) return;
+        int top = FlightWheel.open() ? 26 : AirScoreHud.active(game) ? 43 : SiegeHud.draw(graphics, game, seat != null);
         if (!FlightWheel.open()) {
             if (!game.player.isSpectator()) FleetMarkers.draw(graphics, game.font, camera,
                     seat == null ? game.player.position() : seat.position(), seat == null ? FleetContacts.CARRIERS : seat.getId(), top);

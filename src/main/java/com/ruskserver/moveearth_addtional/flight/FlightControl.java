@@ -185,7 +185,7 @@ public final class FlightControl implements LunarForceController {
             if (old != null) old.seat.discard();
         }
         var controller = new Pilot(seat);
-        controller.creativeSupply = player.isCreative();
+        controller.creativeSupply = player.isCreative() || AirTdm.supplied(player, ship);
         pilots.put(ship, controller);
     }
 
@@ -221,6 +221,7 @@ public final class FlightControl implements LunarForceController {
     }
 
     static boolean allowed(ServerPlayer player, BlockPos cockpit) {
+        if (AirTdm.arena(player.level())) return AirTdm.seatAllowed(player, cockpit);
         UUID nation = NationSavedData.get(player.server).nationIdFor(player.getUUID()).orElse(null);
         return nation != null && VehicleSpace.movingVehicleAt(player.serverLevel(), cockpit)
                 .filter(record -> nation.equals(record.nationId())).isPresent();
@@ -465,7 +466,7 @@ public final class FlightControl implements LunarForceController {
         ServerPlayer player = occupied ? (ServerPlayer) seat.getFirstPassenger() : null;
         if (occupied) {
             pilot.armament.tick(frame, sink, player, seat.getId(), feedback);
-            pilot.creativeSupply = player.isCreative();
+            pilot.creativeSupply = player.isCreative() || AirTdm.supplied(player, frame.id());
         }
         boolean creative = pilot.creativeSupply;
         double solidAvailable = creative ? FlightFuel.CAPACITY : fuel == null ? 0 : fuel.remaining();
@@ -544,10 +545,10 @@ public final class FlightControl implements LunarForceController {
             double extra = FlightDrag.cruiseAssist(aircraftDrive, forwardSpeed);
             sink.apply(frame.localCenterOfMass(), new Vec3(front.x * extra, 0, front.z * extra));
         }
-        if (player != null && steamThrust && (plane || move != 0 || vertical > 0) && velocity.lengthSqr() >= 0.25
+        if (!AirTdm.arena(frame.level()) && player != null && steamThrust && (plane || move != 0 || vertical > 0) && velocity.lengthSqr() >= 0.25
                 && frame.level().getGameTime() % 20 == 0) TechnologyProgress.record(player, "steam_flight");
         if (!creative && fuel != null) fuel.spend(solidRequired * solidFraction);
-        double displayedFuel = steamCount > 0 && steamCount == engineCount ? steamPressure / steamCount
+        double displayedFuel = AirTdm.arena(frame.level()) && creative ? 1 : steamCount > 0 && steamCount == engineCount ? steamPressure / steamCount
                 : (fuel == null ? 0 : fuel.remaining()) / FlightFuel.CAPACITY;
         if (feedback) {
             sendExhaust(frame, center, exhaust);

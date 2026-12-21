@@ -71,6 +71,10 @@ public record FleetContacts(int seat, List<Contact> contacts) implements CustomP
 
     static void broadcast(ServerLevel level) {
         if (level.players().isEmpty()) return;
+        if (AirTdm.arena(level)) {
+            AirTdm.get(level.getServer()).radar(level);
+            return;
+        }
         var scopes = IslandSiegeBattle.contactScopes(level);
         var nations = NationSavedData.get(level.getServer());
         var viewers = level.players().stream().filter(p -> !p.isSpectator()
