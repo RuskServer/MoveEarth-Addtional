@@ -89,6 +89,18 @@ class IslandWarStateTest {
     }
 
     @Test
+    void operatorCanFileAfterHoursWithoutChangingThePublicStartWindow() {
+        var day = LocalDate.of(2026, 12, 21);
+        var jst = ZoneId.of("Asia/Tokyo");
+        for (int hour = 0; hour < 24; hour++) {
+            var now = day.atTime(hour, 0).atZone(jst);
+            assertEquals(hour >= 19 && hour < 23, IslandWarState.canFileAt(now, false));
+            assertTrue(IslandWarState.canFileAt(now, true));
+            if (hour < 19 || hour >= 22) assertFalse(IslandWarState.canAnnounceStart(now));
+        }
+    }
+
+    @Test
     void preparationMustFinishBeforeCutoff() {
         var date = LocalDate.of(2026, 12, 21);
         var jst = ZoneId.of("Asia/Tokyo");

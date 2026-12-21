@@ -37,6 +37,7 @@ public final class SiegeFlagRenderer {
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        com.ruskserver.moveearth_addtional.client.flight.SiegeHud.reset();
         battles.clear();
         floors.clear();
     }

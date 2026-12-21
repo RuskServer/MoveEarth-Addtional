@@ -63,7 +63,10 @@ public final class FlightCamera {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void fov(ViewportEvent.ComputeFov event) {
-        if (event.usedConfiguredFov() && seat(event.getCamera().getEntity()) != null) {
+        if (!event.usedConfiguredFov()) return;
+        if (seat(event.getCamera().getEntity()) == null) {
+            verticalFov = Math.clamp(event.getFOV(), 1, 170);
+        } else {
             framingFov = Math.clamp(event.getFOV(), 1, 170);
             verticalFov = Math.clamp(framingFov + FlightMotion.current().fov(), 1, 170);
             event.setFOV(verticalFov);

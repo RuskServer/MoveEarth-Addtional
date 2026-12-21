@@ -54,6 +54,10 @@ public final class IslandWarState {
         return influence(nation) - before;
     }
 
+    static boolean canFileAt(ZonedDateTime now, boolean operator) {
+        return operator || com.ruskserver.moveearth_addtional.ServerSchedule.isOpenHour(now.getHour());
+    }
+
     static boolean canAnnounceStart(ZonedDateTime now) {
         var start = now.toLocalDate().atTime(OPEN_HOUR, 0).atZone(now.getZone());
         var cutoff = now.toLocalDate().atTime(SIEGE_START_CUTOFF_HOUR, 0).atZone(now.getZone());

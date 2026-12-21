@@ -309,6 +309,7 @@ public final class FlightControl implements LunarForceController {
     public static void followShips(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         FlightAirframe.expire(level);
+        if (level.getGameTime() % 4 == 0) FleetContacts.broadcast(level);
         var pilots = ACTIVE.get(level);
         if (pilots == null) return;
         pilots.values().removeIf(pilot -> {
@@ -321,7 +322,7 @@ public final class FlightControl implements LunarForceController {
             return false;
         });
         if (pilots.isEmpty()) ACTIVE.remove(level);
-        else if (level.getGameTime() % 4 == 0) FleetContacts.broadcast(level);
+
     }
 
     @SubscribeEvent

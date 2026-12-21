@@ -328,7 +328,8 @@ public final class IslandWarService {
                 break;
             }
         }
-        boolean open = ServerSchedule.isOpenHour(now.getHour());
+        // Only bypass the UI action window. Never advance global opening counters for an operator.
+        boolean open = IslandWarState.canFileAt(now, player.hasPermissions(2));
         String claimReason = !manager ? "permission" : !open ? "closed"
                 : hasClaim ? "claimed" : state.influence(attacker) < influenceCost ? "influence_short" : "";
         String noticeReason = !manager ? "permission" : !open ? "closed" : !hasClaim ? "claim_required"

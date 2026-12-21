@@ -99,7 +99,7 @@ public final class FlightHud {
         var game = Minecraft.getInstance();
         updateSession(game);
         var seat = pilotSeat(game);
-        if (seat != null && seat.getId() == packet.seat()) FleetMarkers.accept(packet);
+        if ((seat == null ? -1 : seat.getId()) == packet.seat()) FleetMarkers.accept(packet);
     }
 
     public static void updateWeapon(FlightPackets.WeaponStatus status) {
@@ -278,6 +278,7 @@ public final class FlightHud {
         if (sessionLevel == game.level && sessionPlayer == game.player) return;
         sessionLevel = game.level;
         sessionPlayer = game.player;
+        FleetMarkers.clear();
         reset();
     }
 
@@ -291,7 +292,6 @@ public final class FlightHud {
         cruise = false;
         drainFlightKeys();
         RACK.reset();
-        FleetMarkers.clear();
         telemetry = null;
         weapon = null;
         lastTrigger = false;
@@ -315,7 +315,14 @@ public final class FlightHud {
         var game = Minecraft.getInstance();
         updateSession(game);
         var seat = pilotSeat(game);
-        if (seat == null || game.options.hideGui || game.screen != null) return;
+        if (game.player == null || game.options.hideGui || game.screen != null) return;
+        var camera = game.gameRenderer.getMainCamera();
+        int top = FlightWheel.open() ? 26 : SiegeHud.draw(graphics, game, seat != null);
+        if (!FlightWheel.open()) {
+            if (!game.player.isSpectator()) FleetMarkers.draw(graphics, game.font, camera,
+                    seat == null ? game.player.position() : seat.position(), seat == null ? -1 : seat.getId(), top);
+        }
+        if (seat == null) return;
         var data = telemetry;
         if (data == null || seat.getId() != data.seat() || seat.getId() != activeSeat) {
             FlightInstruments.waiting(graphics, game.font, DISMOUNT.getTranslatedKeyMessage());
@@ -327,15 +334,13 @@ public final class FlightHud {
             return;
         }
         int width = graphics.guiWidth(), height = graphics.guiHeight();
-        var camera = game.gameRenderer.getMainCamera();
-        FleetMarkers.draw(graphics, game.font, camera, seat.position(), seat.getId());
         var target = project(Vec3.directionFromRotation(pitch, heading), camera, width, height);
         var current = project(nose(seat, camera, data), camera, width, height);
         ring(graphics, target, 9, 0xff172130);
         ring(graphics, target, 8, MoveEarthUi.GOLD);
         crosshair(graphics, current);
         var armament = weapon != null && weapon.seat() == seat.getId() ? weapon : null;
-        chatOffset = FlightInstruments.draw(graphics, game, data, armament, details, freeLook, ((data.settings() & 1) != 0 ? DESCEND : LOOK).getTranslatedKeyMessage(),
+        chatOffset = FlightInstruments.draw(graphics, game, data, armament, details, freeLook, top, ((data.settings() & 1) != 0 ? DESCEND : LOOK).getTranslatedKeyMessage(),
                 DIAGNOSTICS.getTranslatedKeyMessage(), DISMOUNT.getTranslatedKeyMessage());
     }
 

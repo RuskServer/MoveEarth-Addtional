@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.command;
 
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
@@ -27,6 +28,12 @@ public final class EconomyAdminCommand {
     @SubscribeEvent public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("moveeartheconomy")
                 .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("treasurybypass")
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> depositBypass(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), true))
+                                .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                        .executes(ctx -> depositBypass(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                BoolArgumentType.getBool(ctx, "enabled"))))))
                 .then(Commands.literal("cleardebt")
                         .executes(context -> clearOwnDebt(context.getSource()))
                         .then(Commands.argument("nation", StringArgumentType.greedyString())
@@ -63,6 +70,19 @@ public final class EconomyAdminCommand {
                                             return 1;
                                         })))));
     }
+    private static int depositBypass(CommandSourceStack source, ServerPlayer player, boolean enabled) {
+        NationUpkeepService.setDepositBypass(player, enabled);
+        Moveearth_addtional.LOGGER.info("Treasury deposit bypass: actor={} target={} enabled={}",
+                source.getTextName(), player.getUUID(), enabled);
+        var message = MoveEarthMessage.info(Component.translatableWithFallback(
+                "command.moveearth_addtional.economy.treasurybypass." + (enabled ? "on" : "off"),
+                enabled ? "%s の国庫入金上限をログアウトまで解除しました。" : "%s の国庫入金上限を通常設定に戻しました。",
+                player.getScoreboardName()));
+        source.sendSuccess(() -> message, true);
+        if (source.getEntity() != player) player.sendSystemMessage(message);
+        return 1;
+    }
+
     private static int clearOwnDebt(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var nation=NationSavedData.get(source.getServer()).nationFor(source.getPlayerOrException().getUUID());
         if(nation.isEmpty()){

@@ -1,7 +1,21 @@
-# v4.0 provisional changelog (through 4.0.0-dev.448-rocket-visibility)
+# v4.0 provisional changelog (through 4.0.0-dev.451-creative-blueprints)
 
 Updated: 2026-12-21. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.451-creative-blueprints
+
+- Right-click a cannon or ammunition blueprint in Creative to receive one cannon or one production batch without consuming the blueprint. The shipyard design world is excluded. Check inventory space before granting multi-slot products.
+
+## 4.0.0-dev.450-siege-hud
+
+- Show a side-specific island battle objective, countdown, progress and capture outlines below the flight compass. Creative participants can watch without counting toward infantry captures.
+- Show nearby fleet contacts on foot during combat and in creative mode. Identify the opposing nation during active battles independently of diplomatic status. Update both sides for the new HUD. Older clients retain the boss bar.
+
+## 4.0.0-dev.449-war-playtest
+
+- Let operators with Siege management rights claim and announce island wars outside opening hours, then use /islandwar skip. Normal opening counters, costs and settlement still apply.
+- Add /moveeartheconomy treasurybypass <player> [true|false] for the current connection only. Exempt treasury deposits leave the shared daily allowance for payments and market purchases unchanged. Server update only.
 
 ## 4.0.0-dev.448-rocket-visibility
 

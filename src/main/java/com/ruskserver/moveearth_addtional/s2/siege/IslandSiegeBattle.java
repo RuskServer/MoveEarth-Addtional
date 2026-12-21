@@ -36,6 +36,8 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 import java.time.ZonedDateTime;
+import net.neoforged.neoforge.network.PacketDistributor;
+import com.ruskserver.moveearth_addtional.s2.siege.BattleHud.Goal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -58,6 +60,21 @@ public final class IslandSiegeBattle {
     private static final int EMERGENCY_SECONDS = 90;
     private static final int EMERGENCY_COOLDOWN_SECONDS = 300;
     private static final Map<UUID, ServerBossEvent> HUD = new HashMap<>();
+
+    private record Audience(UUID attacker, UUID defender, List<ServerPlayer> viewers) {}
+    private static final Map<UUID, Audience> AUDIENCES = new HashMap<>();
+
+    /** Only active battles in this dimension affect identification, never diplomacy or damage. */
+    public static Map<UUID, UUID> opponents(ServerLevel level) {
+        if (AUDIENCES.isEmpty() || level != level.getServer().overworld()) return Map.of();
+        var sides = new HashMap<UUID, UUID>();
+        for (var battle : AUDIENCES.values()) {
+            if (battle.viewers.isEmpty()) continue;
+            sides.put(battle.attacker, battle.defender);
+            sides.put(battle.defender, battle.attacker);
+        }
+        return sides;
+    }
 
     private IslandSiegeBattle() {}
 
@@ -198,8 +215,9 @@ public final class IslandSiegeBattle {
         for (var player : level.players()) {
             UUID nation = nations.nationIdFor(player.getUUID()).orElse(null);
             if (!attacker.equals(nation) && !defender.equals(nation)) continue;
-            if (player.isCreative() || player.isSpectator() || RealPlayers.real(player) == null) continue;
+            if (player.isSpectator() || RealPlayers.real(player) == null) continue;
             viewers.add(player);
+            if (player.isCreative()) continue;
             if (attacker.equals(nation) && !returned(war, player.getUUID())) {
                 returnPlayer(player, war, ledger);
                 continue;
@@ -238,13 +256,7 @@ public final class IslandSiegeBattle {
         int seconds = air[0] == 0 && controlled == 0 && attacking.isEmpty() ? war.getInt("Collapse") + 1 : 0;
         war.putInt("Collapse", seconds);
         ledger.setDirty();
-        if (!flags.isEmpty()) {
-            for (var player : viewers) {
-                IslandWarPackets.Flags.send(player, war.getUUID("Id"),
-                        nations.nationIdFor(player.getUUID()).filter(attacker::equals).isPresent(), flags);
-            }
-        }
-        showHud(war, controlled, needed, air, atCore, contested, viewers);
+        showHud(war, controlled, needed, air, atCore, contested, viewers, flags, time);
         if (war.getInt("Occupation") >= CORE_SECONDS) return Outcome.ATTACKER;
         if (seconds >= COLLAPSE_SECONDS) return Outcome.DEFENDER;
         return Outcome.ACTIVE;
@@ -386,31 +398,74 @@ public final class IslandSiegeBattle {
     }
 
     private static void showHud(CompoundTag war, int count, int needed, int[] air, boolean atCore, boolean contested,
-                                List<ServerPlayer> viewers) {
-        UUID id = war.getUUID("Id");
+                                List<ServerPlayer> viewers, List<IslandWarPackets.Flag> flags, long time) {
+        UUID id = war.getUUID("Id"), attacker = war.getUUID("Attacker");
+        var previous = AUDIENCES.put(id, new Audience(attacker, war.getUUID("Defender"), viewers));
+        if (previous != null) {
+            for (var player : previous.viewers) if (!viewers.contains(player)) clearPlayer(player, id);
+        }
         var bar = HUD.computeIfAbsent(id, unused -> new ServerBossEvent(Component.empty(),
                 BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS));
-        Component goal;
+        for (var player : List.copyOf(bar.getPlayers())) if (!viewers.contains(player)) bar.removePlayer(player);
+        if (viewers.isEmpty()) return;
+
+        int armor = war.getInt("Fortification"), occupation = war.getInt("Occupation");
+        int collapse = war.getInt("Collapse") > 0 ? COLLAPSE_SECONDS - war.getInt("Collapse") : 0;
+        int seconds = (int) Math.max(0, (war.getLong("BattleEnd") - time + 999) / 1000);
+        Goal goal;
         float progress;
-        if (count < needed) { goal = text("battle_flags", count, needed); progress = (float) count / needed; }
-        else if (air[0] == 0 || air[1] > 0) { goal = text(air[0] == 0 ? "battle_fly" : "battle_air"); progress = 0; }
-        else if (war.getInt("Fortification") > 0) {
-            goal = text("battle_fortification", war.getInt("Fortification"));
-            progress = 1 - (float) war.getInt("Fortification") / Math.max(1, war.getInt("MaxFortification"));
+        int value = 0;
+        if (count < needed) {
+            goal = Goal.FLAGS;
+            value = needed - count;
+            progress = (float) count / needed;
+        } else if (air[0] == 0 || air[1] > 0) {
+            goal = air[0] == 0 ? Goal.FLY : Goal.AIR;
+            progress = 0;
+        } else if (armor > 0) {
+            goal = Goal.ARMOR;
+            value = armor;
+            progress = 1 - (float) armor / Math.max(1, war.getInt("MaxFortification"));
         } else {
-            goal = text(contested ? "battle_contested" : atCore ? "battle_occupying" : "battle_infantry",
-                    CORE_SECONDS - war.getInt("Occupation"));
-            progress = (float) war.getInt("Occupation") / CORE_SECONDS;
+            goal = contested ? Goal.CONTESTED : atCore ? Goal.OCCUPY : Goal.CORE;
+            value = CORE_SECONDS - occupation;
+            progress = (float) occupation / CORE_SECONDS;
         }
-        if (war.getInt("Collapse") > 0) goal = goal.copy().append("  •  ")
-                .append(text("battle_collapse", COLLAPSE_SECONDS - war.getInt("Collapse")));
-        bar.setName(goal);
-        bar.setProgress(Math.clamp(progress, 0f, 1f));
-        for (var player : List.copyOf(bar.getPlayers())) if (!viewers.contains(player)) {
-            if (!player.hasDisconnected()) IslandWarPackets.Flags.send(player, id, false, List.of());
-            bar.removePlayer(player);
+        progress = Math.clamp(progress, 0f, 1f);
+        var points = war.getList("Points", Tag.TAG_COMPOUND);
+        var status = new ArrayList<BattleHud.Point>(flags.size());
+        for (int i = 0; i < flags.size(); i++) {
+            var flag = flags.get(i);
+            status.add(new BattleHud.Point(flag.attacker(), flag.contested(), points.getCompound(i).getInt("Progress")));
         }
-        viewers.forEach(bar::addPlayer);
+        Component legacy = switch (goal) {
+            case FLAGS -> text("battle_flags", count, needed);
+            case FLY -> text("battle_fly");
+            case AIR -> text("battle_air");
+            case ARMOR -> text("battle_fortification", armor);
+            default -> text(contested ? "battle_contested" : atCore ? "battle_occupying" : "battle_infantry", value);
+        };
+        if (collapse > 0) legacy = legacy.copy().append("  •  ").append(text("battle_collapse", collapse));
+        bar.setName(legacy);
+        bar.setProgress(progress);
+        var nations = NationSavedData.get(viewers.getFirst().server);
+        for (var player : viewers) {
+            boolean attacking = nations.nationIdFor(player.getUUID()).filter(attacker::equals).isPresent();
+            if (!flags.isEmpty()) IslandWarPackets.Flags.send(player, id, attacking, flags);
+            if (player.connection.hasChannel(BattleHud.TYPE)) {
+                PacketDistributor.sendToPlayer(player, new BattleHud(id, player.level().dimension().location(),
+                        attacking, goal, value, progress, seconds, collapse, status));
+            } else bar.addPlayer(player);
+        }
+    }
+
+    private static void clearPlayer(ServerPlayer player, UUID id) {
+        if (player.hasDisconnected()) return;
+        IslandWarPackets.Flags.send(player, id, false, List.of());
+        if (player.connection.hasChannel(BattleHud.TYPE)) {
+            PacketDistributor.sendToPlayer(player, new BattleHud(id, player.level().dimension().location(),
+                    false, Goal.CLEAR, 0, 0, 0, 0, List.of()));
+        }
     }
 
     static void releaseFlags(ServerLevel level, CompoundTag war) {
@@ -426,17 +481,15 @@ public final class IslandSiegeBattle {
 
     static void clearHud(UUID war) {
         var bar = HUD.remove(war);
-        if (bar != null) {
-            for (var player : bar.getPlayers()) {
-                if (!player.hasDisconnected()) IslandWarPackets.Flags.send(player, war, false, List.of());
-            }
-            bar.removeAllPlayers();
-        }
+        if (bar != null) bar.removeAllPlayers();
+        var audience = AUDIENCES.remove(war);
+        if (audience != null) audience.viewers.forEach(player -> clearPlayer(player, war));
     }
 
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent event) {
         HUD.values().forEach(ServerBossEvent::removeAllPlayers);
         HUD.clear();
+        AUDIENCES.clear();
     }
 }

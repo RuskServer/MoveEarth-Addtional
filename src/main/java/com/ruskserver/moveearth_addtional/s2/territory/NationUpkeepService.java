@@ -26,6 +26,15 @@ import com.ruskserver.moveearth_addtional.terrain.SkyIslandDensity;
 
 @EventBusSubscriber(modid = Moveearth_addtional.MODID, bus = EventBusSubscriber.Bus.GAME)
 public final class NationUpkeepService {
+    // The network listener survives respawns but is replaced on reconnect.
+    private static final java.util.Set<net.minecraft.server.network.ServerGamePacketListenerImpl> DEPOSIT_BYPASS =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    public static void setDepositBypass(ServerPlayer player, boolean enabled) {
+        if (enabled) DEPOSIT_BYPASS.add(player.connection);
+        else DEPOSIT_BYPASS.remove(player.connection);
+    }
+
     private static final Map<UUID, UpkeepPenalty> LAST_NOTIFIED_PENALTY = new HashMap<>();
     private static final Map<UUID, UpkeepPenalty> TICK_PENALTIES = new HashMap<>();
     private static MinecraftServer penaltyCacheServer;
@@ -64,7 +73,9 @@ public final class NationUpkeepService {
         if (!intoNation && !canManage(player)) return false;
         // Deposits share the new-account limit: otherwise deposit-then-withdraw bypasses it.
         var newAccountTransfers = com.ruskserver.moveearth_addtional.economy.NewAccountTransferSavedData.get(player.server);
-        long remaining = intoNation ? newAccountTransfers.remaining(player, System.currentTimeMillis()) : Long.MAX_VALUE;
+        boolean limitedDeposit = intoNation && !DEPOSIT_BYPASS.contains(player.connection);
+        long now = System.currentTimeMillis();
+        long remaining = limitedDeposit ? newAccountTransfers.remaining(player, now) : Long.MAX_VALUE;
         if (amount > remaining) {
             player.sendSystemMessage(com.ruskserver.moveearth_addtional.ui.MoveEarthMessage.warning(
                     com.ruskserver.moveearth_addtional.economy.NewAccountTransferSavedData.limitMessage(player, remaining)));
@@ -76,7 +87,7 @@ public final class NationUpkeepService {
                 UUID.randomUUID(), intoNation ? personal : nation, intoNation ? nation : personal,
                 amount, intoNation ? "treasury_deposit" : "treasury_withdrawal");
         if (result == EconomyLedgerSavedData.Result.APPLIED && intoNation) {
-            newAccountTransfers.record(player, amount, System.currentTimeMillis());
+            if (limitedDeposit) newAccountTransfers.record(player, amount, now);
             com.ruskserver.moveearth_addtional.advancement.ModCriteria.trigger(player,
                     com.ruskserver.moveearth_addtional.advancement.ModCriteria.TREASURY_CONFIGURED);
         }
@@ -158,6 +169,7 @@ public final class NationUpkeepService {
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        DEPOSIT_BYPASS.clear();
         LAST_NOTIFIED_PENALTY.clear();
         TICK_PENALTIES.clear();
         penaltyCacheServer = null;

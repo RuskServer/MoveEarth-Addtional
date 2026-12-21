@@ -110,11 +110,11 @@ public class ModItems {
     public static final DeferredHolder<Item, BlockItem> CANNON_DESIGN_TABLE = ITEMS.register("cannon_design_table",
             () -> new BlockItem(ModBlocks.CANNON_DESIGN_TABLE.get(), new Item.Properties()));
     public static final DeferredHolder<Item, Item> CANNON_BLUEPRINT = ITEMS.register("cannon_blueprint",
-            () -> new Item(new Item.Properties().stacksTo(1)));
+            () -> new com.ruskserver.moveearth_addtional.flight.OrdnanceBlueprintItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, BlockItem> AMMUNITION_DESIGN_TABLE = ITEMS.register("ammunition_design_table",
             () -> new BlockItem(ModBlocks.AMMUNITION_DESIGN_TABLE.get(), new Item.Properties()));
     public static final DeferredHolder<Item, Item> AMMUNITION_BLUEPRINT = ITEMS.register("ammunition_blueprint",
-            () -> new com.ruskserver.moveearth_addtional.flight.AmmunitionBlueprintItem(new Item.Properties().stacksTo(1)));
+            () -> new com.ruskserver.moveearth_addtional.flight.OrdnanceBlueprintItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> CHAIN_GUN_ROUND = ITEMS.register("chain_gun_round",
             () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> FORMED_SHELL_BLANK = ordnanceMaterial("formed_shell_blank");

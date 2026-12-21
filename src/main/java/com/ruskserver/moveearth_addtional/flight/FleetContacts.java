@@ -1,6 +1,8 @@
 package com.ruskserver.moveearth_addtional.flight;
 
 import com.ruskserver.lunar.api.LunarShips;
+import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
+import com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData;
@@ -44,11 +46,27 @@ public record FleetContacts(int seat, List<Contact> contacts) implements CustomP
         return center != null && !hull.equals(own) && pilot.distanceToSqr(center) <= 300 * 300;
     }
 
+    static Side identify(UUID viewer, UUID owner, UUID opponent, NationSavedData.DiplomacyRelation relation) {
+        if (owner == null) return null;
+        if (owner.equals(viewer)) return Side.OWN;
+        if (owner.equals(opponent)) return Side.HOSTILE;
+        return switch (relation) {
+            case ALLIED -> Side.ALLY;
+            case HOSTILE -> Side.HOSTILE;
+            default -> null;
+        };
+    }
+
     static void broadcast(ServerLevel level) {
-        var pilots = level.players().stream().filter(p -> p.getVehicle() instanceof FlightSeat
-                && p.connection.hasChannel(TYPE)).toList();
-        if (pilots.isEmpty()) return;
+        if (level.players().isEmpty()) return;
+        var enemies = IslandSiegeBattle.opponents(level);
         var nations = NationSavedData.get(level.getServer());
+        var viewers = level.players().stream().filter(p -> !p.isSpectator()
+                && (p.getVehicle() instanceof FlightSeat || p.isCreative() || !enemies.isEmpty())
+                && p.connection.hasChannel(TYPE)
+                && nations.nationIdFor(p.getUUID()).filter(n -> p.getVehicle() instanceof FlightSeat
+                        || p.isCreative() || enemies.containsKey(n)).isPresent()).toList();
+        if (viewers.isEmpty()) return;
         var owners = new HashMap<UUID, Owner>();
         for (var v : VehicleSavedData.get(level.getServer()).all()) {
             if (v.subLevelId() != null && v.dimension().equals(level.dimension().location()) && v.health() > 0)
@@ -60,23 +78,19 @@ public record FleetContacts(int seat, List<Contact> contacts) implements CustomP
                 nations.nationIdFor(p.getUUID()).ifPresent(id -> owners.putIfAbsent(s.ship, new Owner(id, "")));
         }
         var centers = LunarShips.hullCenters(level);
-        for (var p : pilots) {
-            var seat = (FlightSeat) p.getVehicle();
+        for (var p : viewers) {
+            var seat = p.getVehicle() instanceof FlightSeat s ? s : null;
             var nation = nations.nationIdFor(p.getUUID()).orElse(null);
-            var origin = seat.position();
+            var origin = seat == null ? VehicleSpace.worldPosition(p) : seat.position();
             var rows = new ArrayList<Contact>();
             if (nation != null) owners.forEach((id, owner) -> {
                 var center = centers.get(id);
-                if (!visible(seat.ship, id, origin, center)) return;
-                Side side = nation.equals(owner.nation) ? Side.OWN : switch (nations.relation(nation, owner.nation)) {
-                    case ALLIED -> Side.ALLY;
-                    case HOSTILE -> Side.HOSTILE;
-                    default -> null;
-                };
+                if (!visible(seat == null ? null : seat.ship, id, origin, center)) return;
+                Side side = identify(nation, owner.nation, enemies.get(nation), nations.relation(nation, owner.nation));
                 if (side != null) rows.add(new Contact(id, center, side, side == Side.HOSTILE ? "" : owner.name));
             });
             rows.sort(Comparator.comparingDouble(c -> origin.distanceToSqr(c.center)));
-            PacketDistributor.sendToPlayer(p, new FleetContacts(seat.getId(), rows.subList(0, Math.min(rows.size(), LIMIT))));
+            PacketDistributor.sendToPlayer(p, new FleetContacts(seat == null ? -1 : seat.getId(), rows.subList(0, Math.min(rows.size(), LIMIT))));
         }
     }
 }

@@ -27,16 +27,16 @@ final class FlightInstruments {
     }
 
     static int draw(GuiGraphics graphics, Minecraft game, FlightPackets.Telemetry data, FlightPackets.WeaponStatus weapon,
-                    boolean details, boolean freeLook, Component lookKey, Component detailsKey, Component dismountKey) {
+                    boolean details, boolean freeLook, int top, Component lookKey, Component detailsKey, Component dismountKey) {
         var font = game.font;
         int width = graphics.guiWidth(), height = graphics.guiHeight();
         int center = width / 2;
         int y = height / 2;
         int separation = Math.clamp(width / 5, 51, 119);
         compass(graphics, font, data, center, Math.min(width - 24, 192));
-        if (freeLook) centeredText(graphics, font, text("free_look"), center, 25, MoveEarthUi.ACCENT);
+        if (freeLook) centeredText(graphics, font, text("free_look"), center, top, MoveEarthUi.ACCENT);
         boolean plane = (data.settings() & 1) != 0;
-        int warningY = freeLook ? 37 : 25;
+        int warningY = top + (freeLook ? 12 : 0);
         if (plane) {
             centeredText(graphics, font, text("air_data", data.throttle(), Math.round(data.incidence())),
                     center, warningY, MoveEarthUi.ACCENT);

@@ -38,7 +38,7 @@ final class FleetMarkers {
         received = now;
     }
 
-    static void draw(GuiGraphics g, Font font, Camera camera, Vec3 pilot, int seat) {
+    static void draw(GuiGraphics g, Font font, Camera camera, Vec3 pilot, int seat, int top) {
         long age = Util.getMillis() - received;
         if (seatId != seat || tracks.isEmpty() || age > 800) return;
         int w = g.guiWidth(), h = g.guiHeight();
@@ -78,7 +78,12 @@ final class FleetMarkers {
             int width = font.width(label);
             int lx = Math.clamp(x - width / 2, 2, w - width - 2);
             int ly = y - r - 12;
-            if (ly < 22) ly = y + r + 4;
+            if (ly < top) ly = Math.max(top, y + r + 4);
+            // The speed and altitude tapes are fixed, but the bracket must stay on the hull.
+            if (seat != -1 && Math.abs(Math.abs(x - w / 2) - Math.clamp(w / 5, 51, 119)) < 36 + width / 2
+                    && ly >= h / 2 - 35 && ly < h / 2 + 43) {
+                ly = y < h / 2 ? Math.max(top, h / 2 - 38) : h / 2 + 45;
+            }
             if (ly + 10 >= h) continue;
             boolean occupied = false;
             for (var taken : labels) {
