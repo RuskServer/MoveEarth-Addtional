@@ -9,6 +9,23 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SiegePersistenceTest {
+    @Test void clearTruceOnlyRemovesSelectedPairAcrossReload() {
+        var data = SiegeSavedData.load(new CompoundTag(), null, () -> 0L);
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
+        data.startPeaceTruce(a, b, 400);
+        data.startPeaceTruce(a, c, 500);
+        data.setDirty(false);
+        assertFalse(data.endPeaceTruce(a, a));
+        assertFalse(data.endPeaceTruce(b, c));
+        assertFalse(data.isDirty());
+        assertTrue(data.endPeaceTruce(b, a));
+        assertTrue(data.isDirty());
+        var loaded = SiegeSavedData.load(data.save(new CompoundTag(), null), null, () -> 0L);
+        assertFalse(loaded.isPeaceTruceActive(a, b));
+        assertFalse(loaded.endPeaceTruce(a, b));
+        assertEquals(500, loaded.peaceTruceRemaining(c, a));
+    }
+
     @Test void legacyActiveRecordSurvivesMalformedNeighborAndRoundTrip() {
         var data = new CompoundTag();
         var entries = new ListTag();

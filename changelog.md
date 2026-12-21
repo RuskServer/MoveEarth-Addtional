@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.462-air-results)
+# v4.0 provisional changelog (through 4.0.0-dev.463-clear-truce)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.463-clear-truce
+
+- Operators can use `/islandwar cleartruce <player1> <player2>` to end the timed truce between two nations without cancelling treaties or settlement protection.
 
 ## 4.0.0-dev.462-air-results
 

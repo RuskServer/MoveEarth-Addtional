@@ -44,6 +44,11 @@ public final class IslandWarAdminCommand {
                             })
                             .executes(ctx -> act(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "island"), cancel))));
         }
+        root.then(Commands.literal("cleartruce")
+                .then(Commands.argument("first", EntityArgument.player())
+                .then(Commands.argument("second", EntityArgument.player()).executes(ctx ->
+                        clearTruce(ctx.getSource(), EntityArgument.getPlayer(ctx, "first"),
+                                EntityArgument.getPlayer(ctx, "second"))))));
         root.then(Commands.literal("carrier")
                 .then(Commands.argument("island", IntegerArgumentType.integer(1))
                 .then(Commands.argument("pilot", EntityArgument.player())
@@ -51,6 +56,32 @@ public final class IslandWarAdminCommand {
                         carrier(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "island"),
                                 EntityArgument.getPlayer(ctx, "pilot"), BoolArgumentType.getBool(ctx, "enabled")))))));
         event.getDispatcher().register(root);
+    }
+
+    private static int clearTruce(CommandSourceStack source, ServerPlayer first, ServerPlayer second) {
+        var nations = NationSavedData.get(source.getServer());
+        var a = nations.nationFor(first.getUUID()).orElse(null);
+        var b = nations.nationFor(second.getUUID()).orElse(null);
+        if (a == null || b == null || a.id().equals(b.id())) {
+            source.sendFailure(MoveEarthMessage.error(net.minecraft.network.chat.Component.translatableWithFallback(
+                    "screen.moveearth_addtional.island_war.truce_pair", "異なる国家のプレイヤーを1人ずつ指定してください。")));
+            return 0;
+        }
+        var sieges = SiegeSavedData.get(source.getServer());
+        boolean removed = sieges.endPeaceTruce(a.id(), b.id());
+        boolean pact = sieges.isPeaceTruceActive(a.id(), b.id());
+        var message = net.minecraft.network.chat.Component.translatableWithFallback(
+                "screen.moveearth_addtional.island_war." + (removed ? "truce_removed" : "truce_missing"),
+                removed ? "%s と %s の停戦を解除しました。" : "%s と %s の間に解除できる停戦はありません。",
+                a.name(), b.name());
+        if (pact) message.append(net.minecraft.network.chat.Component.translatableWithFallback(
+                "screen.moveearth_addtional.island_war.truce_pact", " 不可侵条約は引き続き有効です。"));
+        if (!removed) {
+            source.sendFailure(MoveEarthMessage.error(message));
+            return 0;
+        }
+        source.sendSuccess(() -> MoveEarthMessage.success(message), true);
+        return 1;
     }
 
     private static int carrier(CommandSourceStack source, int island, ServerPlayer pilot, boolean enabled) {

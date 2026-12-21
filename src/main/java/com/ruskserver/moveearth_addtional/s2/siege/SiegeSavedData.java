@@ -366,6 +366,13 @@ public final class SiegeSavedData extends SavedData {
                 : peaceTruces.getOrDefault(new DiplomaticPair(firstNation, secondNation), 0L);
     }
 
+    public boolean endPeaceTruce(UUID first, UUID second) {
+        if (first == null || second == null || first.equals(second)) return false;
+        if (peaceTruces.remove(new DiplomaticPair(first, second)) == null) return false;
+        setDirty();
+        return true;
+    }
+
     public void startPeaceTruce(UUID firstNation, UUID secondNation, long ticks) {
         if (firstNation == null || secondNation == null || firstNation.equals(secondNation) || ticks <= 0L) return;
         peaceTruces.merge(new DiplomaticPair(firstNation, secondNation), ticks, Math::max);
