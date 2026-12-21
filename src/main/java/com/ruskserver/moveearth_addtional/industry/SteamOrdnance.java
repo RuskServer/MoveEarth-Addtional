@@ -77,14 +77,11 @@ public final class SteamOrdnance {
     }
 
     public static ProductionMaterials ammunitionMaterials(AmmunitionDesign design) {
-        return new ProductionMaterials(
-                design.kind() == AmmunitionDesign.Kind.PIERCING ? 24 : 16,
-                design.kind() == AmmunitionDesign.Kind.BURST ? 12 : 8, 0);
+        return AmmunitionProduction.materials(design);
     }
 
     public static int ammunitionBatchSize(AmmunitionDesign design) {
-        int batchLoad = Math.max(Math.ceilDiv(design.caliber(), 80), Math.ceilDiv(design.casing(), 400));
-        return Math.max(1, 8 / batchLoad);
+        return AmmunitionProduction.batchSize(design);
     }
 
     public static int materialPorts(boolean forge) { return forge ? 3 : 2; }

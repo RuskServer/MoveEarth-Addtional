@@ -159,4 +159,11 @@ class MachineDriveTest {
             assertEquals(0,d.mechanicalRisk());
         }
     }
+
+    @Test void electricProcessingUsesThreeFePerRecipeSteam() {
+        assertEquals(4, MachineDrive.processingCost(4, false));
+        assertEquals(12, MachineDrive.processingCost(4, true));
+        assertEquals(3, MachineDrive.processingCost(1, true));
+        assertEquals(4, SteamTurbineEntity.ENERGY_PER_TICK / SteamTurbineEntity.STEAM_PER_TICK);
+    }
 }

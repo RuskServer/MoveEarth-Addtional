@@ -1,7 +1,14 @@
-# v4.0 provisional changelog (through 4.0.0-dev.441-war-map-action)
+# v4.0 provisional changelog (through 4.0.0-dev.442-industry-balance)
 
 Updated: 2026-12-21. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.442-industry-balance
+
+- Electric processing with a motor module now draws 3 FE per recipe steam unit instead of 2, while steam turbines remain at 16 FE per steam unit. Electric processing keeps a 1.33x efficiency advantage over steam instead of 2x.
+- Resin extraction now converts 1 oak log into 3 raw resin per batch. Processing time and steam use are unchanged.
+- Ammunition batches now scale continuously with shell size and prorate their material costs instead of stepping at fixed size thresholds. The default 73/340 design still produces 8 rounds from 16 shell and 8 charge materials; processing time and steam use are unchanged.
+- No manual save migration is required. Update both server and player builds.
 
 ## 4.0.0-dev.441-war-map-action
 

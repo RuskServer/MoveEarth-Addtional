@@ -12,6 +12,10 @@ import static com.ruskserver.moveearth_addtional.industry.MachineModuleBlock.Kin
 /** A shaft drives its host and up to two identical neighbours. No recursive forwarding. */
 final class MachineDrive {
     static final int LIMIT=600, BUFFER=1600;
+    static final int ELECTRIC_FE_PER_STEAM=3;
+    static int processingCost(int recipeSteamPerTick,boolean electric){
+        return recipeSteamPerTick*(electric?ELECTRIC_FE_PER_STEAM:1);
+    }
     private final UtilitySupply[] supplies=new UtilitySupply[3];
     private final BlockPos[] motors=new BlockPos[3];
     private int motorCount;

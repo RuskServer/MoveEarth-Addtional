@@ -279,7 +279,7 @@ public final class SteamMachineEntity extends BlockEntity implements MachineTrac
         boolean motor=drive.electric;
         boolean fast=drive.accelerated;
         if(fast && drive.paused) { status=7; return false; }
-        int cost=recipe.steamPerTick()*(motor?2:1);
+        int cost=MachineDrive.processingCost(recipe.steamPerTick(),motor);
         if (fast) cost=drive.cost(cost);
         int demand=Math.ceilDiv(cost*ProductionClock.power(clock.tier()),100);
         if(motor) {

@@ -54,7 +54,7 @@ public enum SteamComplex {
             ROLL.add(list,metal,480,12,0,own(metal+"_plate"),4,null,in(ingot,4));
         }
         WIRE.add(list,"copper",240,8,0,own("bare_copper_wire"),6,null,in(own("copper_plate"),1));
-        EXTRACT.add(list,"resin",360,8,0,own("raw_resin"),1,null,in(Items.OAK_LOG,4));
+        EXTRACT.add(list,"resin",360,8,0,own("raw_resin"),3,null,in(Items.OAK_LOG,1));
         EXTRACT.add(list,"slime",300,8,0,Items.SLIME_BALL,1,null,in(Items.KELP,12));
         ALLOY.add(list,"bronze",520,14,0,own("bronze_ingot"),6,null,in(own("copper_dust"),3),in(own("tin_dust"),1));
         PRESS.add(list,"armor",720,16,0,own("steel_armor"),2,null,in(own("steel_plate"),5));
