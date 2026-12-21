@@ -1,7 +1,12 @@
 {
-  "parent": "minecraft:block/cube_column",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "moveearth_addtional:models/block/solid_rocket/ship_booster_fuel.obj",
+  "automatic_culling": false,
+  "flip_v": false,
+  "emissive_ambient": true,
+  "render_type": "minecraft:solid",
   "textures": {
-    "side": "moveearth_addtional:block/ship_booster_fuel_side",
-    "end": "moveearth_addtional:block/ship_booster_fuel"
+    "particle": "moveearth_addtional:block/solid_rocket/iron"
   }
 }

@@ -1,7 +1,12 @@
-# v4.0 provisional changelog (through 4.0.0-dev.445-siege-beacons)
+# v4.0 provisional changelog (through 4.0.0-dev.446-solid-rocket-models)
 
 Updated: 2026-12-21. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.446-solid-rocket-models
+
+- Replace the solid rocket booster, empty fuel case and charged fuel case block and item models with detailed octagonal OBJ models and new 32x32 textures. The nozzle glow, visible fuel cells and yellow charge bands use the existing block lighting.
+- Keep the booster facing and fuel case axis rotations unchanged, so existing placed blocks use the new models without migration. Update both server and player builds.
 
 ## 4.0.0-dev.445-siege-beacons
 

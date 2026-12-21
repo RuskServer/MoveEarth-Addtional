@@ -1,0 +1,89 @@
+newmtl brass
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/brass
+
+newmtl copper
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/copper
+
+newmtl copper_dark
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/copper_dark
+
+newmtl ember
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/ember
+
+newmtl ember_hot
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/ember_hot
+
+newmtl ember_wall
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/ember_wall
+
+newmtl empty_cell
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/empty_cell
+
+newmtl fuel_glow
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/fuel_glow
+
+newmtl inside
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/inside
+
+newmtl iron
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/iron
+
+newmtl iron_dark
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/iron_dark
+
+newmtl iron_light
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/iron_light
+
+newmtl primer
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/primer
+
+newmtl steel_dark
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/steel_dark
+
+newmtl yellow
+Ka 0 0 0
+Kd 1 1 1
+d 1
+map_Kd moveearth_addtional:block/solid_rocket/yellow

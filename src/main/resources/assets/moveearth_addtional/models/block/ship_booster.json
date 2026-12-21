@@ -1,8 +1,12 @@
 {
-  "parent": "minecraft:block/orientable",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "moveearth_addtional:models/block/solid_rocket/ship_booster.obj",
+  "automatic_culling": false,
+  "flip_v": false,
+  "emissive_ambient": true,
+  "render_type": "minecraft:solid",
   "textures": {
-    "front": "moveearth_addtional:block/ship_booster_front",
-    "side": "moveearth_addtional:block/ship_booster_side",
-    "top": "moveearth_addtional:block/ship_booster_top"
+    "particle": "moveearth_addtional:block/solid_rocket/iron"
   }
 }
