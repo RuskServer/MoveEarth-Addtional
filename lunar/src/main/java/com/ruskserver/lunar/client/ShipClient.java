@@ -58,6 +58,7 @@ public final class ShipClient {
     private static final Direction[] FACES = Direction.values();
     private static ClientLevel level;
     private static final Map<Integer, ClientShip> SHIPS = new LinkedHashMap<>();
+    static ClientShip walkingShip(int slot) { return SHIPS.get(slot); }
     private static LocalPlayer carriedPlayer;
     private static Vec3 beforeCarry;
     private static Vec3 afterCarry;
@@ -81,7 +82,7 @@ public final class ShipClient {
     private record HullRenderCache(ShipLayout layout, long resourceVersion, List<RenderBlock> blocks,
                                    List<BlockPos> fluids) {}
 
-    private static final class ClientShip {
+    static final class ClientShip {
         ShipPackets.Frame pending;
         ShipPackets.Frame current;
         Ship.Pose previousPose;
@@ -337,6 +338,7 @@ public final class ShipClient {
         ShipClientChunks.clear();
         ShipVehiclesClient.clear();
         SHIPS.clear();
+        ShipWalkClient.clear();
         carriedPlayer = null;
         shipAttack = false;
         miningTarget = null;

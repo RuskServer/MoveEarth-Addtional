@@ -47,6 +47,7 @@
   ],
   "client": [
     "client.ShipCameraFluidMixin",
+    "client.ShipWalkMixin",
     "client.IrisShadowHullsMixin",
     "client.ShipClientChunkMixin",
     "client.ShipSignEditorMixin",

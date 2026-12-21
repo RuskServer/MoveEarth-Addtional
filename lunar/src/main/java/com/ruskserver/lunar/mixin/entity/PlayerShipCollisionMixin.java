@@ -13,6 +13,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Entity.class)
 abstract class PlayerShipCollisionMixin {
+    @Inject(method = {"getEyePosition()Lnet/minecraft/world/phys/Vec3;", "getEyePosition(F)Lnet/minecraft/world/phys/Vec3;"},
+            at = @At("RETURN"), cancellable = true)
+    private void lunar$eyeOnShip(CallbackInfoReturnable<Vec3> result) {
+        if ((Object) this instanceof Player player) {
+            Vec3 shift = ShipMotion.eyeOffset(player);
+            if (shift != Vec3.ZERO) result.setReturnValue(result.getReturnValue().add(shift));
+        }
+    }
+
     @Inject(method = "move", at = @At("RETURN"))
     private void inheritShipMomentum(MoverType type, Vec3 movement, CallbackInfo callback) {
         if ((Object) this instanceof Player player) ShipMotion.finishMovement(player);

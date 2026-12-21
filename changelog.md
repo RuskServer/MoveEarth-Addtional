@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.451-creative-blueprints)
+# v4.0 provisional changelog (through 4.0.0-dev.454-ship-walk)
 
-Updated: 2026-12-21. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
+Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.454-ship-walk
+
+- Lunar 0.20.47 aligns passenger movement packets with the current hull pose and interpolates crew positions in ship coordinates. Tilt the standing collision shape, view and player model with the deck. Start sliding above 30 degrees and lose deck support near 52 degrees. Update both client and server.
 
 ## 4.0.0-dev.451-creative-blueprints
 

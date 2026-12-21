@@ -15,7 +15,7 @@ import java.util.List;
 /** Sweep an upright entity box against the rotated boxes of native block shapes. */
 final class ShipEntityCollision {
     private static final double EPSILON = 1e-7;
-    private static final double WALKABLE_NORMAL = .62;
+    private static final double WALKABLE_NORMAL = ShipWalk.WALKABLE;
     private static final double SUPPORT_DEPTH = .062;
     private static final double FLOOR_SKIN = .012;
     private static final Vec3[] WORLD_AXES = {new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1)};
@@ -57,6 +57,14 @@ final class ShipEntityCollision {
 
     static boolean supported(Entity entity, Ship.State shipState, Vec3 position) {
         return Double.isFinite(supportDistance(entity, shipState, position, SUPPORT_DEPTH));
+    }
+
+    static Vec3 alignFeet(Entity entity, Ship.State shipState, Vec3 feet) {
+        // Drop no farther than the gap left by changing from upright to tilted collision.
+        var up = ShipWalk.up(shipState.pose());
+        double drop = entity.getBbWidth() * .71 * up.horizontalDistance() / up.y + SUPPORT_DEPTH;
+        double gap = supportDistance(entity, shipState, feet, drop);
+        return Double.isFinite(gap) ? feet.subtract(0, gap, 0) : feet;
     }
 
     static Vec3 followSurface(Entity entity, Ship.State shipState, Vec3 position) {
@@ -270,12 +278,19 @@ final class ShipEntityCollision {
         final List<AABB> boxes = new ArrayList<>();
         final List<Axis> axes = new ArrayList<>(15);
         final Ship.Pose pose;
+        Vec3 centerOffset = Vec3.ZERO;
 
         ShapeSet(Entity entity, Ship.State shipState, AABB player, AABB path) {
             pose = shipState == null ? null : shipState.pose();
             boolean playerOnHull = pose != null && entity instanceof net.minecraft.world.entity.player.Player;
             Vec3[] walkingAxes = WORLD_AXES;
-            if (playerOnHull) {
+            if (playerOnHull && shipState.layout().origin().equals(ShipMotion.walkingOn(
+                    (net.minecraft.world.entity.player.Player) entity)) && pose.tilted()) {
+                Vec3 up = ShipWalk.up(pose);
+                walkingAxes = new Vec3[]{pose.axis(LunarPhysics.X_AXIS), up, pose.axis(LunarPhysics.Z_AXIS)};
+                centerOffset = ShipWalk.offset(up, player.getYsize() * .5);
+                path = path.expandTowards(centerOffset.scale(2)).inflate(player.getXsize() * .5);
+            } else if (playerOnHull) {
                 // The player's upright footprint follows deck yaw so diagonal ships have the same doorway clearance.
                 double yaw = pose.yaw();
                 double cos = Math.cos(yaw), sin = Math.sin(yaw);
@@ -368,7 +383,7 @@ final class ShipEntityCollision {
 
         private Vec3 relative(Vec3 world, AABB local) {
             Vec3 center = local.getCenter();
-            return world.subtract(pose == null ? center : pose.toWorld(center.x, center.y, center.z));
+            return world.add(centerOffset).subtract(pose == null ? center : pose.toWorld(center.x, center.y, center.z));
         }
 
         private static double radius(AABB box, Axis axis) {

@@ -449,6 +449,7 @@ public final class ShipServer {
     public static void finish(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
             commit(level);
+            for (var player : level.players()) ShipWalkServer.track(player);
         }
     }
 

@@ -12,8 +12,24 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(ServerGamePacketListenerImpl.class)
-abstract class ShipFloatingMixin {
+@Mixin(value = ServerGamePacketListenerImpl.class, priority = 900)
+abstract class ShipFloatingMixin implements ShipMotion.CarryBaseline {
+    @Shadow private double firstGoodX, firstGoodY, firstGoodZ;
+    @Shadow private double lastGoodX, lastGoodY, lastGoodZ;
+    @Shadow private net.minecraft.world.phys.Vec3 awaitingPositionFromClient;
+
+    @Override public void lunar$carried(net.minecraft.world.phys.Vec3 delta) {
+        if (awaitingPositionFromClient != null) return;
+        firstGoodX += delta.x; firstGoodY += delta.y; firstGoodZ += delta.z;
+        lastGoodX += delta.x; lastGoodY += delta.y; lastGoodZ += delta.z;
+    }
+
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "handleMovePlayer", at = @At("HEAD"), argsOnly = true)
+    private net.minecraft.network.protocol.game.ServerboundMovePlayerPacket lunar$alignFeet(
+            net.minecraft.network.protocol.game.ServerboundMovePlayerPacket packet) {
+        return com.ruskserver.lunar.ship.ShipWalkServer.rebase(player, packet, awaitingPositionFromClient != null);
+    }
+
     @Inject(method = "noBlocksAround", at = @At("HEAD"), cancellable = true)
     private void recognizeShipAsGround(Entity entity, CallbackInfoReturnable<Boolean> result) {
         if (entity instanceof Player player && ShipMotion.supported(player)) result.setReturnValue(false);

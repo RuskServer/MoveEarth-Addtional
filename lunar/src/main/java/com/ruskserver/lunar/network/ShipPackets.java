@@ -258,6 +258,7 @@ public final class ShipPackets {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
+        WalkPackets.register(event);
         event.registrar("20")
             .playToClient(Frame.TYPE, Frame.CODEC, (frame, context) -> ShipClient.receive(frame))
             .playToClient(BlockEvent.TYPE, BlockEvent.CODEC, (eventPacket, context) -> ShipClientChunks.queueEvent(eventPacket))
