@@ -1,7 +1,15 @@
-# v4.0 provisional changelog (through 4.0.0-dev.446-solid-rocket-models)
+# v4.0 provisional changelog (through 4.0.0-dev.447-war-admin)
 
 Updated: 2026-12-21. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.447-war-admin
+
+- Combine the island war operator commands from 4.0.0-dev.446-war-admin with the booster models from 4.0.0-dev.446-solid-rocket-models. Update both server and player builds.
+
+## 4.0.0-dev.446-war-admin
+
+- Add operator commands to list island wars, skip waiting periods, cancel a war with a guarantee refund and grant national influence. Skipped battles use normal combat and settlement rules with a fresh 90-minute window.
 
 ## 4.0.0-dev.446-solid-rocket-models
 

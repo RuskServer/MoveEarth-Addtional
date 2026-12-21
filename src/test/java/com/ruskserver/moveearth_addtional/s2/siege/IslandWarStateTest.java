@@ -1,5 +1,7 @@
 package com.ruskserver.moveearth_addtional.s2.siege;
 
+import com.ruskserver.moveearth_addtional.economy.EconomyLedgerSavedData;
+import com.ruskserver.moveearth_addtional.economy.EconomyLedgerSavedData.Account;
 import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
@@ -9,6 +11,64 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class IslandWarStateTest {
+    @Test
+    void cancellationRefundsOnlyOnceAndReleasesTheIsland() {
+        var ledger = new EconomyLedgerSavedData();
+        var state = ledger.islandWars();
+        var id = UUID.randomUUID();
+        var attacker = UUID.randomUUID();
+        var core = UUID.randomUUID();
+        var war = new CompoundTag();
+        war.putUUID("Id", id);
+        war.putUUID("Core", core);
+        war.putUUID("Attacker", attacker);
+        war.putUUID("Defender", UUID.randomUUID());
+        war.putString("Stage", IslandWarState.Stage.FIGHTING.name());
+        war.putLong("Guarantee", 1250);
+        state.section("Wars").put(id.toString(), war);
+        ledger.transfer(UUID.randomUUID(), null, Account.nation(attacker), 2000, "test");
+        ledger.transfer(id, Account.nation(attacker), Account.escrow(id), 1250, "island_war_guarantee", id);
+        assertEquals(750, ledger.balance(Account.nation(attacker)));
+        assertTrue(state.reservesCore(core));
+        for (int i = 0; i < 2; i++) {
+            IslandWarService.settle(ledger, war, attacker, IslandWarState.Stage.REFUNDED);
+            assertEquals(2000, ledger.balance(Account.nation(attacker)));
+            assertEquals(0, ledger.balance(Account.escrow(id)));
+            assertTrue(state.adminWars().isEmpty());
+            assertFalse(state.reservesCore(core));
+        }
+    }
+
+    @Test
+    void operatorInfluenceUsesTheNormalCapAndPersists() {
+        var state = new IslandWarState(new CompoundTag());
+        UUID nation = UUID.randomUUID();
+        assertEquals(5, state.grantInfluence(nation, 5));
+        assertEquals(65, state.grantInfluence(nation, 100));
+        assertEquals(0, state.grantInfluence(nation, 10));
+        assertEquals(100, new IslandWarState(state.save()).influence(nation));
+        assertEquals(30, state.influence(UUID.randomUUID()));
+    }
+
+    @Test
+    void operatorCannotRestartFightingOrInterruptSettlement() {
+        var state = new IslandWarState(new CompoundTag());
+        for (var stage : IslandWarState.Stage.values()) {
+            var war = new CompoundTag();
+            war.putString("Stage", stage.name());
+            war.putLong("ReadyOpening", 3);
+            state.section("Wars").put(stage.name(), war);
+        }
+        assertEquals(6, state.adminWars().size());
+        assertFalse(IslandWarState.canSkip(IslandWarState.Stage.FIGHTING));
+        assertTrue(IslandWarState.canCancel(IslandWarState.Stage.FIGHTING));
+        assertTrue(IslandWarState.canSkip(IslandWarState.Stage.INTERMISSION));
+        assertTrue(IslandWarState.canSkip(IslandWarState.Stage.NEGOTIATING));
+        assertFalse(IslandWarState.canCancel(IslandWarState.Stage.ATTACK_SETTLEMENT));
+        assertFalse(IslandWarState.canCancel(IslandWarState.Stage.DEFENSE_SETTLEMENT));
+        assertFalse(IslandWarState.canCancel(IslandWarState.Stage.REFUNDED));
+    }
+
     @Test
     void countsOnlyObservedOpeningsAcrossRestart() {
         var initial = new IslandWarState(new CompoundTag());

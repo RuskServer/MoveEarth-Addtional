@@ -48,6 +48,12 @@ public final class IslandWarState {
         section("Influence").putInt(nation.toString(), Math.clamp(score, 0, 100));
     }
 
+    int grantInfluence(UUID nation, int amount) {
+        int before = influence(nation);
+        setInfluence(nation, before + Math.clamp(amount, 0, 100));
+        return influence(nation) - before;
+    }
+
     static boolean canAnnounceStart(ZonedDateTime now) {
         var start = now.toLocalDate().atTime(OPEN_HOUR, 0).atZone(now.getZone());
         var cutoff = now.toLocalDate().atTime(SIEGE_START_CUTOFF_HOUR, 0).atZone(now.getZone());
@@ -65,6 +71,24 @@ public final class IslandWarState {
     static Stage stage(CompoundTag war, long opening) {
         Stage stage = Stage.valueOf(war.getString("Stage"));
         return stage == Stage.NEGOTIATING && opening >= war.getLong("ReadyOpening") ? Stage.READY : stage;
+    }
+
+    static boolean canSkip(Stage stage) {
+        return switch (stage) {
+            case NEGOTIATING, READY, PREPARING, BATTLE_READY, INTERMISSION -> true;
+            default -> false;
+        };
+    }
+
+    static boolean canCancel(Stage stage) {
+        return canSkip(stage) || stage == Stage.FIGHTING;
+    }
+
+    List<CompoundTag> adminWars() {
+        var wars = section("Wars");
+        return wars.getAllKeys().stream().map(wars::getCompound)
+                .filter(war -> canCancel(stage(war, opening())))
+                .sorted(java.util.Comparator.comparingInt(war -> war.getInt("Island"))).toList();
     }
 
     boolean reservesCore(UUID core) {

@@ -170,6 +170,30 @@ public final class IslandWarService {
         }
     }
 
+    static String adminAction(MinecraftServer server, int islandId, boolean cancel) {
+        var ledger = EconomyLedgerSavedData.get(server);
+        var state = ledger.islandWars();
+        var matches = state.adminWars().stream().filter(w -> w.getInt("Island") == islandId).toList();
+        if (matches.size() != 1) return "admin_missing";
+        var war = matches.getFirst();
+        var stage = IslandWarState.stage(war, state.opening());
+        if (!cancel && !IslandWarState.canSkip(stage)) return "not_ready";
+        long guarantee = war.getLong("Guarantee");
+        if (guarantee <= 0 || ledger.balance(Account.escrow(war.getUUID("Id"))) != guarantee) return "admin_escrow";
+        if (cancel) {
+            finishBattle(server, ledger, war, war.getUUID("Attacker"), Stage.REFUNDED, "admin_cancelled");
+            return IslandWarState.stage(war, state.opening()) == Stage.REFUNDED ? "" : "admin_escrow";
+        }
+        if (!SkyIslandDensity.isSky(server.overworld())
+                || !validTarget(server, war, SiegeSavedData.get(server))) return "target_changed";
+        var now = ZonedDateTime.now(ServerSchedule.ZONE);
+        IslandSiegeBattle.begin(ledger, war, server.overworld(), target(server, war), now, stage == Stage.INTERMISSION);
+        // An operator may start a real battle after the usual 22:30 cutoff.
+        war.putLong("BattleEnd", now.plusMinutes(90).toInstant().toEpochMilli());
+        announce(server, war, "battle_begin");
+        return "";
+    }
+
     private static void settleDefense(MinecraftServer server, EconomyLedgerSavedData ledger, CompoundTag war,
                                       SiegeSavedData sieges) {
         long remaining = Math.max(0, war.getLong("TruceEnd") - OpenTimeService.now(server));
@@ -201,7 +225,7 @@ public final class IslandWarService {
         announce(server, war, message);
     }
 
-    private static void settle(EconomyLedgerSavedData ledger, CompoundTag war, UUID recipient, Stage result) {
+    static void settle(EconomyLedgerSavedData ledger, CompoundTag war, UUID recipient, Stage result) {
         UUID id = war.getUUID("Id");
         UUID receipt = UUID.nameUUIDFromBytes(("island-war-settlement:" + id).getBytes(StandardCharsets.UTF_8));
         var transfer = ledger.transfer(receipt, Account.escrow(id), Account.nation(recipient),
@@ -413,7 +437,7 @@ public final class IslandWarService {
         var nations = NationSavedData.get(server);
         for (var player : server.getPlayerList().getPlayers()) {
             if (nations.nationIdFor(player.getUUID()).filter(nation -> involves(war, nation)).isPresent()) {
-                player.sendSystemMessage(text(key, war.getInt("Island")));
+                player.sendSystemMessage(com.ruskserver.moveearth_addtional.ui.MoveEarthMessage.info(text(key, war.getInt("Island"))));
             }
         }
     }
