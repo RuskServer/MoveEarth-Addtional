@@ -20,7 +20,20 @@ import java.util.Map;
 import java.util.Set;
 
 final class FlightArmament {
-    private static final double HULL_RECOIL_MULTIPLIER = 8.0;
+    // One transient counter per physical gun. Reload time does not count as a pause.
+    static final class Recoil {
+        private long lastShot = Long.MIN_VALUE;
+        private int followUps;
+
+        double fire(long now, int interval) {
+            if (lastShot != Long.MIN_VALUE && now > lastShot && now - lastShot <= interval + 10L)
+                followUps = Math.min(4, followUps + 1);
+            else
+                followUps = 0;
+            lastShot = now;
+            return 8.0 * (1.0 - .1 * followUps);
+        }
+    }
 
     record Mount(BlockPos rear, Direction facing, int length) {}
 
@@ -91,7 +104,7 @@ final class FlightArmament {
                 if (level.random.nextDouble() < design.obstructionRisk()) {
                     malfunction(frame, pilot, mount, backing);
                 } else {
-                    applyRecoil(sink, mount.rear(), direction, design);
+                    applyRecoil(sink, mount.rear(), direction, design, magazine.recoil, time);
                     if (volley == null) volley = new CannonVolley(level, pilot);
                     CannonBallistics.fire(frame, pilot, mount, design, kind, axis, direction, volley);
                 }
@@ -103,9 +116,9 @@ final class FlightArmament {
     }
 
     static void applyRecoil(LunarForceController.ForceSink sink, BlockPos rear, Vec3 worldDirection,
-                            CannonDesign design) {
+                            CannonDesign design, Recoil recoil, long now) {
         Vec3 breech = Vec3.atBottomCenterOf(rear).add(0, design.boreHeight(), 0);
-        sink.applyImpulse(breech, worldDirection.scale(-HULL_RECOIL_MULTIPLIER * design.recoilImpulse()));
+        sink.applyImpulse(breech, worldDirection.scale(-recoil.fire(now, design.interval()) * design.recoilImpulse()));
     }
 
     private void updateStatus(LunarForceController.Frame frame, ServerPlayer pilot, int seat) {

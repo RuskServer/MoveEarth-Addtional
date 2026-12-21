@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CannonDesignTest {
-    @Test void eightTimesTheBaseRecoilReachesTheHullAsOneImpulseAtTheBreech() {
+    @Test void firstShotAtEightTimesTheBaseRecoilReachesTheHullAsOneImpulseAtTheBreech() {
         var design = CannonDesign.DEFAULT;
         var rear = new BlockPos(2, 3, -4);
         FlightArmament.applyRecoil((point, force) -> {
@@ -20,7 +20,22 @@ class CannonDesignTest {
             assertEquals(-8.0 * design.recoilImpulse(), force.x * ForceSink.STEP_SECONDS, 1e-9);
             assertEquals(0, force.y, 1e-9);
             assertEquals(0, force.z, 1e-9);
-        }, rear, new Vec3(1, 0, 0), design);
+        }, rear, new Vec3(1, 0, 0), design, new FlightArmament.Recoil(), 100);
+    }
+
+    @Test void sustainedFireSettlesPerGunAndResetsAfterAPauseBeyondReload() {
+        for (int interval : new int[]{1, 8, 42, 185}) {
+            var left = new FlightArmament.Recoil();
+            var right = new FlightArmament.Recoil();
+            long tick = 100;
+            for (double expected : new double[]{8, 7.2, 6.4, 5.6, 4.8, 4.8}) {
+                assertEquals(expected, left.fire(tick, interval), 1e-9);
+                tick += interval;
+            }
+            assertEquals(8, right.fire(tick, interval), 1e-9);
+            assertEquals(4.8, left.fire(tick + 10, interval), 1e-9);
+            assertEquals(8, left.fire(tick + 10 + interval + 11, interval), 1e-9);
+        }
     }
 
     @Test

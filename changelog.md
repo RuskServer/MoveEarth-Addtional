@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.459-deck-gravity)
+# v4.0 provisional changelog (through 4.0.0-dev.460-hull-recoil)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.460-hull-recoil
+
+- Keep the first ship-mounted shot at full recoil. Each follow-up reduces recoil by 10 percentage points down to 60% on shot five. Each cannon resets independently after more than 10 ticks idle beyond its reload. Server-only update for dev.459 clients.
 
 ## 4.0.0-dev.459-deck-gravity
 

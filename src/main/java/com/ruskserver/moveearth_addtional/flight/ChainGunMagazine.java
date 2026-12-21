@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class ChainGunMagazine extends BlockEntity {
     static final int CAPACITY = 64;
     private int rounds;
+    final FlightArmament.Recoil recoil = new FlightArmament.Recoil();
     private CannonDesign design;
     private AmmunitionDesign roundProfile;
     private int placedLength;
@@ -91,6 +92,8 @@ public final class ChainGunMagazine extends BlockEntity {
         }
         return accepted;
     }
+
+    AmmunitionDesign.Kind loadedKind() { return AmmunitionDesign.kindOf(roundProfile); }
 
     AmmunitionDesign.Kind consume() {
         if (rounds == 0) return null;
