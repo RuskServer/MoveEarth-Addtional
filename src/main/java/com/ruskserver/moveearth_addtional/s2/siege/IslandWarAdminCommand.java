@@ -1,6 +1,9 @@
 package com.ruskserver.moveearth_addtional.s2.siege;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.ruskserver.moveearth_addtional.flight.FlightSeat;
+import com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.economy.EconomyLedgerSavedData;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
@@ -41,7 +44,38 @@ public final class IslandWarAdminCommand {
                             })
                             .executes(ctx -> act(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "island"), cancel))));
         }
+        root.then(Commands.literal("carrier")
+                .then(Commands.argument("island", IntegerArgumentType.integer(1))
+                .then(Commands.argument("pilot", EntityArgument.player())
+                .then(Commands.argument("enabled", BoolArgumentType.bool()).executes(ctx ->
+                        carrier(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "island"),
+                                EntityArgument.getPlayer(ctx, "pilot"), BoolArgumentType.getBool(ctx, "enabled")))))));
         event.getDispatcher().register(root);
+    }
+
+    private static int carrier(CommandSourceStack source, int island, ServerPlayer pilot, boolean enabled) {
+        var server = source.getServer();
+        var ledger = EconomyLedgerSavedData.get(server);
+        var state = ledger.islandWars();
+        var wars = state.adminWars().stream().filter(w -> w.getInt("Island") == island
+                && IslandWarState.stage(w, state.opening()) == IslandWarState.Stage.FIGHTING).toList();
+        if (wars.size() != 1) {
+            source.sendFailure(MoveEarthMessage.error(text("admin_missing")));
+            return 0;
+        }
+        var war = wars.getFirst();
+        var ship = pilot.getVehicle() instanceof FlightSeat seat ? seat.shipId() : null;
+        var core = ship == null ? null : VehicleSavedData.get(server).onBody(pilot.level().dimension().location(), ship).orElse(null);
+        if (pilot.serverLevel() != server.overworld() || core == null || core.health() <= 0
+                || !NationSavedData.get(server).nationIdFor(pilot.getUUID()).filter(core.nationId()::equals).isPresent()
+                || !IslandWarState.markCarrier(war, core.nationId(), ship, core.id(), enabled)) {
+            source.sendFailure(MoveEarthMessage.error(text("carrier_invalid")));
+            return 0;
+        }
+        ledger.setDirty();
+        source.sendSuccess(() -> MoveEarthMessage.success(text(enabled ? "carrier_on" : "carrier_off",
+                pilot.getDisplayName(), island)), true);
+        return 1;
     }
 
     private static int list(CommandSourceStack source) {

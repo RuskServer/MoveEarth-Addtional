@@ -47,7 +47,7 @@ public final class SiegeHud {
             return y;
         }
         var data = current;
-        boolean bright = world.isDay() && mc.gameRenderer.getMainCamera().getLookVector().y() > -.35;
+        boolean bright = world.isDay();
         int ink = bright ? 0xff132d48 : 0xfff0f7ff;
         int blue = bright ? 0xff176492 : 0xff63ceff;
         int red = bright ? 0xff932c40 : 0xffff717a;

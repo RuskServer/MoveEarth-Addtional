@@ -43,6 +43,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Set;
+import java.util.HashSet;
 
 import static com.ruskserver.moveearth_addtional.s2.siege.IslandWarService.text;
 import static com.ruskserver.moveearth_addtional.s2.siege.IslandWarState.Stage;
@@ -61,17 +63,49 @@ public final class IslandSiegeBattle {
     private static final int EMERGENCY_COOLDOWN_SECONDS = 300;
     private static final Map<UUID, ServerBossEvent> HUD = new HashMap<>();
 
-    private record Audience(UUID attacker, UUID defender, List<ServerPlayer> viewers) {}
+    private record Audience(List<ServerPlayer> viewers) {}
     private static final Map<UUID, Audience> AUDIENCES = new HashMap<>();
 
-    /** Only active battles in this dimension affect identification, never diplomacy or damage. */
-    public static Map<UUID, UUID> opponents(ServerLevel level) {
-        if (AUDIENCES.isEmpty() || level != level.getServer().overworld()) return Map.of();
-        var sides = new HashMap<UUID, UUID>();
-        for (var battle : AUDIENCES.values()) {
-            if (battle.viewers.isEmpty()) continue;
-            sides.put(battle.attacker, battle.defender);
-            sides.put(battle.defender, battle.attacker);
+    public record ContactScope(Set<UUID> opponents, Set<UUID> carriers) {
+        private ContactScope merge(ContactScope other) {
+            var enemies = new HashSet<>(opponents);
+            enemies.addAll(other.opponents);
+            var ships = new HashSet<>(carriers);
+            ships.addAll(other.carriers);
+            return new ContactScope(Set.copyOf(enemies), Set.copyOf(ships));
+        }
+    }
+
+    /** The HUD audience may be empty during login or between HUD updates. Read the actual wars. */
+    public static Map<UUID, ContactScope> contactScopes(ServerLevel level) {
+        if (level != level.getServer().overworld()) return Map.of();
+        var state = EconomyLedgerSavedData.get(level.getServer()).islandWars();
+        return contactScopes(state, System.currentTimeMillis(), ship -> VehicleSavedData.get(level.getServer())
+                .onBody(level.dimension().location(), ship).orElse(null));
+    }
+
+    static Map<UUID, ContactScope> contactScopes(IslandWarState state, long now,
+            java.util.function.Function<UUID, VehicleSavedData.VehicleRecord> coreFor) {
+        var sides = new HashMap<UUID, ContactScope>();
+        var wars = state.section("Wars");
+        for (String id : wars.getAllKeys()) {
+            var war = wars.getCompound(id);
+            if (!Stage.FIGHTING.name().equals(war.getString("Stage")) || now >= war.getLong("BattleEnd")
+                    || !war.hasUUID("Attacker") || !war.hasUUID("Defender")) continue;
+            var attacker = war.getUUID("Attacker");
+            var defender = war.getUUID("Defender");
+            var ids = new HashSet<UUID>();
+            for (String key : war.getCompound("HudCarriers").getAllKeys()) {
+                UUID ship;
+                try { ship = UUID.fromString(key); }
+                catch (IllegalArgumentException invalid) { continue; }
+                var core = coreFor.apply(ship);
+                if (core != null && core.health() > 0 && (attacker.equals(core.nationId()) || defender.equals(core.nationId()))
+                        && IslandWarState.isCarrier(war, core.nationId(), ship, core.id())) ids.add(ship);
+            }
+            var carriers = Set.copyOf(ids);
+            sides.merge(attacker, new ContactScope(Set.of(defender), carriers), ContactScope::merge);
+            sides.merge(defender, new ContactScope(Set.of(attacker), carriers), ContactScope::merge);
         }
         return sides;
     }
@@ -400,7 +434,7 @@ public final class IslandSiegeBattle {
     private static void showHud(CompoundTag war, int count, int needed, int[] air, boolean atCore, boolean contested,
                                 List<ServerPlayer> viewers, List<IslandWarPackets.Flag> flags, long time) {
         UUID id = war.getUUID("Id"), attacker = war.getUUID("Attacker");
-        var previous = AUDIENCES.put(id, new Audience(attacker, war.getUUID("Defender"), viewers));
+        var previous = AUDIENCES.put(id, new Audience(viewers));
         if (previous != null) {
             for (var player : previous.viewers) if (!viewers.contains(player)) clearPlayer(player, id);
         }

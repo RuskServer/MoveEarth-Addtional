@@ -3,6 +3,7 @@ package com.ruskserver.moveearth_addtional.client.flight;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.ruskserver.lunar.api.LunarClient;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
+import com.ruskserver.moveearth_addtional.flight.FleetContacts;
 import com.ruskserver.moveearth_addtional.client.ui.MoveEarthUi;
 import com.ruskserver.moveearth_addtional.flight.FlightControl;
 import com.ruskserver.moveearth_addtional.flight.FlightAttitude;
@@ -95,11 +96,11 @@ public final class FlightHud {
         }
     }
 
-    public static void updateContacts(com.ruskserver.moveearth_addtional.flight.FleetContacts packet) {
+    public static void updateContacts(FleetContacts packet) {
         var game = Minecraft.getInstance();
         updateSession(game);
         var seat = pilotSeat(game);
-        if ((seat == null ? -1 : seat.getId()) == packet.seat()) FleetMarkers.accept(packet);
+        if ((seat == null ? FleetContacts.CARRIERS : seat.getId()) == packet.seat()) FleetMarkers.accept(packet);
     }
 
     public static void updateWeapon(FlightPackets.WeaponStatus status) {
@@ -320,7 +321,7 @@ public final class FlightHud {
         int top = FlightWheel.open() ? 26 : SiegeHud.draw(graphics, game, seat != null);
         if (!FlightWheel.open()) {
             if (!game.player.isSpectator()) FleetMarkers.draw(graphics, game.font, camera,
-                    seat == null ? game.player.position() : seat.position(), seat == null ? -1 : seat.getId(), top);
+                    seat == null ? game.player.position() : seat.position(), seat == null ? FleetContacts.CARRIERS : seat.getId(), top);
         }
         if (seat == null) return;
         var data = telemetry;

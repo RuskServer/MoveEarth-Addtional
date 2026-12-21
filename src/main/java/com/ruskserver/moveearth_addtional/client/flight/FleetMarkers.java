@@ -41,6 +41,7 @@ final class FleetMarkers {
     static void draw(GuiGraphics g, Font font, Camera camera, Vec3 pilot, int seat, int top) {
         long age = Util.getMillis() - received;
         if (seatId != seat || tracks.isEmpty() || age > 800) return;
+        boolean carriers = seat == FleetContacts.CARRIERS;
         int w = g.guiWidth(), h = g.guiHeight();
         double scale = h * .5 / Math.tan(Math.toRadians(FlightCamera.fieldOfView()) * .5);
         var forward = new Vec3(camera.getLookVector());
@@ -54,7 +55,7 @@ final class FleetMarkers {
             double depth = offset.dot(forward);
             if (depth <= .1) continue;
             double distance = center.distanceTo(pilot);
-            if (distance > 300) continue;
+            // Range is decided at the server sample, before motion prediction.
             int x = (int) Math.round(w * .5 - offset.dot(left) * scale / depth);
             int y = (int) Math.round(h * .5 - offset.dot(up) * scale / depth);
             int r = Math.clamp((int) Math.round(scale * 3.5 / depth), 7, 19);
@@ -63,6 +64,7 @@ final class FleetMarkers {
                 case OWN -> MoveEarthUi.ACCENT;
                 case ALLY -> MoveEarthUi.SUCCESS;
                 case HOSTILE -> MoveEarthUi.DANGER;
+                case NEUTRAL -> MoveEarthUi.MUTED;
             };
             for (int sx : new int[]{-1, 1}) for (int sy : new int[]{-1, 1}) {
                 int a = x + sx * r, b = y + sy * r, len = (r + 1) / 2;
@@ -72,7 +74,8 @@ final class FleetMarkers {
                 g.fill(l, b, l + len + 1, b + 1, color);
                 g.fill(a, t, a + 1, t + len + 1, color);
             }
-            String name = c.name().isBlank() ? Component.translatable("flight.moveearth_addtional.hud.contact_"
+            String name = carriers || c.name().isBlank() ? Component.translatable("flight.moveearth_addtional.hud."
+                    + (carriers ? "carrier_" : "contact_")
                     + c.side().name().toLowerCase(Locale.ROOT)).getString() : font.plainSubstrByWidth(c.name(), 58);
             String label = name + "  " + Math.round(distance) + "m";
             int width = font.width(label);
@@ -80,7 +83,7 @@ final class FleetMarkers {
             int ly = y - r - 12;
             if (ly < top) ly = Math.max(top, y + r + 4);
             // The speed and altitude tapes are fixed, but the bracket must stay on the hull.
-            if (seat != -1 && Math.abs(Math.abs(x - w / 2) - Math.clamp(w / 5, 51, 119)) < 36 + width / 2
+            if (!carriers && Math.abs(Math.abs(x - w / 2) - Math.clamp(w / 5, 51, 119)) < 36 + width / 2
                     && ly >= h / 2 - 35 && ly < h / 2 + 43) {
                 ly = y < h / 2 ? Math.max(top, h / 2 - 38) : h / 2 + 45;
             }

@@ -3,6 +3,7 @@ package com.ruskserver.moveearth_addtional.flight;
 import com.ruskserver.lunar.api.LunarShips;
 import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
 import com.ruskserver.moveearth_addtional.s2.siege.IslandSiegeBattle;
+import com.ruskserver.moveearth_addtional.s2.siege.SiegeSavedData;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.vehicle.VehicleSavedData;
@@ -18,12 +19,18 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import java.util.*;
 
 public record FleetContacts(int seat, List<Contact> contacts) implements CustomPacketPayload {
-    public enum Side { OWN, ALLY, HOSTILE }
-    public record Contact(UUID hull, Vec3 center, Side side, String name) {}
+    public enum Side { OWN, ALLY, HOSTILE, NEUTRAL }
+    public record Contact(UUID hull, Vec3 center, Side side, String name) {
+        public Contact {
+            if (side != Side.OWN && side != Side.ALLY) name = "";
+        }
+    }
     private record Owner(UUID nation, String name) {}
+    // Distinguish filtered carrier reports from pre-453 unfiltered on-foot reports (-1).
+    public static final int CARRIERS = -2;
     static final int LIMIT = 128;
     static final Type<FleetContacts> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
-            Moveearth_addtional.MODID, "fleet_contacts"));
+            Moveearth_addtional.MODID, "fleet_contacts_v2"));
     static final StreamCodec<FriendlyByteBuf, FleetContacts> CODEC = StreamCodec.of((b, p) -> {
         b.writeVarInt(p.seat);
         b.writeCollection(p.contacts, (buf, c) -> {
@@ -38,7 +45,7 @@ public record FleetContacts(int seat, List<Contact> contacts) implements CustomP
     @Override public Type<FleetContacts> type() { return TYPE; }
 
     static void register(PayloadRegistrar registrar) {
-        registrar.versioned("fleet-hud-v1").optional().playToClient(TYPE, CODEC, (packet, ctx) ->
+        registrar.versioned("fleet-hud-v2").optional().playToClient(TYPE, CODEC, (packet, ctx) ->
                 ctx.enqueueWork(() -> com.ruskserver.moveearth_addtional.client.flight.FlightHud.updateContacts(packet)));
     }
 
@@ -46,26 +53,31 @@ public record FleetContacts(int seat, List<Contact> contacts) implements CustomP
         return center != null && !hull.equals(own) && pilot.distanceToSqr(center) <= 300 * 300;
     }
 
-    static Side identify(UUID viewer, UUID owner, UUID opponent, NationSavedData.DiplomacyRelation relation) {
+    static Side identify(UUID viewer, UUID owner, boolean opposing, NationSavedData.DiplomacyRelation relation) {
         if (owner == null) return null;
         if (owner.equals(viewer)) return Side.OWN;
-        if (owner.equals(opponent)) return Side.HOSTILE;
+        if (opposing) return Side.HOSTILE;
         return switch (relation) {
             case ALLIED -> Side.ALLY;
             case HOSTILE -> Side.HOSTILE;
-            default -> null;
+            default -> Side.NEUTRAL;
         };
+    }
+
+    static boolean tracked(UUID own, UUID hull, Vec3 viewer, Vec3 center, IslandSiegeBattle.ContactScope scope) {
+        if (own != null) return visible(own, hull, viewer, center);
+        return center != null && scope != null && scope.carriers().contains(hull);
     }
 
     static void broadcast(ServerLevel level) {
         if (level.players().isEmpty()) return;
-        var enemies = IslandSiegeBattle.opponents(level);
+        var scopes = IslandSiegeBattle.contactScopes(level);
         var nations = NationSavedData.get(level.getServer());
         var viewers = level.players().stream().filter(p -> !p.isSpectator()
-                && (p.getVehicle() instanceof FlightSeat || p.isCreative() || !enemies.isEmpty())
+                && (p.getVehicle() instanceof FlightSeat || !scopes.isEmpty())
                 && p.connection.hasChannel(TYPE)
                 && nations.nationIdFor(p.getUUID()).filter(n -> p.getVehicle() instanceof FlightSeat
-                        || p.isCreative() || enemies.containsKey(n)).isPresent()).toList();
+                        || scopes.containsKey(n) && !scopes.get(n).carriers().isEmpty()).isPresent()).toList();
         if (viewers.isEmpty()) return;
         var owners = new HashMap<UUID, Owner>();
         for (var v : VehicleSavedData.get(level.getServer()).all()) {
@@ -78,19 +90,31 @@ public record FleetContacts(int seat, List<Contact> contacts) implements CustomP
                 nations.nationIdFor(p.getUUID()).ifPresent(id -> owners.putIfAbsent(s.ship, new Owner(id, "")));
         }
         var centers = LunarShips.hullCenters(level);
+        var enemiesByNation = new HashMap<UUID, Set<UUID>>();
         for (var p : viewers) {
             var seat = p.getVehicle() instanceof FlightSeat s ? s : null;
             var nation = nations.nationIdFor(p.getUUID()).orElse(null);
+            if (seat != null && seat.ship == null) continue;
+            var scope = scopes.get(nation);
+            var opponents = enemiesByNation.computeIfAbsent(nation, viewer -> {
+                var enemies = new HashSet<UUID>();
+                if (scope != null) enemies.addAll(scope.opponents());
+                for (var siege : SiegeSavedData.get(level.getServer()).activeFor(viewer)) {
+                    if (!siege.individualAttacker()) enemies.add(viewer.equals(siege.attackerNation())
+                            ? siege.defenderNation() : siege.attackerNation());
+                }
+                return enemies;
+            });
             var origin = seat == null ? VehicleSpace.worldPosition(p) : seat.position();
             var rows = new ArrayList<Contact>();
             if (nation != null) owners.forEach((id, owner) -> {
                 var center = centers.get(id);
-                if (!visible(seat == null ? null : seat.ship, id, origin, center)) return;
-                Side side = identify(nation, owner.nation, enemies.get(nation), nations.relation(nation, owner.nation));
-                if (side != null) rows.add(new Contact(id, center, side, side == Side.HOSTILE ? "" : owner.name));
+                if (!tracked(seat == null ? null : seat.ship, id, origin, center, scope)) return;
+                Side side = identify(nation, owner.nation, opponents.contains(owner.nation), nations.relation(nation, owner.nation));
+                if (side != null) rows.add(new Contact(id, center, side, owner.name));
             });
             rows.sort(Comparator.comparingDouble(c -> origin.distanceToSqr(c.center)));
-            PacketDistributor.sendToPlayer(p, new FleetContacts(seat == null ? -1 : seat.getId(), rows.subList(0, Math.min(rows.size(), LIMIT))));
+            PacketDistributor.sendToPlayer(p, new FleetContacts(seat == null ? CARRIERS : seat.getId(), rows.subList(0, Math.min(rows.size(), LIMIT))));
         }
     }
 }

@@ -95,6 +95,30 @@ public final class IslandWarState {
                 .sorted(java.util.Comparator.comparingInt(war -> war.getInt("Island"))).toList();
     }
 
+    // Temporary HUD designation only. Bind both IDs so a replacement core or hull cannot inherit it.
+    static boolean markCarrier(CompoundTag war, UUID nation, UUID ship, UUID core, boolean enabled) {
+        if (!nation.equals(war.getUUID("Attacker")) && !nation.equals(war.getUUID("Defender"))) return false;
+        var carriers = war.getCompound("HudCarriers");
+        String key = ship.toString();
+        if (enabled) {
+            var marker = new CompoundTag();
+            marker.putUUID("Core", core);
+            marker.putUUID("Nation", nation);
+            carriers.put(key, marker);
+        } else {
+            if (!carriers.contains(key)) return false;
+            carriers.remove(key);
+        }
+        war.put("HudCarriers", carriers);
+        return true;
+    }
+
+    static boolean isCarrier(CompoundTag war, UUID nation, UUID ship, UUID core) {
+        var marker = war.getCompound("HudCarriers").getCompound(ship.toString());
+        return marker.hasUUID("Core") && marker.hasUUID("Nation")
+                && marker.getUUID("Core").equals(core) && marker.getUUID("Nation").equals(nation);
+    }
+
     boolean reservesCore(UUID core) {
         return forCore(core) != null;
     }

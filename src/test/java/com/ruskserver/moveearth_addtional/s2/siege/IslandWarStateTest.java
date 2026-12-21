@@ -11,6 +11,47 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class IslandWarStateTest {
+    @Test void radarUsesAllLiveOpponentsWithoutHudAudience() {
+        var state = new IslandWarState(new CompoundTag());
+        var home = UUID.randomUUID();
+        var a = UUID.randomUUID();
+        var b = UUID.randomUUID();
+        var wars = state.section("Wars");
+        for (var opponent : java.util.List.of(a, b)) {
+            var war = new CompoundTag();
+            war.putUUID("Attacker", opponent.equals(a) ? home : opponent);
+            war.putUUID("Defender", opponent.equals(a) ? opponent : home);
+            war.putString("Stage", "FIGHTING");
+            war.putLong("BattleEnd", 500);
+            wars.put(opponent.toString(), war);
+        }
+        var scopes = IslandSiegeBattle.contactScopes(state, 499, ship -> null);
+        assertEquals(java.util.Set.of(a,b), scopes.get(home).opponents());
+        assertEquals(java.util.Set.of(home), scopes.get(b).opponents());
+        assertTrue(scopes.get(home).carriers().isEmpty());
+        assertTrue(IslandSiegeBattle.contactScopes(state, 500, ship -> null).isEmpty());
+        wars.getCompound(a.toString()).putString("Stage","INTERMISSION");
+        assertEquals(java.util.Set.of(b), IslandSiegeBattle.contactScopes(state, 499, ship -> null).get(home).opponents());
+    }
+
+    @Test void carrierMarkerIsBoundToBattleNationCoreAndHull() {
+        var war = new CompoundTag();
+        var nation = UUID.randomUUID();
+        var enemy = UUID.randomUUID();
+        var ship = UUID.randomUUID();
+        var core = UUID.randomUUID();
+        war.putUUID("Attacker", nation);
+        war.putUUID("Defender", enemy);
+        assertFalse(IslandWarState.markCarrier(war, UUID.randomUUID(), ship, core, true));
+        assertTrue(IslandWarState.markCarrier(war, nation, ship, core, true));
+        assertTrue(IslandWarState.isCarrier(war.copy(), nation, ship, core));
+        assertFalse(IslandWarState.isCarrier(war, enemy, ship, core));
+        assertFalse(IslandWarState.isCarrier(war, nation, ship, UUID.randomUUID()));
+        assertFalse(IslandWarState.isCarrier(war, nation, UUID.randomUUID(), core));
+        assertTrue(IslandWarState.markCarrier(war, nation, ship, core, false));
+        assertFalse(IslandWarState.isCarrier(war, nation, ship, core));
+    }
+
     @Test
     void cancellationRefundsOnlyOnceAndReleasesTheIsland() {
         var ledger = new EconomyLedgerSavedData();

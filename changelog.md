@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.456-brace-joints)
+# v4.0 provisional changelog (through 4.0.0-dev.457-fleet-radar)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.457-fleet-radar
+
+- Show neutral core-equipped ships in gray within 300 blocks of the cockpit. Hide neutral and hostile ship names. Identify active siege opponents independently of HUD viewers, including concurrent battles. Foot contacts remain limited to designated carriers. Update both sides for the new radar channel.
 
 ## 4.0.0-dev.456-brace-joints
 
@@ -14,6 +18,15 @@ Updated: 2026-12-22. This is a development snapshot of implemented changes, not 
 ## 4.0.0-dev.454-ship-walk
 
 - Lunar 0.20.47 aligns passenger movement packets with the current hull pose and interpolates crew positions in ship coordinates. Tilt the standing collision shape, view and player model with the deck. Start sliding above 30 degrees and lose deck support near 52 degrees. Update both client and server.
+
+## 4.0.0-dev.453-carrier-hud
+
+- Limit fleet contacts outside the cockpit to designated carriers in the viewer’s active island battle, including Creative. Pilots retain the 300-block radar.
+- Operators can use /islandwar carrier <island> <pilot> <true|false> to mark a piloted, core-equipped ship for the battle HUD only. Update both sides for carrier markers.
+
+## 4.0.0-dev.452-siege-colors
+
+- Keep island battle HUD colors steady when looking up or down. The day and night palettes still follow world time. Only the client needs updating.
 
 ## 4.0.0-dev.451-creative-blueprints
 
