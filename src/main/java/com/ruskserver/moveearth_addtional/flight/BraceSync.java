@@ -30,13 +30,29 @@ public final class BraceSync {
     private static Brace.End read(FriendlyByteBuf b) {
         return new Brace.End(b.readBlockPos(),Direction.from3DDataValue(b.readByte()),new Vec3(b.readFloat(),b.readFloat(),b.readFloat()));
     }
-    static void register(PayloadRegistrar reg) {
+    public record Join(BlockPos first, BlockPos last, int step) implements CustomPacketPayload {
+        static final Type<Join> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("moveearth_addtional","brace_joint"));
+        @Override public Type<Join> type(){return TYPE;}
+    }
+    static void register(PayloadRegistrar registrar) {
+        var reg=registrar.versioned("brace-joints-v1");
+        StreamCodec<FriendlyByteBuf,Join> join=StreamCodec.of((b,j)->{
+            b.writeBlockPos(j.first).writeBlockPos(j.last).writeByte(j.step);
+        },b->new Join(b.readBlockPos(),b.readBlockPos(),b.readUnsignedByte()));
+        reg.playToServer(Join.TYPE,join,(j,c)->c.enqueueWork(()->{
+            if(c.player() instanceof ServerPlayer player) BraceItem.join(player,j);
+        }));
         StreamCodec<FriendlyByteBuf,View> codec=StreamCodec.of((b,v)->{
             b.writeResourceLocation(v.dimension);
-            b.writeCollection(v.links,(buf,l)->{write(buf,l.a());write(buf,l.b());buf.writeBoolean(l.steel());});
+            b.writeCollection(v.links,(buf,l)->{write(buf,l.a());write(buf,l.b());buf.writeBoolean(l.steel());
+                buf.writeByte(l.step());
+                if(l.branch())write(buf,l.far());});
             b.writeNullable(v.start,BraceSync::write);
             b.writeBoolean(v.steel);
-        },b->new View(b.readResourceLocation(),b.readList(buf->new Brace(read(buf),read(buf),buf.readBoolean())),
+        },b->new View(b.readResourceLocation(),b.readList(buf->{
+            var a=read(buf);var end=read(buf);boolean steel=buf.readBoolean();int step=buf.readUnsignedByte();
+            return new Brace(a,end,steel,step==0?null:read(buf),step);
+        }),
                 b.readNullable(BraceSync::read),b.readBoolean()));
         reg.playToClient(View.TYPE,codec,(v,c)->c.enqueueWork(()->com.ruskserver.moveearth_addtional.client.flight.BraceRenderer.receive(v)));
     }

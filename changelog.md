@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.455-breakup)
+# v4.0 provisional changelog (through 4.0.0-dev.456-brace-joints)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.456-brace-joints
+
+- Attach a wooden or steel brace from a block to the shaft of a two-foot brace. Preview the collar and distribute support and weight across the mounts. Remove branches before dismantling the supporting beam. Existing crossings stay independent. Update both client and server.
 
 ## 4.0.0-dev.455-breakup
 

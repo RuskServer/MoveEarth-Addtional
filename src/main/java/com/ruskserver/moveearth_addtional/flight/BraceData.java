@@ -28,11 +28,15 @@ public final class BraceData extends SavedData {
         double distance=.35*.35;
         for(var link:at(hit.pos())){
             var b=link.brace();
+            if(b.branch() && !b.a().pos().equals(hit.pos()))continue;
             if(steel!=null && steel!=b.steel())continue;
             var end=b.a().pos().equals(hit.pos())?b.a():b.b();
             if(end.face()!=hit.face())continue;
             double d=end.offset().distanceToSqr(hit.offset());
-            if(d<distance){distance=d;best=link;}
+            // A support cannot be dismantled before its branches. Prefer a detachable foot on ties.
+            if(d<distance || (best!=null && d==distance && b.branch() && !best.brace.branch())){
+                distance=d;best=link;
+            }
         }
         return best;
     }
@@ -56,30 +60,37 @@ public final class BraceData extends SavedData {
         if (links.isEmpty()) return;
         var moving = new LinkedHashSet<Link>();
         for (var pos : moves.keySet()) moving.addAll(at(pos));
+        // A partial move breaks a joint. Move complete triples together, even when a parent is removed first.
+        moving.forEach(this::remove);
         for (var l : moving) {
-            var b = l.brace;
-            var a1 = moves.get(b.a().pos());
-            var b1 = moves.get(b.b().pos());
-            remove(l);
-            if (a1 != null && b1 != null)
-                add(new Link(new Brace(b.a().move(a1),b.b().move(b1),b.steel()),id,l.first,l.second,l.paid));
+            var b=l.brace.moved(moves);
+            if (b!=null) add(new Link(b,id,l.first,l.second,l.paid));
         }
+    }
+    List<Link> branches(Link parent) {
+        if (parent.brace.branch()) return List.of();
+        return at(parent.brace.a().pos()).stream().filter(l -> l.brace.supportedBy(parent.brace)).toList();
+    }
+    boolean supported(Link branch) {
+        return at(branch.brace.b().pos()).stream().anyMatch(p -> branch.brace.supportedBy(p.brace)
+                && Objects.equals(p.ship,branch.ship));
     }
     void add(Link l) {
         if (!links.add(l)) return;
-        for (var end : List.of(l.brace.a(),l.brace.b())) {
+        for (var end : l.brace.feet()) {
             index.computeIfAbsent(end.pos(), k -> new ArrayList<>()).add(l);
-            if (l.ship != null) weights.merge(end.pos(),l.brace.mass()/2,Double::sum);
+            if (l.ship != null) weights.merge(end.pos(),l.brace.weight(end),Double::sum);
         }
         changed(l);
     }
     void remove(Link l) {
         if (!links.remove(l)) return;
-        for (var end : List.of(l.brace.a(),l.brace.b())) {
+        branches(l).forEach(this::remove);
+        for (var end : l.brace.feet()) {
             var list = index.get(end.pos());
             list.remove(l);
             if (list.isEmpty()) { index.remove(end.pos()); weights.remove(end.pos()); }
-            else if (l.ship != null) weights.merge(end.pos(),-l.brace.mass()/2,Double::sum);
+            else if (l.ship != null) weights.merge(end.pos(),-l.brace.weight(end),Double::sum);
         }
         changed(l);
     }
@@ -92,7 +103,7 @@ public final class BraceData extends SavedData {
         var list = new ArrayList<Brace>();
         for (var link : links) if (frame.id().equals(link.ship)) {
             var b = link.brace.local(frame.backingOrigin());
-            if (frame.blocks().containsKey(b.a().pos()) && frame.blocks().containsKey(b.b().pos())) list.add(b);
+            if (b.feet().stream().allMatch(e -> frame.blocks().containsKey(e.pos()))) list.add(b);
         }
         return list;
     }
@@ -129,6 +140,10 @@ public final class BraceData extends SavedData {
         for (var l : links) {
             var t = new CompoundTag();
             t.put("A",write(l.brace.a())); t.put("B",write(l.brace.b()));
+            if (l.brace.branch()) {
+                t.put("Far",write(l.brace.far()));
+                t.putInt("Step",l.brace.step());
+            }
             t.putString("First",l.first); t.putString("Second",l.second);
             if (l.ship != null) t.putUUID("Ship",l.ship);
             t.putBoolean("Steel",l.brace.steel()); t.putBoolean("Paid",l.paid);
@@ -141,10 +156,12 @@ public final class BraceData extends SavedData {
         var data = new BraceData();
         for (var entry : t.getList("Links",Tag.TAG_COMPOUND)) {
             var n = (CompoundTag)entry;
-            var b = new Brace(read(n.getCompound("A")),read(n.getCompound("B")),n.getBoolean("Steel"));
+            var b = new Brace(read(n.getCompound("A")),read(n.getCompound("B")),n.getBoolean("Steel"),
+                    n.contains("Far")?read(n.getCompound("Far")):null,n.getInt("Step"));
             if (b.fits()) data.add(new Link(b,n.hasUUID("Ship") ? n.getUUID("Ship") : null,
                     n.getString("First"),n.getString("Second"),n.getBoolean("Paid")));
         }
+        data.links.stream().filter(l -> l.brace.branch() && !data.supported(l)).toList().forEach(data::remove);
         data.setDirty(false);
         return data;
     }

@@ -6,27 +6,55 @@ import net.minecraft.world.phys.Vec3;
 final class BraceLoad {
     final Brace brace;
     private double peak, fatigue;
+    private BraceLoad support;
+    private final BraceLoad owner;
+    final Brace.End destination;
+    final double share;
     private final double tension, compression;
 
     BraceLoad(Brace brace) {
+        this(brace,null,brace.b(),1);
+    }
+
+    private BraceLoad(Brace brace, BraceLoad owner, Brace.End destination, double share) {
+        this.owner=owner==null?this:owner;
+        this.destination=destination;
+        this.share=share;
         this.brace=brace;
         tension=brace.capacity(false);
         compression=brace.capacity(true);
     }
 
+    // Split the reaction at a collar between the two supports. Both legs share one fatigue state.
+    java.util.List<BraceLoad> paths(BraceLoad parent) {
+        if (!brace.branch()) return java.util.List.of(this);
+        if (parent==null || !brace.supportedBy(parent.brace)) return java.util.List.of();
+        support=parent;
+        return java.util.List.of(new BraceLoad(brace,this,brace.b(),1-brace.fraction()),
+                new BraceLoad(brace,this,brace.far(),brace.fraction()));
+    }
+
     record Crossing(BraceLoad member, Vec3 axis, Vec3 arm) {
-        double stiffness() { return member.brace.steel()?1.5:.65; }
+        double stiffness() { return member.share*(member.brace.steel()?1.5:.65); }
 
         double limit(double request) {
             double capacity=request>0?member.compression:member.tension;
-            member.peak=Math.max(member.peak,Math.abs(request)/capacity);
+            var owner=member.owner;
+            if (owner.support!=null) {
+                var parent=owner.support;
+                double rating=request>0?parent.compression:parent.tension;
+                parent.peak=Math.max(parent.peak, Math.abs(request)/rating);
+                capacity=Math.min(capacity,rating);
+            }
+            capacity*=member.share;
+            owner.peak=Math.max(owner.peak,Math.abs(request)/capacity);
             return Math.clamp(request,-capacity,capacity);
         }
     }
 
     Crossing crossing(Vec3 center,boolean firstInside) {
-        Vec3 from=firstInside?brace.a().pivot():brace.b().pivot();
-        Vec3 to=firstInside?brace.b().pivot():brace.a().pivot();
+        Vec3 from=firstInside?brace.a().pivot():brace.tip();
+        Vec3 to=firstInside?brace.tip():brace.a().pivot();
         var axis=to.subtract(from).normalize();
         return new Crossing(this,axis,from.subtract(center).cross(axis));
     }

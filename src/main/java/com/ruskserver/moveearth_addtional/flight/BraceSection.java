@@ -28,7 +28,7 @@ final class BraceSection {
             double k=c.stiffness()/contacts;
             double[] u=vector(c);
             for (int i=0;i<6;i++) for (int j=0;j<=i;j++) l[i][j]+=k*u[i]*u[j];
-            allowance+=c.member().brace.steel()?.18:.09;
+            allowance+=c.member().share*(c.member().brace.steel()?.18:.09);
         }
         // A tied section also gains some joint support even with no effective lever.
         // Limit this bonus on broad sections and prevent stacking it into invulnerability.

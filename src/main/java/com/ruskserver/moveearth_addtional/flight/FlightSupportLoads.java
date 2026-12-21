@@ -94,7 +94,7 @@ final class FlightSupportLoads {
     }
 
     void reinforce(BraceLoad load) {
-        Integer a = indices.get(load.brace.a().pos()), b = indices.get(load.brace.b().pos());
+        Integer a = indices.get(load.brace.a().pos()), b = indices.get(load.destination.pos());
         if (a == null || b == null) return;
         for (var beam : beams) {
             boolean inside = a >= beam.start && a < beam.end;

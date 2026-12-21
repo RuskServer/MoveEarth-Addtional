@@ -30,6 +30,54 @@ public final class BraceRenderer {
     public static void receive(BraceSync.View update) { view=update; }
     @SubscribeEvent static void logout(ClientPlayerNetworkEvent.LoggingOut e) { view=null; lamps.clear(); }
 
+    private static Brace target(Minecraft mc, float partial) {
+        if (view==null || view.start()==null || mc.player==null || mc.level==null
+                || !mc.level.dimension().location().equals(view.dimension())
+                || !(mc.player.getMainHandItem().getItem() instanceof BraceItem item) || item.steel!=view.steel()) return null;
+        var eye=mc.player.getEyePosition(partial);
+        var look=mc.player.getViewVector(partial);
+        double reach=mc.player.blockInteractionRange();
+        if (mc.hitResult instanceof BlockHitResult hit && hit.getType()==HitResult.Type.BLOCK)
+            reach=Math.min(reach,eye.distanceTo(hit.getLocation())+.04);
+        var aimed=LunarClient.targetedBackingBlock().orElse(null);
+        if (aimed!=null) {
+            var frame=LunarClient.renderFrame(aimed.getBlockPos(),partial).orElse(null);
+            if (frame!=null) reach=Math.min(reach,eye.distanceTo(frame.transform().toWorld(
+                    aimed.getLocation().subtract(Vec3.atLowerCornerOf(frame.backingOrigin()))))+.04);
+        }
+        var mounting=LunarClient.renderFrame(view.start().pos(),partial).orElse(null);
+        Brace result=null;
+        for (var beam:view.links()) {
+            if (beam.branch() || beam.a().pos().distSqr(view.start().pos())>27*27) continue;
+            var frame=LunarClient.renderFrame(beam.a().pos(),partial).orElse(null);
+            if ((mounting==null)!=(frame==null) || frame!=null && !mounting.backingOrigin().equals(frame.backingOrigin())) continue;
+            var a=beam.a().visual();
+            var b=beam.b().visual();
+            if (frame!=null) {
+                var origin=Vec3.atLowerCornerOf(frame.backingOrigin());
+                a=frame.transform().toWorld(a.subtract(origin));
+                b=frame.transform().toWorld(b.subtract(origin));
+            }
+            int step=Brace.aim(eye,look,reach,a,b);
+            if (step<0) continue;
+            result=beam.join(view.start(),item.steel,step);
+            reach=a.lerp(b,result.fraction()).subtract(eye).dot(look);
+        }
+        return result;
+    }
+
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.HIGH)
+    public static void use(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isUseItem() || event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        var mc=Minecraft.getInstance();
+        var joint=target(mc,mc.gameRenderer.getMainCamera().getPartialTickTime());
+        if (joint==null) return;
+        event.setCanceled(true);
+        event.setSwingHand(false);
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                new BraceSync.Join(joint.b().pos(),joint.far().pos(),joint.step()));
+    }
+
     @SubscribeEvent static void draw(RenderLevelStageEvent e) {
         if (e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES || view==null) return;
         var mc=Minecraft.getInstance();
@@ -42,11 +90,24 @@ public final class BraceRenderer {
         for (var b:view.links()) draw.brace(b,0);
         buffers.endBatch(type);
         if (view.start()!=null && mc.player.getMainHandItem().getItem() instanceof BraceItem item && item.steel==view.steel()) {
-            var hit=LunarClient.targetedBackingBlock().orElse(mc.hitResult instanceof BlockHitResult h?h:null);
-            if (hit!=null && hit.getType()==HitResult.Type.BLOCK) {
-                var b=new Brace(view.start(),BraceItem.anchor(hit.getBlockPos(),hit.getDirection(),hit.getLocation()),item.steel);
+            var b=target(mc,e.getCamera().getPartialTickTime());
+            if (b==null) {
+                var hit=LunarClient.targetedBackingBlock().orElse(mc.hitResult instanceof BlockHitResult h?h:null);
+                if (hit!=null && hit.getType()==HitResult.Type.BLOCK)
+                    b=new Brace(view.start(),BraceItem.anchor(hit.getBlockPos(),hit.getDirection(),hit.getLocation()),item.steel);
+            }
+            if (b!=null) {
                 if (b.length()>=1.25 && b.length()<32) {
                     boolean ok=b.fits();
+                    if (b.branch()) {
+                        for (var other : view.links()) {
+                            if (other.branch() && other.b().equals(b.b()) && other.far().equals(b.far())
+                                    && (other.a().pos().equals(b.a().pos()) || other.visualTip().distanceToSqr(b.visualTip())<.32*.32)) {
+                                ok=false;
+                                break;
+                            }
+                        }
+                    }
                     var preview=RenderType.debugQuads();
                     new Draw(buffers.getBuffer(preview),pose.pose(),pose,e.getCamera().getPosition(),
                             e.getCamera().getPartialTickTime(),mc.level,e.getRenderTick()).brace(b,ok?0x8446ffbc:0x84ff5843);
@@ -101,9 +162,9 @@ public final class BraceRenderer {
             // Visual hinge only. Keep the server's structural pivots and span limits unchanged.
             final double rise = 2.75;
             Vec3 a=b.a().point().add(b.a().normal().scale(rise/16));
-            Vec3 d=b.b().point().add(b.b().normal().scale(rise/16)).subtract(a);
+            Vec3 d=b.visualTip().subtract(a);
             if (d.lengthSqr() < 1e-8) return;
-            Vec3 na=b.a().normal(), nb=b.b().normal();
+            Vec3 na=b.a().normal(), nb=b.branch()?b.far().visual().subtract(b.b().visual()).normalize():b.b().normal();
             Vec3 localStart=a, localDelta=d;
             List<Lamp> emitters=List.of();
             if (frame!=null) {
@@ -137,6 +198,17 @@ public final class BraceRenderer {
                 if(len>26) beam.box(len*.43,0,-.55*f,5*f,3.9*f,.45*f,0x784421);
             }
             for (int j=0;j<2;j++) {
+                if (j==1 && b.branch()) {
+                    var pin=side(nb,x,y);
+                    var collar=new Part(a.add(d),nb,pin.cross(nb),pin,tint,light,0,1);
+                    collar.box(0,0,0,5.7,5.4,5.4,0x24323f);
+                    collar.box(0,0,0,3.9,5.9,5.9,0x647985);
+                    collar.box(0,0,0,2.9,2.9,6.4,0x273743);
+                    collar.box(0,0,0,1.65,1.65,6.9,0xe39c57);
+                    beam.box(len-2.5,0,0,2.9,3.6,3.6,0x435761);
+                    beam.box(len-3.7,0,0,.75,3.9,3.9,0xb66332);
+                    continue;
+                }
                 Vec3 n=j==0?na:nb, p=j==0?a:a.add(d);
                 Vec3 axis=side(x,n,y.cross(x));
                 var shoe=new Part(p,axis.cross(n),axis,n,tint,light,0,j);

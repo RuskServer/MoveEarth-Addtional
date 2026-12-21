@@ -112,9 +112,16 @@ final class FlightAirframe {
             for (var axis : axes) axis.buildCuts(materials, layout, mounts);
             supports = new FlightSupportLoads(materials, layout, mounts);
             braces = BraceData.get(frame.level()).local(frame).stream().map(BraceLoad::new).toList();
+            var parents = new java.util.HashMap<Brace.End,java.util.Map<Brace.End,BraceLoad>>();
+            for (var load : braces) if (!load.brace.branch())
+                parents.computeIfAbsent(load.brace.a(), k -> new java.util.HashMap<>()).put(load.brace.b(),load);
             for (var load : braces) {
-                supports.reinforce(load);
-                for (var axis : axes) axis.reinforce(load);
+                var ends = parents.get(load.brace.b());
+                var parent = load.brace.branch() && ends!=null ? ends.get(load.brace.far()) : null;
+                for (var path : load.paths(parent)) {
+                    supports.reinforce(path);
+                    for (var axis : axes) axis.reinforce(path);
+                }
             }
             wind = new FlightWindProjection(materials.keySet());
             massRevision = frame.massRevision();
@@ -603,7 +610,7 @@ final class FlightAirframe {
 
         void reinforce(BraceLoad load) {
             int a = coordinate(load.brace.a().pos(), index) - minimum;
-            int b = coordinate(load.brace.b().pos(), index) - minimum;
+            int b = coordinate(load.destination.pos(), index) - minimum;
             for (int i = Math.max(0, Math.min(a,b)); i < Math.min(cuts.length, Math.max(a,b)); i++)
                 if (cuts[i] != null) cuts[i].reinforce(load, a < b);
         }

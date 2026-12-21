@@ -58,6 +58,10 @@ public final class BraceItem extends Item {
             p.displayClientMessage(MoveEarthMessage.warning(Component.translatable("brace.moveearth_addtional.denied")),true);
             return InteractionResult.FAIL;
         }
+        if (!BraceData.get(w).branches(link).isEmpty()) {
+            p.displayClientMessage(MoveEarthMessage.warning(Component.translatable("brace.moveearth_addtional.supporting")),true);
+            return InteractionResult.FAIL;
+        }
         BraceData.get(w).remove(link);
         if(link.paid() && !p.isCreative()){
             var refund=new ItemStack(b.steel()?ModItems.STEEL_BRACE.get():ModItems.WOODEN_BRACE.get());
@@ -76,6 +80,53 @@ public final class BraceItem extends Item {
         var end=anchor(ctx.getClickedPos(),ctx.getClickedFace(),ctx.getClickLocation());
         var link=BraceData.get(p.serverLevel()).nearest(end,null);
         return link==null?InteractionResult.PASS:detach(p,link,end.pos());
+    }
+
+    static void join(ServerPlayer p, BraceSync.Join target) {
+        var start=current(p);
+        if (start==null || start.hand()!=InteractionHand.MAIN_HAND || !(start.held.getItem() instanceof BraceItem item)) return;
+        var w=p.serverLevel();
+        var data=BraceData.get(w);
+        var parent=data.at(target.first()).stream().filter(l -> !l.brace().branch()
+                && l.brace().a().pos().equals(target.first()) && l.brace().b().pos().equals(target.last())
+                && Objects.equals(l.ship(),start.ship)).findFirst().orElse(null);
+        var foot=start.end.pos();
+        if (parent==null || !p.mayBuild() || ShipyardService.inDesign(p) || !allowed(p,foot,start.ship)
+                || !start.block.equals(BraceData.block(w,foot)) || !BraceData.valid(w,parent)
+                || !allowed(p,target.first(),start.ship) || !allowed(p,target.last(),start.ship)) {
+            item.fail(p,"denied"); return;
+        }
+        var branch=parent.brace().join(start.end,item.steel,target.step());
+        if (!branch.fits()) { item.fail(p,"span"); return; }
+        var hit=start.ship==null?branch.visualTip():LunarShips.projectBacking(w,branch.visualTip()).orElse(null);
+        if (hit==null || !visible(p,hit)) { item.fail(p,"denied"); return; }
+        for (var existing : data.branches(parent)) {
+            if (existing.brace().a().pos().equals(foot)
+                    || existing.brace().visualTip().distanceToSqr(branch.visualTip())<.32*.32) {
+                item.fail(p,"occupied"); return;
+            }
+        }
+        if (branch.feet().stream().anyMatch(e -> data.at(e.pos()).size()>=6)) { item.fail(p,"full"); return; }
+        data.add(new BraceData.Link(branch,start.ship,start.block,parent.first(),!p.isCreative()));
+        if (!p.isCreative()) start.held.shrink(1);
+        starts.remove(p);
+        BraceSync.refresh(p);
+        w.playSound(null,hit.x,hit.y,hit.z,SoundEvents.ANVIL_PLACE,SoundSource.BLOCKS,.45f,1.2f);
+        p.displayClientMessage(MoveEarthMessage.success(Component.translatable("brace.moveearth_addtional.joined")),true);
+    }
+
+    private static boolean visible(ServerPlayer player, Vec3 point) {
+        var eye=player.getEyePosition();
+        var delta=point.subtract(eye);
+        var aim=player.getLookAngle();
+        double depth=delta.dot(aim);
+        if (depth<=0 || delta.length()>player.blockInteractionRange()+.35
+                || delta.subtract(aim.scale(depth)).lengthSqr()>.55*.55) return false;
+        var level=player.serverLevel();
+        var stop=point.subtract(delta.normalize().scale(Math.min(.09,delta.length()*.5)));
+        var hit=level.clip(new net.minecraft.world.level.ClipContext(eye,stop,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,net.minecraft.world.level.ClipContext.Fluid.NONE,player));
+        return hit.getType()==HitResult.Type.MISS && LunarShips.clipHulls(level,eye,stop,Set.of()).isEmpty();
     }
 
     @Override public InteractionResult onItemUseFirst(ItemStack stack,UseOnContext ctx){
@@ -109,7 +160,7 @@ public final class BraceItem extends Item {
         }
         if (!a.equals(pos)) {
 
-            var old=data.at(a).stream().filter(l -> l.brace().peer(a).equals(pos)).findFirst().orElse(null);
+            var old=data.at(a).stream().filter(l -> !l.brace().branch() && l.brace().peer(a).equals(pos)).findFirst().orElse(null);
             if (old!=null) {
                 if (!p.isShiftKeyDown() || old.brace().steel()!=steel) return fail(p,"exists");
                 return detach(p,old,pos);
