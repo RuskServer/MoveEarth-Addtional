@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.454-ship-walk)
+# v4.0 provisional changelog (through 4.0.0-dev.455-breakup)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.455-breakup
+
+- Lunar 0.20.48 reports detached hulls. Add a rupture flash, speed-sensitive plasma along exposed leading faces, drifting smoke and embers. Update both sides for the effect.
 
 ## 4.0.0-dev.454-ship-walk
 

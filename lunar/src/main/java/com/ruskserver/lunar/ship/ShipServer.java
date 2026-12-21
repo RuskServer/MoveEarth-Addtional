@@ -388,6 +388,19 @@ public final class ShipServer {
             child.hull.restoreMotion(parent.hull.velocityAt(child.hull.center()), parent.hull.angularVelocity());
             child.motion = child.readMotion();
             addNewShip(level, child);
+            var edge = part.iterator().next();
+            search: for (var removedCell : requests.keySet()) {
+                for (var direction : net.minecraft.core.Direction.values()) {
+                    if (part.contains(removedCell.relative(direction))) {
+                        edge = removedCell;
+                        break search;
+                    }
+                }
+            }
+            var rupture = child.pose.toWorld(edge.getX() + .5, edge.getY() + .5, edge.getZ() + .5);
+            var speed = child.hull.velocity();
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.ruskserver.lunar.api.LunarFractureEvent(
+                level, target.origin(), child.generation, rupture, new Vec3(speed.x(), speed.y(), speed.z())));
         }
     }
 

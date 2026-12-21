@@ -55,6 +55,21 @@ bool chord(vec3 eye, vec3 ray, out vec3 samplePoint, out float span) {
 }
 
 void main() {
+    // Detached hulls: a pixelated stagnation glow and a wind-aligned plasma sheet.
+    if (jetLength == 0.0 && plumeUv.x >= 55.5) {
+        bool tail = plumeUv.x >= 59.5;
+        vec2 uv = vec2(plumeUv.x - (tail ? 60. : 56.), plumeUv.y);
+        vec2 p = flightPixels(uv * 2. - 1., 9.);
+        float t = tail ? floor(uv.x * 24.) / 24. : 0.;
+        float pulse = turbulence(vec2(t * 6. - ExhaustTime * 12., plumeParams.g * 29.));
+        float r = tail ? abs(p.y) + t * (.5 + .55 * pulse) : length(p);
+        float glow = 1. - smoothstep(.04, 1., r);
+        float core = (1. - smoothstep(.15,.68,r)) * (1. - t) * plumeParams.r;
+        vec3 tint = mix(vec3(1.,.095,.009), vec3(1.,.54,.06), smoothstep(.05,.5,core));
+        tint += vec3(.48,.54,.93) * smoothstep(.52,.9,core);
+        fragColor = vec4(tint, plumeParams.a * glow * (1.-t) * (tail ? .85 : .98));
+        return;
+    }
     // Additive boost ribbon. Keep a thin hot core inside a broad colored halo.
     if (jetLength == 0.0 && plumeUv.x >= 51.5) {
         float d = abs(plumeUv.y * 2.0 - 1.0);

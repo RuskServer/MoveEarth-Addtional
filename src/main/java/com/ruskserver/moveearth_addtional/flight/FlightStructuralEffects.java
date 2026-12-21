@@ -14,7 +14,18 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Map;
 
-final class FlightStructuralEffects {
+@net.neoforged.fml.common.EventBusSubscriber(modid = com.ruskserver.moveearth_addtional.Moveearth_addtional.MODID)
+public final class FlightStructuralEffects {
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void detached(com.ruskserver.lunar.api.LunarFractureEvent event) {
+        var packet = new FlightVisualPackets.Breakup(event.level.dimension().location(), event.anchor,
+                event.generation, event.rupture, event.velocity);
+        for (var player : event.level.players()) {
+            if (player.distanceToSqr(event.rupture) < 192 * 192 && player.connection.hasChannel(packet.type()))
+                PacketDistributor.sendToPlayer(player, packet);
+        }
+    }
+
     private static final int EFFECT_RANGE_SQUARED = 96 * 96;
     private static final Direction[] EFFECT_SIDES = {
             Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.DOWN

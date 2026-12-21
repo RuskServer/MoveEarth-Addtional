@@ -85,7 +85,7 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "lunar"
 type = "required"
-versionRange = "[0.20.44,)"
+versionRange = "[0.20.48,)"
 ordering = "AFTER"
 side = "BOTH"
 

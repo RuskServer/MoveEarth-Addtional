@@ -130,6 +130,7 @@ public final class FlightExhaustRenderer {
     private static void changeLevel(ClientLevel next) {
         if (activeLevel == next) return;
         HULLS.clear();
+        BreakupTrail.changeLevel(next);
         GroundWash.clear();
         ExhaustTrail.clear();
         BoostTrail.clear();
@@ -150,7 +151,7 @@ public final class FlightExhaustRenderer {
         var up=new Vec3(event.getCamera().getUpVector());
         long now = Util.getMillis();
         HULLS.values().removeIf(hull -> now - hull.received() >= STALE_MS + FADE_MS);
-        if (HULLS.isEmpty() && GroundWash.empty() && ExhaustTrail.empty() && BoostTrail.empty()) return;
+        if (HULLS.isEmpty() && GroundWash.empty() && ExhaustTrail.empty() && BoostTrail.empty() && BreakupTrail.empty()) return;
         shader.safeGetUniform("ExhaustTime").set((float) (now % 120000) * .001F);
         Vec3 camera = event.getCamera().getPosition();
         var transform = event.getPoseStack().last().pose();
@@ -244,6 +245,11 @@ public final class FlightExhaustRenderer {
         if (!BoostTrail.empty()) {
             if (electric == null) electric = buffers.getBuffer(EXHAUST);
             BoostTrail.draw(electric,transform,camera,time);
+        }
+        if (!BreakupTrail.empty()) {
+            if (electric == null) electric = buffers.getBuffer(EXHAUST);
+            if (vapor == null) vapor = VAPOR_BUFFERS.getBuffer(VAPOR);
+            BreakupTrail.draw(electric, vapor, transform, camera, right, up, time, event.getRenderTick(), game.options.particles().get());
         }
         if(electric!=null) buffers.endBatch(EXHAUST);
         if(!GroundWash.empty() || !ExhaustTrail.empty()){

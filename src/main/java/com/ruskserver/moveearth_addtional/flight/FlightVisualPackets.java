@@ -86,7 +86,20 @@ public final class FlightVisualPackets {
         @Override public Type<Wings> type() { return TYPE; }
     }
 
+    public record Breakup(ResourceLocation dimension, BlockPos anchor, int generation, Vec3 rupture, Vec3 velocity)
+            implements CustomPacketPayload {
+        public static final Type<Breakup> TYPE = new Type<>(id("flight_breakup"));
+        static final StreamCodec<FriendlyByteBuf, Breakup> CODEC = StreamCodec.composite(
+                ResourceLocation.STREAM_CODEC, Breakup::dimension, BlockPos.STREAM_CODEC, Breakup::anchor,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Breakup::generation,
+                VECTOR_CODEC, Breakup::rupture, VECTOR_CODEC, Breakup::velocity, Breakup::new);
+        @Override public Type<Breakup> type() { return TYPE; }
+    }
+
     static void register(PayloadRegistrar registrar) {
+        registrar.versioned("4.0-flight-breakup-v1").optional().playToClient(Breakup.TYPE, Breakup.CODEC,
+                (value, context) -> context.enqueueWork(() ->
+                        com.ruskserver.moveearth_addtional.client.flight.effects.BreakupTrail.spawn(value)));
         registrar.versioned("4.0-flight-wings-v1").optional().playToClient(Wings.TYPE, Wings.CODEC,
                 (value, context) -> context.enqueueWork(() ->
                         com.ruskserver.moveearth_addtional.client.flight.WingRenderer.update(value)));
