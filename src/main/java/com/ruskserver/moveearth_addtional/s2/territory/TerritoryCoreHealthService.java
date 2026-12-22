@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.s2.territory;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
+import com.ruskserver.moveearth_addtional.ModSounds;
 import com.ruskserver.moveearth_addtional.ServerSchedule;
 import com.ruskserver.moveearth_addtional.block.entity.TerritoryCoreBlockEntity;
 import com.ruskserver.moveearth_addtional.network.s2c.other.S2C_TerritoryCoreHealthPacket;
@@ -39,8 +40,13 @@ public final class TerritoryCoreHealthService {
         syncNearby(level, after);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5D, pos.getY() + 0.7D,
                 pos.getZ() + 0.5D, Math.min(24, 5 + appliedDamage / 4), 0.28D, 0.25D, 0.28D, 0.08D);
-        level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 3.5F,
-                after.health() == 0 ? 0.55F : 0.85F);
+        boolean destroyed = before.health() > 0 && after.health() == 0;
+        level.playSound(null, pos, destroyed ? ModSounds.EXPLOSION_CORE.get() : SoundEvents.ANVIL_LAND,
+                SoundSource.BLOCKS, 3.5F, destroyed ? .82F : .85F);
+        if (destroyed) {
+            level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, pos.getX() + .5D, pos.getY() + .6D,
+                    pos.getZ() + .5D, 1, 0, 0, 0, 0);
+        }
         if (after.health() == 0 || crossedThreshold(before, after, 25) || crossedThreshold(before, after, 50)) {
             notifyNation(level, after);
         }

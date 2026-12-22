@@ -1,5 +1,6 @@
 package com.ruskserver.moveearth_addtional.s2.vehicle;
 
+import com.ruskserver.moveearth_addtional.ModSounds;
 import com.ruskserver.moveearth_addtional.block.entity.VehicleCoreBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -35,10 +36,14 @@ public final class VehicleCoreHealthService {
         if (level.getBlockEntity(pos) instanceof VehicleCoreBlockEntity blockEntity) blockEntity.bind(after);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5D, pos.getY() + 0.7D,
                 pos.getZ() + 0.5D, Math.min(28, 6 + amount / 4), 0.3D, 0.25D, 0.3D, 0.08D);
-        level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 3.5F,
-                after.health() == 0 ? 0.48F : 0.82F);
-        if (VehicleDestructionPolicy.transitionedToDestroyed(before.health(), after.health()))
+        boolean destroyed = VehicleDestructionPolicy.transitionedToDestroyed(before.health(), after.health());
+        level.playSound(null, pos, destroyed ? ModSounds.EXPLOSION_CORE.get() : SoundEvents.ANVIL_LAND,
+                SoundSource.BLOCKS, 3.5F, destroyed ? .88F : .82F);
+        if (destroyed) {
+            level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, pos.getX() + .5D, pos.getY() + .6D,
+                    pos.getZ() + .5D, 1, 0, 0, 0, 0);
             recordDestroyed(level, after, attack);
+        }
         return after;
     }
 

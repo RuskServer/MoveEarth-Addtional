@@ -2,6 +2,7 @@ package com.ruskserver.moveearth_addtional.client.flight.effects;
 
 import com.ruskserver.moveearth_addtional.client.VehicleRenderFrame;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.ruskserver.moveearth_addtional.ModSounds;
 import com.ruskserver.moveearth_addtional.flight.CannonEffectPackets;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -9,6 +10,8 @@ import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -117,11 +120,14 @@ public final class FlightImpactEffects {
             }
             burst.startAt(position, normal);
             if (soundBudget > 0 && time - burst.start < 250 && camera.distanceToSqr(position) < 64 * 64) {
-                var sound = burst.state.isAir() ? net.minecraft.sounds.SoundEvents.ARROW_HIT
-                        : burst.state.getSoundType().getBreakSound();
-                activeLevel.playLocalSound(position.x, position.y, position.z, sound,
-                        net.minecraft.sounds.SoundSource.BLOCKS, (float) (.8 + burst.force * 1.5),
-                        (float) (1.04 - burst.force * .35), false);
+                float pitch = (float) (1.02 - burst.force * .22 + activeLevel.random.nextDouble() * .04 - .02);
+                activeLevel.playLocalSound(position.x, position.y, position.z, shellImpact(impact.caliber()),
+                        SoundSource.BLOCKS, (float) (.70 + burst.force * 1.25), pitch, false);
+                if (!burst.state.isAir()) {
+                    activeLevel.playLocalSound(position.x, position.y, position.z,
+                            burst.state.getSoundType().getBreakSound(), SoundSource.BLOCKS,
+                            (float) (.28 + burst.force * .30), 1.0F, false);
+                }
                 soundBudget--;
             }
             if (impact.canLeaveMark() && !burst.state.isAir()) {
@@ -165,6 +171,11 @@ public final class FlightImpactEffects {
             renderSparks(flash, burst, age, camera, right, fragments);
         }
         if (flash != null) buffers.endBatch(SHOTS_RENDER);
+    }
+
+    private static SoundEvent shellImpact(int caliber) {
+        if (caliber >= 250) return ModSounds.SHELL_IMPACT_HEAVY.get();
+        return ModSounds.SHELL_IMPACT_MEDIUM.get();
     }
 
     private static boolean visible(RenderLevelStageEvent event, Burst burst, Vec3 camera) {

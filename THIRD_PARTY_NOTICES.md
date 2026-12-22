@@ -222,6 +222,15 @@ crossfaded mix of the following CC0 recordings:
 Processing recipe: `tools/tracks/process_audio.py`, cleaned balanced variant.
 CC0: https://creativecommons.org/publicdomain/zero/1.0/
 
+## Shell impact and explosion audio (CC0)
+
+`assets/moveearth_addtional/sounds/flight/impact/` contains mono 48 kHz Ogg
+Vorbis one-shots built from HQ MP3 previews of CC0 Freesound recordings. The
+complete source list is in
+`assets/moveearth_addtional/sounds/flight/credits.txt`, and the mixing recipe
+is `tools/audio/process_explosion_impacts.py`.
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
 ## Third-party dependencies
 
 Minecraft, NeoForge, and other third-party libraries, mods, and data packs

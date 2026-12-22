@@ -18,3 +18,24 @@ Caliber report bank (reports/*.ogg)
 Generated from the existing MoveEarth light/medium reports and the heavy and
 siege recordings credited above. Transients are aligned and crossfaded with
 separately weighted reflections. See tools/audio/build_cannon_reports.py.
+
+Shell impacts and explosions (impact/*.ogg)
+Built from HQ MP3 previews of the following CC0 1.0 recordings on Freesound:
+
+- Zabuhailo, gasExplosion.wav: https://freesound.org/people/Zabuhailo/sounds/145400/
+- julianmateo_, Explosion, Short, Impact, Break gravel, reverb: https://freesound.org/people/julianmateo_/sounds/522696/
+- misosound, BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav: https://freesound.org/people/misosound/sounds/251759/
+- klangfabrik, Explosion008.wav: https://freesound.org/people/klangfabrik/sounds/337298/
+- morganpurkis, Explosion.wav: https://freesound.org/people/morganpurkis/sounds/388329/
+- manimato2, Explosion.wav: https://freesound.org/people/manimato2/sounds/430058/
+- magnuswaker, Missile Blast 1: https://freesound.org/people/magnuswaker/sounds/528258/
+- SamsterBirdies, Explosion in a can: https://freesound.org/people/SamsterBirdies/sounds/587887/
+- GammaGool, Boom and Rattle: https://freesound.org/people/GammaGool/sounds/732089/
+- modusmogulus, 1 Liter Stoichiometric Oxyhydrogen Detonation (Tampere, Mustavuori): https://freesound.org/people/modusmogulus/sounds/734099/
+- qubodup, Explosion and Shockwave 2: https://freesound.org/people/qubodup/sounds/855247/
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Edited for MoveEarth-Addtional: excerpts, mono conversion, high-pass filter,
+attack-aligned layer mixing, fades, level matching with mild soft-knee
+saturation, and peak headroom for Vorbis. Closed-loop mixing and encoding use
+tools/audio/process_explosion_impacts.py.

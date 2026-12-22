@@ -1,12 +1,12 @@
 package com.ruskserver.moveearth_addtional.flight;
 
 import com.ruskserver.lunar.api.LunarForceController;
+import com.ruskserver.moveearth_addtional.ModSounds;
 import com.ruskserver.moveearth_addtional.block.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -194,7 +194,7 @@ final class FlightArmament {
         var point = frame.transform().toWorld(Vec3.atCenterOf(mount.rear()));
         var level = frame.level();
         level.sendParticles(ParticleTypes.EXPLOSION, point.x, point.y, point.z, 1, 0, 0, 0, 0);
-        level.playSound(null, point.x, point.y, point.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1, .9f);
+        level.playSound(null, point.x, point.y, point.z, ModSounds.CANNON_BURST.get(), SoundSource.BLOCKS, 1.1F, .95F);
         FlightGunImpacts.queueBurst(level, pilot, backing, frame.id(), point);
         pilot.sendSystemMessage(com.ruskserver.moveearth_addtional.ui.MoveEarthMessage.warning(
                 net.minecraft.network.chat.Component.translatable("cannon.moveearth_addtional.burst")));

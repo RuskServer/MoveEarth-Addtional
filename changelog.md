@@ -1,6 +1,13 @@
-# v4.0 provisional changelog (through 4.0.0-dev.468-hull-drag)
+# v4.0 provisional changelog (through 4.0.0-dev.469-shell-impact-sounds)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
+
+
+## 4.0.0-dev.469-shell-impact-sounds
+
+- Add CC0 medium and heavy shell impact one-shots built from clean full-bandwidth recordings, mixed with the existing material break sound so ground, metal and wooden hits stay distinct. Calibers below 250 use the medium sound; the light impact event was not adopted.
+- Replace the cannon malfunction burst with a dedicated explosion, and add sabotage-charge and destroyed-core explosions with matching particles.
+- No save migration is required. Update both server and player builds to hear the new sounds.
 
 
 ## 4.0.0-dev.468-hull-drag

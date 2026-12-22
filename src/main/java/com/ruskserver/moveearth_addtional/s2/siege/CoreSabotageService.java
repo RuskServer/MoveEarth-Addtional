@@ -2,6 +2,7 @@ package com.ruskserver.moveearth_addtional.s2.siege;
 
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.CompatEventHandler;
+import com.ruskserver.moveearth_addtional.ModSounds;
 import com.ruskserver.moveearth_addtional.ServerSchedule;
 import com.ruskserver.moveearth_addtional.config.S2TerritoryConfig;
 import com.ruskserver.moveearth_addtional.item.ModItems;
@@ -9,6 +10,7 @@ import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritoryCoreHealthService;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -118,6 +120,9 @@ public final class CoreSabotageService {
                 } else { charge.defender = null; charge.defuseTicks = 0; }
                 charge.ticks++;
                 if (charge.ticks >= CoreSabotageDisplayPolicy.FUSE_TICKS) {
+                    level.playSound(null, charge.pos, ModSounds.EXPLOSION_CHARGE.get(), SoundSource.BLOCKS, 2.6F, .95F);
+                    level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, charge.pos.getX() + .5D,
+                            charge.pos.getY() + .6D, charge.pos.getZ() + .5D, 1, 0, 0, 0, 0);
                     // Re-check attack eligibility at detonation, then use ordinary protection/scaling and fall handling.
                     if (SiegeService.recordAttack(attacker, level, charge.pos, false).siege() != null) {
                         var after = TerritoryCoreHealthService.damage(level, charge.pos,

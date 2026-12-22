@@ -11,6 +11,11 @@ public class ModSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> SERVER_NOTICE = register("server_notice");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRACK_RUNNING = register("track_running");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CANNON_BURST = register("cannon_burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELL_IMPACT_MEDIUM = register("shell_impact_medium");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELL_IMPACT_HEAVY = register("shell_impact_heavy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EXPLOSION_CHARGE = register("explosion_charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EXPLOSION_CORE = register("explosion_core");
     public static final DeferredHolder<SoundEvent, SoundEvent> WARLORD_START = warlord("start");
     public static final DeferredHolder<SoundEvent, SoundEvent> WARLORD_RAMPAGE = warlord("rampage");
     public static final DeferredHolder<SoundEvent, SoundEvent> WARLORD_DOUBLE_KILL = warlord("double_kill");

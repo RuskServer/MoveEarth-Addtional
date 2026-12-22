@@ -59,6 +59,38 @@
       { "name": "moveearth_addtional:flight/siege_cannon_2", "attenuation_distance": 120 }
     ]
   },
+  "cannon_burst": {
+    "subtitle": "subtitles.moveearth_addtional.cannon_burst",
+    "sounds": [
+      { "name": "moveearth_addtional:flight/impact/cannon_burst", "attenuation_distance": 96 }
+    ]
+  },
+  "shell_impact_medium": {
+    "subtitle": "subtitles.moveearth_addtional.shell_impact",
+    "sounds": [
+      { "name": "moveearth_addtional:flight/impact/shell_impact_medium_1", "attenuation_distance": 128 },
+      { "name": "moveearth_addtional:flight/impact/shell_impact_medium_2", "attenuation_distance": 128 }
+    ]
+  },
+  "shell_impact_heavy": {
+    "subtitle": "subtitles.moveearth_addtional.shell_impact",
+    "sounds": [
+      { "name": "moveearth_addtional:flight/impact/shell_impact_heavy_1", "attenuation_distance": 128 },
+      { "name": "moveearth_addtional:flight/impact/shell_impact_heavy_2", "attenuation_distance": 128 }
+    ]
+  },
+  "explosion_charge": {
+    "subtitle": "subtitles.moveearth_addtional.explosion_charge",
+    "sounds": [
+      { "name": "moveearth_addtional:flight/impact/explosion_charge", "attenuation_distance": 192 }
+    ]
+  },
+  "explosion_core": {
+    "subtitle": "subtitles.moveearth_addtional.explosion_core",
+    "sounds": [
+      { "name": "moveearth_addtional:flight/impact/explosion_core", "attenuation_distance": 256 }
+    ]
+  },
   "cannon_report_020": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/020_1", "attenuation_distance": 112}, {"name": "moveearth_addtional:flight/reports/020_2", "attenuation_distance": 112}]},
   "cannon_report_030": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/030_1", "attenuation_distance": 112}, {"name": "moveearth_addtional:flight/reports/030_2", "attenuation_distance": 112}]},
   "cannon_report_040": {"subtitle": "subtitles.moveearth_addtional.cannon_fire", "sounds": [{"name": "moveearth_addtional:flight/reports/040_1", "attenuation_distance": 112}, {"name": "moveearth_addtional:flight/reports/040_2", "attenuation_distance": 112}]},
