@@ -71,6 +71,23 @@ class TaczOfficialCompatibilityTest {
                         && c.name.equals(target.name) && c.desc.equals(target.desc)));
     }
 
+    @Test void lunarHullTraceMixinTargetsTheBulletBlockTrace() throws IOException {
+        var mixin = read("com/ruskserver/moveearth_addtional/mixin/TaczHullTraceMixin");
+        var annotations = new ArrayList<AnnotationNode>();
+        if (mixin.visibleAnnotations != null) annotations.addAll(mixin.visibleAnnotations);
+        if (mixin.invisibleAnnotations != null) annotations.addAll(mixin.invisibleAnnotations);
+        var annotation = annotations.stream()
+                .filter(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;")).findFirst().orElseThrow();
+        assertNotNull(annotation.values, "@Mixin must name its target class");
+        Object target = null;
+        for (int i = 0; i + 1 < annotation.values.size(); i += 2)
+            if (annotation.values.get(i).equals("value")) target = annotation.values.get(i + 1);
+        if (target instanceof List<?> list && !list.isEmpty()) target = list.get(0);
+        assertEquals(org.objectweb.asm.Type.getType("Lcom/tacz/guns/util/block/BlockRayTrace;"), target);
+        method(mixin, "moveearth$clipHulls",
+                "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ClipContext;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V");
+    }
+
     @Test void sableCompatibilityGateControlsTheBulletBlockRayTrace() throws IOException {
         var sable = read(ROOT + "compat/sable/SableCompat");
         method(sable, "isEnabled", "()Z");
@@ -87,5 +104,52 @@ class TaczOfficialCompatibilityTest {
         var render=method(helper,"enableItemEntityStencilTest","()V");
         assertFalse(calls(render).stream().anyMatch(c->c.name.equals("enableStencil")),
                 "Removed compatibility patch requires upstream to avoid reallocating during hand rendering");
+    }
+
+    @Test void lunarHullImpactMixinSwapsTheImpactResultAtHead() throws IOException {
+        var bullet = read(ROOT + "entity/EntityKineticBullet");
+        method(bullet, "onHitBlock",
+                "(Lnet/minecraft/world/phys/BlockHitResult;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)V");
+        var mixin = read("com/ruskserver/moveearth_addtional/mixin/TaczHullImpactMixin");
+        var annotations = new ArrayList<AnnotationNode>();
+        if (mixin.visibleAnnotations != null) annotations.addAll(mixin.visibleAnnotations);
+        if (mixin.invisibleAnnotations != null) annotations.addAll(mixin.invisibleAnnotations);
+        var annotation = annotations.stream()
+                .filter(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;")).findFirst().orElseThrow();
+        Object target = null;
+        for (int i = 0; i + 1 < annotation.values.size(); i += 2)
+            if (annotation.values.get(i).equals("value")) target = annotation.values.get(i + 1);
+        if (target instanceof List<?> list && !list.isEmpty()) target = list.get(0);
+        assertEquals(org.objectweb.asm.Type.getType("Lcom/tacz/guns/entity/EntityKineticBullet;"), target);
+        var handler = method(mixin, "moveearth$stopOnHull",
+                "(Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/phys/BlockHitResult;");
+        var handlerAnnotations = new ArrayList<AnnotationNode>();
+        if (handler.visibleAnnotations != null) handlerAnnotations.addAll(handler.visibleAnnotations);
+        if (handler.invisibleAnnotations != null) handlerAnnotations.addAll(handler.invisibleAnnotations);
+        var modify = handlerAnnotations.stream()
+                .filter(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/injection/ModifyVariable;")).findFirst().orElseThrow();
+        var values = new HashMap<String, Object>();
+        for (int i = 0; i + 1 < modify.values.size(); i += 2)
+            values.put((String) modify.values.get(i), modify.values.get(i + 1));
+        Object method = values.get("method");
+        if (method instanceof List<?> list) method = list.get(0);
+        assertEquals("onHitBlock", method);
+        assertEquals(Boolean.TRUE, values.get("argsOnly"));
+        var at = (AnnotationNode) values.get("at");
+        assertEquals("Lorg/spongepowered/asm/mixin/injection/At;", at.desc);
+        assertEquals("HEAD", at.values.get(1));
+    }
+
+    @Test void hullImpactMixinIsRegisteredForDedicatedServers() throws IOException {
+        try (var stream = TaczOfficialCompatibilityTest.class.getClassLoader()
+                .getResourceAsStream("moveearth_addtional.mixins.json")) {
+            assertNotNull(stream, "Missing mixin config resource");
+            var json = new String(stream.readAllBytes());
+            int common = json.indexOf("\"mixins\"");
+            int client = json.indexOf("\"client\"");
+            int entry = json.indexOf("\"TaczHullImpactMixin\"");
+            assertTrue(common >= 0 && entry > common && (client < 0 || entry < client),
+                    "TaczHullImpactMixin must be registered in the common mixin list");
+        }
     }
 }

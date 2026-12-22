@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.483-long-catapult)
+# v4.0 provisional changelog (through 4.0.0-dev.484-tacz-hull-impact)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.484-tacz-hull-impact
+
+- Fix TaCZ bullets passing through Lunar hulls when TaCZ Tweaks is installed. Its raytracer cancels the bullet tick immediately after the block trace and runs its own impact handler inside the trace call, so the previous trace-return hook fired after the impact was already processed and its replaced result was discarded. The hull clip now also swaps the hit result at the head of EntityKineticBullet.onHitBlock, which both the vanilla bullet tick and the TaCZ Tweaks handler call, and guards against the tweak's double invocation of that method. Known limits with TaCZ Tweaks installed: a bullet that would hit nothing behind the hull still passes through (their handler skips onHitBlock on a miss), and their entity trace still runs on the full segment.
 
 ## 4.0.0-dev.483-long-catapult
 
@@ -18,6 +22,12 @@ Updated: 2026-12-22. This is a development snapshot of implemented changes, not 
 ## 4.0.0-dev.480-overlay-lock
 
 - Draw aviation lights, paint and reinforcement guides, stress highlights, wand and multiblock previews in the same render pass as Lunar hulls. Anchor brighter flares to the lens and keep terrain occlusion. Client-only changes from dev.479.
+
+## 4.0.0-dev.479-tacz-hull-cover
+
+- TaCZ bullets now stop on Lunar hulls. The bullet block trace additionally clips the segment against loaded hulls and the nearer hit wins, so ships work as cover the same way they already do for the mod's own cannons and turrets. Hits keep the backing block position for block-state lookups and events, and the world-space point for the bullet end, entity trace and hit effects. Aim assist also stops seeing through hull cover.
+- Known limits: incendiary rounds place fire inside the backing plot, bullet-hole decals do not follow a moving hull, and hull glass stops bullets even when the TaCZ pass-through config would allow it.
+- No world migration is needed; update both jars.
 
 ## 4.0.0-dev.478-launch-burst
 

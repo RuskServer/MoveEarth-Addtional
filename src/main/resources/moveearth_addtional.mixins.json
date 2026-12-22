@@ -74,7 +74,9 @@
     "FieldReloadMixin",
     "FieldStorageMixin",
     "FieldAmmoFilterMixin",
-    "TaczMoveSpeedMixin"
+    "TaczMoveSpeedMixin",
+    "TaczHullTraceMixin",
+    "TaczHullImpactMixin"
   ],
   "client": [
     "client.MoveEarthCreativeScreenMixin",
