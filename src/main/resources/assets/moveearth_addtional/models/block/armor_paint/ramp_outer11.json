@@ -1,0 +1,10 @@
+{
+  "parent": "moveearth_addtional:block/armor_paint/ramp_outer",
+  "textures": {
+    "all": "moveearth_addtional:block/armor_paint/p11",
+    "side": "moveearth_addtional:block/armor_paint/p11",
+    "top": "moveearth_addtional:block/armor_paint/p11",
+    "bottom": "moveearth_addtional:block/armor_paint/p11",
+    "particle": "moveearth_addtional:block/armor_paint/p11"
+  }
+}

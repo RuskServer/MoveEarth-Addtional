@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "moveearth_addtional:steel_armor"
+  },
+  "result": {
+    "id": "moveearth_addtional:steel_armor_vertical",
+    "count": 2
+  }
+}

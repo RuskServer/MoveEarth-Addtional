@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.465-world-map)
+# v4.0 provisional changelog (through 4.0.0-dev.466-armor-paint)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.466-armor-paint
+
+- Add steel armor slabs, vertical slabs, stairs and corner-aware ramps. Use the reusable armor painter to apply 15 finishes in connected patches up to 5×5 without consuming supplies. Update both client and server.
 
 ## 4.0.0-dev.465-world-map
 

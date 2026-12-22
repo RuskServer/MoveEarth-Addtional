@@ -3,6 +3,7 @@ package com.ruskserver.moveearth_addtional.client.block;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.block.ConnectedPanelBlock;
 import com.ruskserver.moveearth_addtional.block.ModBlocks;
+import com.ruskserver.moveearth_addtional.block.ArmorShapes;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -33,52 +34,43 @@ public final class ConnectedPanelModels {
 
     @SubscribeEvent
     public static void bake(ModelEvent.ModifyBakingResult event) {
-        bakePanel(event, ModBlocks.STEEL_ARMOR.get(), "steel_armor");
-        bakePanel(event, ModBlocks.STEEL_ARMOR_DESERT.get(), "steel_armor_desert");
-        bakePanel(event, ModBlocks.STEEL_ARMOR_FOREST.get(), "steel_armor_forest");
-    }
-
-    private static void bakePanel(ModelEvent.ModifyBakingResult event, Block panel, String id) {
+        Block[] panels = {ModBlocks.STEEL_ARMOR.get(), ModBlocks.STEEL_ARMOR_FOREST.get(), ModBlocks.STEEL_ARMOR_DESERT.get()};
+        int[] defaults = {1,11,12};
         var models = event.getModels();
-        var base = models.get(BlockModelShaper.stateToModelLocation(panel.defaultBlockState()));
+        var reference = panels[0].defaultBlockState();
+        var base = models.get(BlockModelShaper.stateToModelLocation(reference));
         if (base == null) return;
-        var variants = new EnumMap<Direction, BakedQuad[]>(Direction.class);
-        var sprites = new TextureAtlasSprite[16];
-        var patterns = new TextureAtlasSprite[16];
-        var projections = new EnumMap<Direction, List<List<List<BakedQuad>>>>(Direction.class);
         var random = RandomSource.create(0);
-        for (int mask = 1; mask < sprites.length; mask++) {
-            var texture = ResourceLocation.fromNamespaceAndPath(Moveearth_addtional.MODID,
-                    "block/connected_panels/" + id + "/" + mask);
-            sprites[mask] = event.getTextureGetter().apply(new Material(TextureAtlas.LOCATION_BLOCKS, texture));
-        }
-        for (int mask = 0; mask < patterns.length; mask++) {
-            var texture = ResourceLocation.fromNamespaceAndPath(Moveearth_addtional.MODID,
-                    "block/connected_panels/" + id + "/pattern_" + mask);
-            patterns[mask] = event.getTextureGetter().apply(new Material(TextureAtlas.LOCATION_BLOCKS, texture));
-        }
-        for (Direction face : Direction.values()) {
-            var quads = base.getQuads(panel.defaultBlockState(), face, random);
-            if (quads.size() != 1) return;
-            var quad = quads.getFirst();
-            var faces = new BakedQuad[16];
-            faces[0] = quad;
-            for (int mask = 1; mask < faces.length; mask++) faces[mask] = retexture(quad, sprites[mask]);
-            variants.put(face, faces);
-            projections.put(face, bakePatternTiles(quad, patterns));
-        }
-        for (var state : panel.getStateDefinition().getPossibleStates()) {
-            var builder = new SimpleBakedModel.Builder(base.useAmbientOcclusion(), base.usesBlockLight(), base.isGui3d(),
-                    base.getTransforms(), base.getOverrides()).particle(base.getParticleIcon());
-            var tiles = new EnumMap<Direction, List<List<BakedQuad>>>(Direction.class);
+        for (int paint = 1; paint <= 15; paint++) {
+            var texture = ResourceLocation.fromNamespaceAndPath(Moveearth_addtional.MODID,"block/armor_paint/s"+paint);
+            var sheet = event.getTextureGetter().apply(new Material(TextureAtlas.LOCATION_BLOCKS, texture));
+            var particle = event.getTextureGetter().apply(new Material(TextureAtlas.LOCATION_BLOCKS,
+                    ResourceLocation.fromNamespaceAndPath(Moveearth_addtional.MODID,"block/armor_paint/p"+paint)));
+            var projections = new EnumMap<Direction, List<List<List<BakedQuad>>>>(Direction.class);
             for (Direction face : Direction.values()) {
-                int mask = faceMask(state, face);
-                builder.addCulledFace(face, variants.get(face)[mask]);
-                tiles.put(face, projections.get(face).get(mask));
+                var quads = base.getQuads(reference, face, random);
+                if (quads.size() != 1) return;
+                projections.put(face, bakePatternTiles(quads.getFirst(), sheet));
             }
-            var standalone = builder.build(RenderTypeGroup.EMPTY);
-            models.put(BlockModelShaper.stateToModelLocation(state),
-                    new PatternedPanelModel(standalone, tiles));
+            // The three legacy blocks share the same geometry for each finish and join mask.
+            for (var state : panels[0].getStateDefinition().getPossibleStates()) {
+                if (state.getValue(ArmorShapes.PAINT) != paint) continue;
+                var builder = new SimpleBakedModel.Builder(base.useAmbientOcclusion(), base.usesBlockLight(), base.isGui3d(),
+                        base.getTransforms(), base.getOverrides()).particle(particle);
+                var tiles = new EnumMap<Direction, List<List<BakedQuad>>>(Direction.class);
+                for (Direction face : Direction.values()) {
+                    var pattern = projections.get(face).get(faceMask(state, face));
+                    builder.addCulledFace(face, pattern.getFirst().getFirst());
+                    tiles.put(face, pattern);
+                }
+                var model = new PatternedPanelModel(builder.build(RenderTypeGroup.EMPTY), tiles);
+                for (int i=0; i<panels.length; i++) {
+                    var painted = panels[i].withPropertiesOf(state);
+                    models.put(BlockModelShaper.stateToModelLocation(painted),model);
+                    if (paint == defaults[i]) models.put(BlockModelShaper.stateToModelLocation(
+                            painted.setValue(ArmorShapes.PAINT,0)),model);
+                }
+            }
         }
     }
 
@@ -103,22 +95,18 @@ public final class ConnectedPanelModels {
         return ConnectedPanelBlock.connected(state, edge) ? bit : 0;
     }
 
-    private static List<List<List<BakedQuad>>> bakePatternTiles(BakedQuad quad, TextureAtlasSprite[] sprites) {
-        var masks = new ArrayList<List<List<BakedQuad>>>(sprites.length);
-        for (var sprite : sprites) {
+    private static List<List<List<BakedQuad>>> bakePatternTiles(BakedQuad quad, TextureAtlasSprite sprite) {
+        var masks = new ArrayList<List<List<BakedQuad>>>(16);
+        for (int mask=0; mask<16; mask++) {
             var tiles = new ArrayList<List<BakedQuad>>(16);
             for (int v = 0; v < 4; v++) {
                 for (int u = 0; u < 4; u++) {
-                    tiles.add(List.of(retexture(quad, sprite, u, v, 4)));
+                    tiles.add(List.of(retexture(quad, sprite, 4*(mask%4)+u, 4*(mask/4)+v, 16)));
                 }
             }
             masks.add(List.copyOf(tiles));
         }
         return List.copyOf(masks);
-    }
-
-    private static BakedQuad retexture(BakedQuad quad, TextureAtlasSprite sprite) {
-        return retexture(quad, sprite, 0, 0, 1);
     }
 
     private static BakedQuad retexture(BakedQuad quad, TextureAtlasSprite sprite, int tileU, int tileV, int size) {

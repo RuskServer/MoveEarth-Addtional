@@ -1,0 +1,3284 @@
+{
+  "variants": {
+    "paint=0,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=0,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1"
+    },
+    "paint=0,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=0,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1"
+    },
+    "paint=0,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1"
+    },
+    "paint=0,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=0,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=0,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=0,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=0,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=0,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=0,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=0,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=0,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=0,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=0,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=0,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=0,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=0,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=0,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=0,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1"
+    },
+    "paint=0,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=0,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1"
+    },
+    "paint=0,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=0,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=0,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=0,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=0,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=0,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=0,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=0,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=0,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=0,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=0,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=0,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=0,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=0,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=0,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=0,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=0,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=1,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=1,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1"
+    },
+    "paint=1,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=1,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1"
+    },
+    "paint=1,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1"
+    },
+    "paint=1,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=1,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=1,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=1,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=1,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=1,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=1,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=1,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=1,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=1,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=1,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=1,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=1,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=1,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=1,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=1,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1"
+    },
+    "paint=1,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=1,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1"
+    },
+    "paint=1,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=1,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=1,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=1,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=1,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=1,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=1,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=1,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=1,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=1,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=1,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=1,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=1,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=1,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner1",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=1,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=1,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer1",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=1,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs1",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=2,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=2,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2"
+    },
+    "paint=2,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=2,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2"
+    },
+    "paint=2,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs2"
+    },
+    "paint=2,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=2,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=2,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=2,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=2,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs2",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=2,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=2,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=2,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=2,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=2,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs2",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=2,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=2,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=2,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=2,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=2,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs2",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=2,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2"
+    },
+    "paint=2,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=2,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2"
+    },
+    "paint=2,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=2,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs2",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=2,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=2,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=2,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=2,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=2,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs2",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=2,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=2,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=2,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=2,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=2,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs2",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=2,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=2,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner2",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=2,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=2,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer2",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=2,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs2",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=3,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=3,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3"
+    },
+    "paint=3,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=3,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3"
+    },
+    "paint=3,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs3"
+    },
+    "paint=3,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=3,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=3,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=3,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=3,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs3",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=3,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=3,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=3,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=3,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=3,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs3",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=3,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=3,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=3,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=3,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=3,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs3",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=3,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3"
+    },
+    "paint=3,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=3,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3"
+    },
+    "paint=3,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=3,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs3",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=3,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=3,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=3,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=3,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=3,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs3",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=3,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=3,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=3,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=3,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=3,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs3",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=3,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=3,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner3",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=3,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=3,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer3",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=3,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs3",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=4,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=4,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4"
+    },
+    "paint=4,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=4,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4"
+    },
+    "paint=4,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs4"
+    },
+    "paint=4,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=4,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=4,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=4,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=4,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs4",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=4,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=4,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=4,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=4,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=4,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs4",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=4,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=4,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=4,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=4,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=4,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs4",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=4,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4"
+    },
+    "paint=4,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=4,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4"
+    },
+    "paint=4,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=4,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs4",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=4,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=4,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=4,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=4,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=4,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs4",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=4,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=4,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=4,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=4,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=4,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs4",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=4,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=4,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner4",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=4,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=4,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer4",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=4,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs4",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=5,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=5,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5"
+    },
+    "paint=5,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=5,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5"
+    },
+    "paint=5,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs5"
+    },
+    "paint=5,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=5,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=5,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=5,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=5,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs5",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=5,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=5,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=5,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=5,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=5,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs5",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=5,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=5,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=5,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=5,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=5,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs5",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=5,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5"
+    },
+    "paint=5,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=5,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5"
+    },
+    "paint=5,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=5,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs5",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=5,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=5,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=5,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=5,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=5,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs5",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=5,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=5,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=5,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=5,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=5,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs5",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=5,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=5,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner5",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=5,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=5,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer5",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=5,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs5",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=6,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=6,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6"
+    },
+    "paint=6,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=6,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6"
+    },
+    "paint=6,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs6"
+    },
+    "paint=6,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=6,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=6,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=6,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=6,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs6",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=6,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=6,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=6,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=6,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=6,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs6",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=6,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=6,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=6,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=6,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=6,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs6",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=6,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6"
+    },
+    "paint=6,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=6,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6"
+    },
+    "paint=6,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=6,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs6",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=6,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=6,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=6,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=6,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=6,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs6",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=6,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=6,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=6,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=6,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=6,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs6",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=6,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=6,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner6",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=6,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=6,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer6",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=6,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs6",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=7,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=7,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7"
+    },
+    "paint=7,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=7,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7"
+    },
+    "paint=7,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs7"
+    },
+    "paint=7,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=7,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=7,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=7,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=7,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs7",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=7,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=7,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=7,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=7,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=7,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs7",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=7,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=7,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=7,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=7,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=7,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs7",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=7,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7"
+    },
+    "paint=7,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=7,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7"
+    },
+    "paint=7,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=7,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs7",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=7,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=7,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=7,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=7,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=7,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs7",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=7,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=7,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=7,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=7,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=7,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs7",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=7,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=7,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner7",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=7,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=7,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer7",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=7,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs7",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=8,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=8,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8"
+    },
+    "paint=8,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=8,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8"
+    },
+    "paint=8,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs8"
+    },
+    "paint=8,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=8,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=8,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=8,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=8,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs8",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=8,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=8,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=8,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=8,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=8,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs8",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=8,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=8,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=8,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=8,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=8,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs8",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=8,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8"
+    },
+    "paint=8,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=8,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8"
+    },
+    "paint=8,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=8,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs8",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=8,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=8,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=8,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=8,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=8,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs8",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=8,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=8,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=8,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=8,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=8,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs8",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=8,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=8,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner8",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=8,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=8,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer8",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=8,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs8",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=9,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=9,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9"
+    },
+    "paint=9,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=9,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9"
+    },
+    "paint=9,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs9"
+    },
+    "paint=9,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=9,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=9,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=9,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=9,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs9",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=9,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=9,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=9,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=9,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=9,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs9",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=9,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=9,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=9,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=9,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=9,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs9",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=9,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9"
+    },
+    "paint=9,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=9,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9"
+    },
+    "paint=9,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=9,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs9",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=9,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=9,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=9,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=9,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=9,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs9",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=9,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=9,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=9,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=9,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=9,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs9",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=9,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=9,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner9",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=9,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=9,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer9",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=9,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs9",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=10,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=10,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10"
+    },
+    "paint=10,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=10,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10"
+    },
+    "paint=10,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs10"
+    },
+    "paint=10,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=10,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=10,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=10,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=10,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs10",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=10,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=10,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=10,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=10,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=10,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs10",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=10,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=10,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=10,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=10,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=10,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs10",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=10,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10"
+    },
+    "paint=10,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=10,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10"
+    },
+    "paint=10,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=10,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs10",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=10,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=10,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=10,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=10,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=10,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs10",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=10,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=10,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=10,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=10,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=10,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs10",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=10,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=10,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner10",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=10,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=10,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer10",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=10,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs10",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=11,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=11,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11"
+    },
+    "paint=11,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=11,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11"
+    },
+    "paint=11,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs11"
+    },
+    "paint=11,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=11,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=11,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=11,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=11,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs11",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=11,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=11,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=11,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=11,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=11,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs11",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=11,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=11,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=11,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=11,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=11,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs11",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=11,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11"
+    },
+    "paint=11,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=11,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11"
+    },
+    "paint=11,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=11,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs11",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=11,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=11,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=11,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=11,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=11,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs11",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=11,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=11,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=11,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=11,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=11,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs11",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=11,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=11,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner11",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=11,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=11,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer11",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=11,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs11",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=12,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=12,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12"
+    },
+    "paint=12,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=12,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12"
+    },
+    "paint=12,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs12"
+    },
+    "paint=12,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=12,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=12,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=12,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=12,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs12",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=12,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=12,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=12,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=12,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=12,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs12",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=12,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=12,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=12,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=12,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=12,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs12",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=12,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12"
+    },
+    "paint=12,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=12,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12"
+    },
+    "paint=12,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=12,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs12",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=12,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=12,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=12,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=12,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=12,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs12",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=12,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=12,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=12,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=12,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=12,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs12",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=12,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=12,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner12",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=12,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=12,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer12",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=12,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs12",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=13,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=13,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13"
+    },
+    "paint=13,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=13,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13"
+    },
+    "paint=13,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs13"
+    },
+    "paint=13,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=13,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=13,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=13,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=13,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs13",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=13,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=13,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=13,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=13,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=13,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs13",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=13,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=13,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=13,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=13,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=13,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs13",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=13,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13"
+    },
+    "paint=13,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=13,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13"
+    },
+    "paint=13,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=13,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs13",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=13,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=13,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=13,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=13,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=13,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs13",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=13,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=13,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=13,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=13,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=13,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs13",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=13,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=13,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner13",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=13,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=13,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer13",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=13,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs13",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=14,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=14,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14"
+    },
+    "paint=14,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=14,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14"
+    },
+    "paint=14,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs14"
+    },
+    "paint=14,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=14,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=14,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=14,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=14,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs14",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=14,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=14,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=14,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=14,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=14,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs14",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=14,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=14,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=14,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=14,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=14,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs14",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=14,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14"
+    },
+    "paint=14,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=14,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14"
+    },
+    "paint=14,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=14,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs14",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=14,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=14,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=14,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=14,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=14,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs14",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=14,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=14,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=14,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=14,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=14,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs14",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=14,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=14,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner14",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=14,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=14,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer14",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=14,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs14",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=15,facing=east,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=15,facing=east,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15"
+    },
+    "paint=15,facing=east,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=15,facing=east,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15"
+    },
+    "paint=15,facing=east,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs15"
+    },
+    "paint=15,facing=east,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=15,facing=east,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=15,facing=east,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=15,facing=east,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=15,facing=east,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs15",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=15,facing=north,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=15,facing=north,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=15,facing=north,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=15,facing=north,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=15,facing=north,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs15",
+      "uvlock": true,
+      "y": 270
+    },
+    "paint=15,facing=north,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=15,facing=north,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=15,facing=north,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=15,facing=north,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "x": 180
+    },
+    "paint=15,facing=north,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs15",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=15,facing=south,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15"
+    },
+    "paint=15,facing=south,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=15,facing=south,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15"
+    },
+    "paint=15,facing=south,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=15,facing=south,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs15",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=15,facing=south,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=15,facing=south,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=15,facing=south,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=15,facing=south,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=15,facing=south,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs15",
+      "uvlock": true,
+      "x": 180,
+      "y": 90
+    },
+    "paint=15,facing=west,half=bottom,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=15,facing=west,half=bottom,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=15,facing=west,half=bottom,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "y": 90
+    },
+    "paint=15,facing=west,half=bottom,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=15,facing=west,half=bottom,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs15",
+      "uvlock": true,
+      "y": 180
+    },
+    "paint=15,facing=west,half=top,shape=inner_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=15,facing=west,half=top,shape=inner_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_inner15",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=15,facing=west,half=top,shape=outer_left": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    },
+    "paint=15,facing=west,half=top,shape=outer_right": {
+      "model": "moveearth_addtional:block/armor_paint/stairs_outer15",
+      "uvlock": true,
+      "x": 180,
+      "y": 270
+    },
+    "paint=15,facing=west,half=top,shape=straight": {
+      "model": "moveearth_addtional:block/armor_paint/stairs15",
+      "uvlock": true,
+      "x": 180,
+      "y": 180
+    }
+  }
+}

@@ -28,6 +28,7 @@ public final class ConnectedPanelBlock extends Block implements LunarConnectedRe
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(ArmorShapes.PAINT);
         builder.add(PipeBlock.PROPERTY_BY_DIRECTION.values().toArray(BooleanProperty[]::new));
     }
 

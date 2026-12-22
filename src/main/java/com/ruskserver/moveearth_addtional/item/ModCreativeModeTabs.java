@@ -60,6 +60,11 @@ public class ModCreativeModeTabs {
         output.accept(Section.SHIPBUILDING, ModItems.STEEL_BRACE.get());
         TrackRegistry.WHEEL_ITEMS.forEach(item -> output.accept(Section.SHIPBUILDING, item.get()));
         output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR.get());
+        output.accept(Section.SHIPBUILDING, ModItems.ARMOR_PAINTER.get());
+        output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_SLAB.get());
+        output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_VERTICAL.get());
+        output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_STAIRS.get());
+        output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_RAMP.get());
         output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_DESERT.get());
         output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_FOREST.get());
 

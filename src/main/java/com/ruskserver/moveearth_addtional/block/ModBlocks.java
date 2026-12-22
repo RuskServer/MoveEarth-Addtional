@@ -105,6 +105,15 @@ public class ModBlocks {
     public static final DeferredHolder<Block, ConnectedPanelBlock> STEEL_ARMOR_DESERT = steelArmor("steel_armor_desert");
     public static final DeferredHolder<Block, ConnectedPanelBlock> STEEL_ARMOR_FOREST = steelArmor("steel_armor_forest");
 
+    public static final DeferredHolder<Block, ArmorShapes.Slab> STEEL_ARMOR_SLAB = BLOCKS.register("steel_armor_slab", () -> new ArmorShapes.Slab(plate()));
+    public static final DeferredHolder<Block, ArmorShapes.Vertical> STEEL_ARMOR_VERTICAL = BLOCKS.register("steel_armor_vertical", () -> new ArmorShapes.Vertical(plate()));
+    public static final DeferredHolder<Block, ArmorShapes.Stairs> STEEL_ARMOR_STAIRS = BLOCKS.register("steel_armor_stairs", () -> new ArmorShapes.Stairs(plate()));
+    public static final DeferredHolder<Block, ArmorShapes.Ramp> STEEL_ARMOR_RAMP = BLOCKS.register("steel_armor_ramp", () -> new ArmorShapes.Ramp(plate()));
+    private static BlockBehaviour.Properties plate() {
+        return BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                .strength(5,12).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion();
+    }
+
     private static DeferredHolder<Block, ConnectedPanelBlock> steelArmor(String id) {
         return BLOCKS.register(id, () -> new ConnectedPanelBlock(BlockBehaviour.Properties.of()
                 .mapColor(net.minecraft.world.level.material.MapColor.METAL)

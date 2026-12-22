@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "all": "moveearth_addtional:block/armor_paint/p15",
+    "side": "moveearth_addtional:block/armor_paint/p15",
+    "top": "moveearth_addtional:block/armor_paint/p15",
+    "bottom": "moveearth_addtional:block/armor_paint/p15",
+    "particle": "moveearth_addtional:block/armor_paint/p15"
+  }
+}

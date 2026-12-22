@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     "moveearth_addtional:steel_armor",
+    "moveearth_addtional:steel_armor_ramp",
+    "moveearth_addtional:steel_armor_stairs",
+    "moveearth_addtional:steel_armor_vertical",
+    "moveearth_addtional:steel_armor_slab",
     "moveearth_addtional:steel_armor_desert",
     "moveearth_addtional:steel_armor_forest",
     "#moveearth_addtional:mineable/eea",

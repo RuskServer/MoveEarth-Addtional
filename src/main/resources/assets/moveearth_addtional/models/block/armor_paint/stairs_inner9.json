@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "all": "moveearth_addtional:block/armor_paint/p9",
+    "side": "moveearth_addtional:block/armor_paint/p9",
+    "top": "moveearth_addtional:block/armor_paint/p9",
+    "bottom": "moveearth_addtional:block/armor_paint/p9",
+    "particle": "moveearth_addtional:block/armor_paint/p9"
+  }
+}

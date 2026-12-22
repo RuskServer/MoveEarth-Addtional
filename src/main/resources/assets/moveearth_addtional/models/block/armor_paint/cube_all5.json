@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "moveearth_addtional:block/armor_paint/p5",
+    "side": "moveearth_addtional:block/armor_paint/p5",
+    "top": "moveearth_addtional:block/armor_paint/p5",
+    "bottom": "moveearth_addtional:block/armor_paint/p5",
+    "particle": "moveearth_addtional:block/armor_paint/p5"
+  }
+}

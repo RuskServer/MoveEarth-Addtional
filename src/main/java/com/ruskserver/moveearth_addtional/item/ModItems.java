@@ -53,6 +53,11 @@ public class ModItems {
                     .rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final DeferredHolder<Item, BlockItem> MARKET_STATION = ITEMS.register("market_station",
             () -> new BlockItem(ModBlocks.MARKET_STATION.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_SLAB = ITEMS.register("steel_armor_slab", () -> new BlockItem(ModBlocks.STEEL_ARMOR_SLAB.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_VERTICAL = ITEMS.register("steel_armor_vertical", () -> new BlockItem(ModBlocks.STEEL_ARMOR_VERTICAL.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_STAIRS = ITEMS.register("steel_armor_stairs", () -> new BlockItem(ModBlocks.STEEL_ARMOR_STAIRS.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_RAMP = ITEMS.register("steel_armor_ramp", () -> new BlockItem(ModBlocks.STEEL_ARMOR_RAMP.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ARMOR_PAINTER = ITEMS.register("armor_painter", com.ruskserver.moveearth_addtional.flight.ArmorPainter::new);
     public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR = ITEMS.register("steel_armor",
             () -> new BlockItem(ModBlocks.STEEL_ARMOR.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_DESERT = ITEMS.register("steel_armor_desert",

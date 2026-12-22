@@ -1,0 +1,148 @@
+{
+  "variants": {
+    "paint=0,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top1"
+    },
+    "paint=0,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab1"
+    },
+    "paint=0,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all1"
+    },
+    "paint=1,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top1"
+    },
+    "paint=1,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab1"
+    },
+    "paint=1,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all1"
+    },
+    "paint=2,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top2"
+    },
+    "paint=2,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab2"
+    },
+    "paint=2,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all2"
+    },
+    "paint=3,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top3"
+    },
+    "paint=3,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab3"
+    },
+    "paint=3,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all3"
+    },
+    "paint=4,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top4"
+    },
+    "paint=4,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab4"
+    },
+    "paint=4,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all4"
+    },
+    "paint=5,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top5"
+    },
+    "paint=5,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab5"
+    },
+    "paint=5,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all5"
+    },
+    "paint=6,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top6"
+    },
+    "paint=6,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab6"
+    },
+    "paint=6,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all6"
+    },
+    "paint=7,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top7"
+    },
+    "paint=7,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab7"
+    },
+    "paint=7,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all7"
+    },
+    "paint=8,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top8"
+    },
+    "paint=8,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab8"
+    },
+    "paint=8,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all8"
+    },
+    "paint=9,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top9"
+    },
+    "paint=9,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab9"
+    },
+    "paint=9,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all9"
+    },
+    "paint=10,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top10"
+    },
+    "paint=10,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab10"
+    },
+    "paint=10,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all10"
+    },
+    "paint=11,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top11"
+    },
+    "paint=11,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab11"
+    },
+    "paint=11,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all11"
+    },
+    "paint=12,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top12"
+    },
+    "paint=12,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab12"
+    },
+    "paint=12,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all12"
+    },
+    "paint=13,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top13"
+    },
+    "paint=13,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab13"
+    },
+    "paint=13,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all13"
+    },
+    "paint=14,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top14"
+    },
+    "paint=14,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab14"
+    },
+    "paint=14,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all14"
+    },
+    "paint=15,type=top": {
+      "model": "moveearth_addtional:block/armor_paint/slab_top15"
+    },
+    "paint=15,type=bottom": {
+      "model": "moveearth_addtional:block/armor_paint/slab15"
+    },
+    "paint=15,type=double": {
+      "model": "moveearth_addtional:block/armor_paint/cube_all15"
+    }
+  }
+}
