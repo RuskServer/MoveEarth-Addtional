@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.ruskserver'
-version = '0.20.50'
+version = '0.20.51'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
@@ -21,4 +21,16 @@ tasks.named('jar', Jar) {
     from('LICENSE') {
         into 'META-INF'
     }
+}
+
+repositories {
+    maven {
+        name = "CaffeineMC"
+        url = "https://maven.caffeinemc.net/releases"
+        content { includeGroup "net.caffeinemc" }
+    }
+}
+
+dependencies {
+    compileOnly 'net.caffeinemc:sodium-neoforge-api:0.8.12+mc1.21.1'
 }

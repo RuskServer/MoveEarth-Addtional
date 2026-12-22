@@ -13,7 +13,6 @@ import java.util.Optional;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -91,9 +90,12 @@ final class ShipBlockMeshes {
             if (!opaque(layer)) return null;
         }
 
-        var capture = new Capture();
+        var capture = SodiumSprites.newCapture();
         renderer.renderSingleBlock(state, new PoseStack(), capture::buffer, 0, OverlayTexture.NO_OVERLAY,
             data, null);
+        if (SodiumSprites.tracksVisibility()) {
+            for (var layer : layers) capture.collectSprites(model, state, data, layer);
+        }
         return capture.mesh(state.canOcclude() && layers.asList().size() == 1 && layers.contains(RenderType.solid()));
     }
 
@@ -194,17 +196,21 @@ final class ShipBlockMeshes {
         }
     }
 
-    private static final class Capture implements VertexConsumer {
+    static class Capture implements VertexConsumer {
         private int[] data = new int[24 * STRIDE];
         private int length;
         private boolean usualLayer = true;
         private final LinkedHashSet<TextureAtlasSprite> sprites = SodiumSprites.tracksVisibility() ? new LinkedHashSet<>() : null;
 
-        @Override
-        public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float red, float green, float blue,
-                                float alpha, int light, int overlay) {
-            if (sprites != null) sprites.add(quad.getSprite());
-            VertexConsumer.super.putBulkData(pose, quad, red, green, blue, alpha, light, overlay);
+        // Sodium's packed vertex path bypasses putBulkData and only supplies UVs.
+        // Collect sprite identities once per cached model with the same seed as renderModel.
+        void collectSprites(BakedModel model, BlockState state, ModelData data, RenderType layer) {
+            var random = RandomSource.create(42);
+            for (int i = 0; i <= FACES.length; i++) {
+                random.setSeed(42L);
+                Direction side = i < FACES.length ? FACES[i] : null;
+                for (var quad : model.getQuads(state, side, random, data, layer)) sprites.add(quad.getSprite());
+            }
         }
 
         VertexConsumer buffer(RenderType type) {

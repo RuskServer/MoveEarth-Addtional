@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.484-tacz-hull-impact)
+# v4.0 provisional changelog (through 4.0.0-dev.485-hull-vbo)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.485-hull-vbo
+
+- Fix Lunar hull light sampling and keep static geometry across lighting changes. Restore texture and buffer bindings, report animated hull sprites to Sodium and accept bulk model vertices when its optional API is available. Client rendering only, no world migration.
 
 ## 4.0.0-dev.484-tacz-hull-impact
 

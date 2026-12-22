@@ -11,6 +11,14 @@ final class SodiumSprites {
 
     private SodiumSprites() {}
 
+    static ShipBlockMeshes.Capture newCapture() {
+        if (LOADED) {
+            try { return SodiumHullCapture.create(); }
+            catch (LinkageError unavailable) { /* Older Sodium without the writer API. */ }
+        }
+        return new ShipBlockMeshes.Capture();
+    }
+
     static boolean tracksVisibility() {
         return LOADED;
     }

@@ -14,6 +14,7 @@ uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform mat4 VolumeMat;
 uniform int FogShape;
+uniform vec2 HullLight;
 
 uniform vec3 Light0_Direction;
 uniform vec3 Light1_Direction;
@@ -30,6 +31,6 @@ void main() {
     vertexDistance = fog_distance(Position, FogShape);
     vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, Normal, Color);
     texCoord0 = UV0;
-    baseLightUv = clamp(vec2(UV2) / 256.0, vec2(0.5 / 16.0), vec2(15.5 / 16.0));
+    baseLightUv = clamp(max(vec2(UV2), HullLight) / 256.0, vec2(0.5 / 16.0), vec2(15.5 / 16.0));
     lightVolumeCoord = (VolumeMat * vec4(Position, 1.0)).xyz;
 }

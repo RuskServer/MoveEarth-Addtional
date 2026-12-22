@@ -17,6 +17,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.platform.GlStateManager;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL30;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import net.minecraft.client.resources.model.ModelBakery;
@@ -93,46 +97,49 @@ public final class ShipClient {
 
     private static final class StaticHullVbo {
         private VertexBuffer buffer;
-        private int bakedLight = Integer.MIN_VALUE;
         private boolean empty;
 
         void draw(PoseStack stack, RenderType layer, int light, Vec3 cameraPos, List<RenderBlock> blocks) {
-            if (buffer == null || bakedLight != light) {
-                rebuild(layer, light, blocks);
-            }
-            if (empty || buffer == null) return;
-            layer.setupRenderState();
-            var customShader = LunarShaders.shipHull();
-            boolean useVolume = customShader != null && ShipLightVolume.isValid();
-            var shader = useVolume ? customShader : RenderSystem.getShader();
-            if (shader != null) {
-                if (useVolume) {
-                    Matrix4f volumeMat = new Matrix4f()
+            if (empty) return;
+            var shader = LunarShaders.shipHull();
+            int active = GlStateManager._getActiveTexture();
+            int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+            int array = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+            try {
+                if (buffer == null) rebuild(layer, blocks);
+                if (empty || buffer == null) return;
+                layer.setupRenderState();
+                try {
+                    var volumeMat = new Matrix4f()
                             .scale(1.0F / ShipLightVolume.SIZE_X, 1.0F / ShipLightVolume.SIZE_Y, 1.0F / ShipLightVolume.SIZE_Z)
-                            .translate(
-                                    (float) (cameraPos.x - ShipLightVolume.originX()),
+                            .translate((float) (cameraPos.x - ShipLightVolume.originX()),
                                     (float) (cameraPos.y - ShipLightVolume.originY()),
                                     (float) (cameraPos.z - ShipLightVolume.originZ()))
                             .mul(stack.last().pose());
-                    var volUniform = shader.getUniform("VolumeMat");
-                    if (volUniform != null) volUniform.set(volumeMat);
-                    var useUniform = shader.getUniform("UseLightVolume");
-                    if (useUniform != null) useUniform.set(1.0F);
-                    ShipLightVolume.bind(3);
+                    shader.safeGetUniform("VolumeMat").set(volumeMat);
+                    shader.safeGetUniform("HullLight").set((float) (light & 65535), (float) (light >>> 16));
+                    shader.safeGetUniform("UseLightVolume").set(ShipLightVolume.isValid() ? 1f : 0f);
+                    var modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.last().pose());
+                    // The hull uses the unused overlay slot, keeping the lightmap at unit 2.
+                    int previous = ShipLightVolume.bind(1);
+                    try {
+                        buffer.bind();
+                        buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), shader);
+                    } finally {
+                        ShipLightVolume.restore(1, previous);
+                    }
+                } finally {
+                    layer.clearRenderState();
                 }
-                Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.last().pose());
-                buffer.bind();
-                buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), shader);
+            } finally {
                 VertexBuffer.unbind();
-                if (useVolume) {
-                    ShipLightVolume.unbind(3);
-                }
+                if (vao != 0) GlStateManager._glBindVertexArray(vao);
+                GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, array);
+                RenderSystem.activeTexture(active);
             }
-            layer.clearRenderState();
         }
 
-        private void rebuild(RenderType layer, int light, List<RenderBlock> blocks) {
-            bakedLight = light;
+        private void rebuild(RenderType layer, List<RenderBlock> blocks) {
             var builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, layer.format());
             var identity = new PoseStack();
             var position = new Vector3f();
@@ -141,7 +148,7 @@ public final class ShipClient {
             for (var entry : blocks) {
                 var mesh = entry.mesh();
                 if (mesh == null) continue;
-                mesh.draw(identity.last(), entry.pos(), builder, light, entry.hiddenFaces(), position, normal);
+                mesh.draw(identity.last(), entry.pos(), builder, 0, entry.hiddenFaces(), position, normal);
                 hasVertices = true;
             }
             if (!hasVertices) {
@@ -612,7 +619,7 @@ public final class ShipClient {
             }
         }
         Minecraft game = Minecraft.getInstance();
-        if (game.level != null) {
+        if (game.level != null && !SHIPS.isEmpty()) {
             ShipLightVolume.update(game.level, event.getCamera().getPosition(), game.level.getGameTime());
         }
         var aim = game.player == null ? null : aim(game, ShipyardUse.targetsFluid(game.player));
@@ -730,7 +737,8 @@ public final class ShipClient {
         var position = new Vector3f();
         var normal = new Vector3f();
         var layer = ShipBlockMeshes.layer();
-        if (!shadow && !translucentPass && hull.staticVbo() != null) {
+        boolean cached = !shadow && !translucentPass && hull.staticVbo() != null && LunarShaders.shipHull() != null;
+        if (cached) {
             hull.staticVbo().draw(stack, layer, light, game.gameRenderer.getMainCamera().getPosition(), hull.blocks());
         }
         for (var entry : hull.blocks()) {
@@ -740,8 +748,10 @@ public final class ShipClient {
             if (shadow && shape != RenderShape.MODEL) continue;
             var mesh = entry.mesh();
             if (mesh != null) {
-                if (!shadow || translucentPass) continue;
-                if (mesh.markSpritesVisible()) {
+                if (translucentPass) continue;
+                mesh.markSpritesVisible();
+                if (!cached) {
+                    if (!shadow) batchTypes.add(layer);
                     mesh.draw(stack.last(), pos, buffers.getBuffer(layer), light, entry.hiddenFaces(), position, normal);
                 }
                 continue;

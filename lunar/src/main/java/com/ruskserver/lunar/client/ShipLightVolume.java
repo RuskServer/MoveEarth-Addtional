@@ -1,6 +1,7 @@
 package com.ruskserver.lunar.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LightLayer;
@@ -75,22 +76,26 @@ final class ShipLightVolume {
         }
         uploadBuffer.flip();
 
-        if (textureId == -1) {
-            textureId = GL11.glGenTextures();
-            GL11.glBindTexture(GL12.GL_TEXTURE_3D, textureId);
-            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL12.GL_TEXTURE_WRAP_R, GL12.GL_CLAMP_TO_EDGE);
-            GL12.glTexImage3D(GL12.GL_TEXTURE_3D, 0, GL30.GL_RG8, SIZE_X, SIZE_Y, SIZE_Z,
-                    0, GL30.GL_RG, GL11.GL_UNSIGNED_BYTE, uploadBuffer);
-        } else {
-            GL11.glBindTexture(GL12.GL_TEXTURE_3D, textureId);
-            GL12.glTexSubImage3D(GL12.GL_TEXTURE_3D, 0, 0, 0, 0, SIZE_X, SIZE_Y, SIZE_Z,
-                    GL30.GL_RG, GL11.GL_UNSIGNED_BYTE, uploadBuffer);
+        int previous = GL11.glGetInteger(GL12.GL_TEXTURE_BINDING_3D);
+        try {
+            if (textureId == -1) {
+                textureId = GL11.glGenTextures();
+                GL11.glBindTexture(GL12.GL_TEXTURE_3D, textureId);
+                GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+                GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+                GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+                GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+                GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL12.GL_TEXTURE_WRAP_R, GL12.GL_CLAMP_TO_EDGE);
+                GL12.glTexImage3D(GL12.GL_TEXTURE_3D, 0, GL30.GL_RG8, SIZE_X, SIZE_Y, SIZE_Z,
+                        0, GL30.GL_RG, GL11.GL_UNSIGNED_BYTE, uploadBuffer);
+            } else {
+                GL11.glBindTexture(GL12.GL_TEXTURE_3D, textureId);
+                GL12.glTexSubImage3D(GL12.GL_TEXTURE_3D, 0, 0, 0, 0, SIZE_X, SIZE_Y, SIZE_Z,
+                        GL30.GL_RG, GL11.GL_UNSIGNED_BYTE, uploadBuffer);
+            }
+        } finally {
+            GL11.glBindTexture(GL12.GL_TEXTURE_3D, previous);
         }
-        GL11.glBindTexture(GL12.GL_TEXTURE_3D, 0);
         valid = true;
     }
 
@@ -102,17 +107,20 @@ final class ShipLightVolume {
     static int originY() { return originY; }
     static int originZ() { return originZ; }
 
-    static void bind(int unit) {
-        if (!isValid()) return;
+    static int bind(int unit) {
+        int active = GlStateManager._getActiveTexture();
         RenderSystem.activeTexture(GL13.GL_TEXTURE0 + unit);
-        GL11.glBindTexture(GL12.GL_TEXTURE_3D, textureId);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        int previous = GL11.glGetInteger(GL12.GL_TEXTURE_BINDING_3D);
+        GL11.glBindTexture(GL12.GL_TEXTURE_3D, isValid() ? textureId : 0);
+        RenderSystem.activeTexture(active);
+        return previous;
     }
 
-    static void unbind(int unit) {
+    static void restore(int unit, int previous) {
+        int active = GlStateManager._getActiveTexture();
         RenderSystem.activeTexture(GL13.GL_TEXTURE0 + unit);
-        GL11.glBindTexture(GL12.GL_TEXTURE_3D, 0);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GL11.glBindTexture(GL12.GL_TEXTURE_3D, previous);
+        RenderSystem.activeTexture(active);
     }
 
     static void clear() {
