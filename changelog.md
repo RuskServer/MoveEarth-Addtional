@@ -1,7 +1,12 @@
-# v4.0 provisional changelog (through 4.0.0-dev.470-aviation-lights)
+# v4.0 provisional changelog (through 4.0.0-dev.471-lunar-vbo-light)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.471-lunar-vbo-light
+
+- Cache static Lunar ship hull meshes in per-ship `VertexBuffer` objects (`StaticHullVbo`) to eliminate per-frame CPU vertex transformations when multiple ships are nearby.
+- Add a camera-centered 3D lightmap volume (`ShipLightVolume`) and `lunar:ship_hull` core shader for smooth trilinear world-to-ship lighting interpolation.
 
 ## 4.0.0-dev.470-aviation-lights
 
