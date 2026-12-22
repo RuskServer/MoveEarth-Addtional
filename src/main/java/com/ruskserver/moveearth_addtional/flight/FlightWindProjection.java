@@ -15,7 +15,13 @@ final class FlightWindProjection {
     private int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
     private int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
 
-    FlightWindProjection(Set<BlockPos> cells) {
+    private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<HullProfile> profiles =
+            new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+
+    FlightWindProjection(Set<BlockPos> cells) { this(cells,java.util.Map.of()); }
+
+    FlightWindProjection(Set<BlockPos> cells, java.util.Map<BlockPos,HullProfile> partials) {
+        partials.forEach((pos,profile) -> profiles.put(pos.asLong(),profile));
         for (var cell : cells) {
             minX = Math.min(minX, cell.getX());
             minY = Math.min(minY, cell.getY());
@@ -52,7 +58,10 @@ final class FlightWindProjection {
         double dx = 1 / Math.abs(vx), dy = 1 / Math.abs(vy), dz = 1 / Math.abs(vz);
         double tx = next(face.x, x, sx, dx), ty = next(face.y, y, sy, dy), tz = next(face.z, z, sz, dz);
         while (x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ) {
-            if (dense == null ? sparse.contains(BlockPos.asLong(x, y, z)) : dense.get(index(x, y, z))) return true;
+            if (dense == null ? sparse.contains(BlockPos.asLong(x, y, z)) : dense.get(index(x, y, z))) {
+                var shape = profiles.isEmpty() ? null : profiles.get(BlockPos.asLong(x,y,z));
+                if (shape == null || shape.blocks(face.x-x,face.y-y,face.z-z,vx,vy,vz)) return true;
+            }
             double t = Math.min(tx, Math.min(ty, tz));
             if (!Double.isFinite(t)) break;
             if (tx == t) { x += sx; tx += dx; }

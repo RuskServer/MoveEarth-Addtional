@@ -108,7 +108,8 @@ final class FlightAirframe {
             var framedAreas = FRAMED_PRESENT
                     ? com.ruskserver.moveearth_addtional.compat.framedblocks.FramedBlocksAirframe.projectedAreas(frame, materials)
                     : Map.<BlockPos, double[]>of();
-            projectHull(axes, materials, layout, cannonBounds, framedAreas);
+            var profiles = HullProfile.collect(layout, materials.keySet());
+            projectHull(axes, materials, layout, cannonBounds, framedAreas, profiles);
             for (var axis : axes) axis.buildCuts(materials, layout, mounts);
             supports = new FlightSupportLoads(materials, layout, mounts);
             braces = BraceData.get(frame.level()).local(frame).stream().map(BraceLoad::new).toList();
@@ -123,7 +124,7 @@ final class FlightAirframe {
                     for (var axis : axes) axis.reinforce(path);
                 }
             }
-            wind = new FlightWindProjection(materials.keySet());
+            wind = new FlightWindProjection(materials.keySet(),profiles);
             massRevision = frame.massRevision();
         }
         supports.reset();
@@ -226,8 +227,9 @@ final class FlightAirframe {
                 panel.pressure = 0;
                 if (speed * panel.sign <= 0) continue;
                 // In axial flow only the foremost exposed face of each voxel column sees the wind.
-                if (axialFlow ? !panel.face.axialVisible() : wind.shadowed(center, vx, vy, vz)) continue;
-                double pressure = FlightDrag.pressure(speed, panel.face.factor(), density);
+                double incidence = HullProfile.incidence(panel.face.incline(),speed*panel.sign,vx,vy,vz);
+                if (incidence == 0 || (axialFlow ? !panel.face.axialVisible() : wind.shadowed(center, vx, vy, vz))) continue;
+                double pressure = FlightDrag.pressure(speed, panel.face.factor()*incidence, density);
                 panel.pressure = pressure;
                 netPressure += pressure;
                 power -= speed * pressure;
@@ -297,7 +299,7 @@ final class FlightAirframe {
         }
     }
 
-    private record Face(BlockPos cell, Vec3 center, double factor, boolean axialVisible, boolean wing) {}
+    private record Face(BlockPos cell, Vec3 center, double factor, boolean axialVisible, boolean wing, Direction incline) {}
 
     private static final class Panel {
         final Face face;
@@ -437,9 +439,15 @@ final class FlightAirframe {
     static void projectHull(Axis[] axes, Map<BlockPos, Material> materials,
                             Map<BlockPos, BlockState> layout, Map<BlockPos, AABB> cannonBounds,
                             Map<BlockPos, double[]> framedAreas) {
+        projectHull(axes,materials,layout,cannonBounds,framedAreas,HullProfile.collect(layout,materials.keySet()));
+    }
+
+    private static void projectHull(Axis[] axes, Map<BlockPos, Material> materials,
+                            Map<BlockPos, BlockState> layout, Map<BlockPos, AABB> cannonBounds,
+                            Map<BlockPos, double[]> framedAreas, Map<BlockPos,HullProfile> profiles) {
         var exterior = new HashSet<BlockPos>();
         for (int i = 0; i < axes.length; i++)
-            axes[i] = new Axis(materials, layout, cannonBounds, framedAreas, exterior, i);
+            axes[i] = new Axis(materials, layout, cannonBounds, framedAreas, exterior, i, profiles);
         materials.replaceAll((pos, cell) -> exterior.contains(pos) ? cell :
                 new Material(pos, cell.mass(), FlightStructuralCut.UNBREAKABLE_STRENGTH, cell.neighbors()));
     }
@@ -458,7 +466,7 @@ final class FlightAirframe {
         private double totalMass;
 
         Axis(Map<BlockPos, Material> material, Map<BlockPos, BlockState> layout, Map<BlockPos, AABB> cannonBounds,
-             Map<BlockPos, double[]> framedAreas, Set<BlockPos> exterior, int index) {
+             Map<BlockPos, double[]> framedAreas, Set<BlockPos> exterior, int index, Map<BlockPos,HullProfile> profiles) {
             this.index = index;
             direction = switch (index) {
                 case 0 -> Direction.EAST;
@@ -482,6 +490,11 @@ final class FlightAirframe {
             Arrays.fill(sliceCenter, Vec3.ZERO);
             var projection = new HashMap<Long, BlockPos>();
             var farSurface = new HashMap<Long, BlockPos>();
+            var partialColumns = new HashMap<Long,java.util.ArrayList<BlockPos>>();
+            for (var pos : profiles.keySet()) {
+                long key = columnKey(pos,index);
+                partialColumns.computeIfAbsent(key, ignored -> new java.util.ArrayList<>());
+            }
             for (Material cell : material.values()) {
                 int slice = coordinate(cell.pos(), index) - minimum;
                 Vec3 center = Vec3.atCenterOf(cell.pos());
@@ -489,14 +502,29 @@ final class FlightAirframe {
                 sliceCenter[slice] = sliceCenter[slice].add(center.scale(cell.mass()));
                 totalMass += cell.mass();
                 var pos = cell.pos();
-                long column = BlockPos.asLong(index == 0 ? 0 : pos.getX(), index == 1 ? 0 : pos.getY(),
-                        index == 2 ? 0 : pos.getZ());
+                long column = columnKey(pos,index);
+                var line = partialColumns.get(column);
+                if (line != null) line.add(pos);
                 farSurface.merge(column, pos, (a, b) -> coordinate(a, index) > coordinate(b, index) ? a : b);
                 projection.merge(column, pos, (a, b) -> coordinate(a, index) < coordinate(b, index) ? a : b);
 
             }
             for (int i = 0; i < size; i++) {
                 if (sliceMass[i] > 0) sliceCenter[i] = sliceCenter[i].scale(1 / sliceMass[i]);
+            }
+            // Compute visibility once in both directions, including gaps behind partial plates.
+            var coverage = new HashMap<BlockPos,long[]>();
+            for (var line : partialColumns.values()) {
+                line.sort(java.util.Comparator.comparingInt(pos -> coordinate(pos,index)));
+                for (int sign : new int[]{-1,1}) {
+                    long open = -1L;
+                    for (int i=0; i<line.size() && open!=0; i++) {
+                        var pos = line.get(sign<0 ? i : line.size()-1-i);
+                        coverage.computeIfAbsent(pos, ignored -> new long[2])[sign<0?0:1] = open;
+                        var shape = profiles.get(pos);
+                        open &= shape==null ? 0L : ~shape.mask(index);
+                    }
+                }
             }
             var exposed = new java.util.ArrayList<Panel>();
             for (var cell : material.keySet()) {
@@ -519,9 +547,14 @@ final class FlightAirframe {
                 }
                 double[] framed = framedAreas.get(cell);
                 if (framed != null) projectedArea = framed[index];
+                var profile = profiles.get(cell);
+                var open = coverage.get(cell);
                 for (int sign : new int[]{-1, 1}) {
                     Direction side = sign > 0 ? direction : direction.getOpposite();
-                    if (material.containsKey(cell.relative(side))) continue;
+                    var adjacent = cell.relative(side);
+                    var neighbor = profiles.get(adjacent);
+                    boolean solidNeighbor = neighbor==null && material.containsKey(adjacent);
+                    if (solidNeighbor && profile==null) continue;
                     var surface = sign > 0 ? farSurface : projection;
                     double factor = 1;
                     boolean axialVisible = cell.equals(surface.get(column.asLong()));
@@ -530,11 +563,25 @@ final class FlightAirframe {
                         factor = FlightDrag.pressureFactor(slope(surface, column, cell, (index + 1) % 3),
                                 slope(surface, column, cell, (index + 2) % 3));
                     }
+                    long visible = open==null ? (axialVisible ? -1L : 0L) : open[sign<0?0:1];
+                    if (profile!=null || neighbor!=null || visible!=0 && visible!=-1L) {
+                        long touching = solidNeighbor ? -1L : neighbor==null ? 0L : neighbor.contact(index,-sign);
+                        for (var patch : HullProfile.patches(profile,index,sign,visible,touching)) {
+                            var center = Vec3.atLowerCornerOf(cell).add(patch.center());
+                            exposed.add(new Panel(new Face(cell,center,factor*projectedArea*patch.area(),
+                                    patch.visible(),wing,patch.incline()),sign));
+                        }
+                        continue;
+                    }
                     var center = Vec3.atCenterOf(cell).add(Vec3.atLowerCornerOf(side.getNormal()).scale(.5));
-                    exposed.add(new Panel(new Face(cell, center, factor * projectedArea, axialVisible, wing), sign));
+                    exposed.add(new Panel(new Face(cell, center, factor * projectedArea, axialVisible, wing, null), sign));
                 }
             }
             panels = exposed.toArray(Panel[]::new);
+        }
+
+        private static long columnKey(BlockPos pos,int index) {
+            return BlockPos.asLong(index==0?0:pos.getX(),index==1?0:pos.getY(),index==2?0:pos.getZ());
         }
 
         private void buildCuts(Map<BlockPos, Material> material, Map<BlockPos, BlockState> layout,

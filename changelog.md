@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.467-paint-wheel)
+# v4.0 provisional changelog (through 4.0.0-dev.468-hull-drag)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.468-hull-drag
+
+- Account for slab, vertical armor, stair and ramp silhouettes in flight drag. Cache partially sheltered surfaces and account for ramp orientation and airflow through gaps. Server-side change, no world migration required.
 
 ## 4.0.0-dev.467-paint-wheel
 
