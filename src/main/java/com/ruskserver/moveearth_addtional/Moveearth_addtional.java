@@ -39,6 +39,7 @@ public class Moveearth_addtional {
                 com.ruskserver.moveearth_addtional.tracks.TrackConfig.SPEC, ConfigFileLayout.WORLD + "tracks.toml");
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
                 event.enqueueWork(() -> {
+                    com.ruskserver.moveearth_addtional.flight.ChainGunBlock.registerMass();
                     com.ruskserver.moveearth_addtional.flight.FlightControl.register();
                     com.ruskserver.lunar.api.LunarShips.registerBlockMass(new com.ruskserver.moveearth_addtional.compat.vehicle.LunarArmorMass());
                     com.ruskserver.lunar.api.LunarShips.registerBlockTool(com.ruskserver.moveearth_addtional.item.ModItems.WELDING_TOOL.get());

@@ -58,6 +58,14 @@ public record CannonDesign(int caliber, int casing, int barrel, int reinforcemen
     }
 
     double recoilImpulse() { return 35 + caliber * casing * (1 - muzzle * .11) / 420.; }
+    public double breechMass() {
+        double scale = Math.pow(caliber / 75.0, 1.45);
+        return Math.max(0.5, 2.5 * scale * (0.7 + casing / 1200.0) * (1.0 + reinforcement * 0.004) * (action >= 2 ? 1.25 : 1.0));
+    }
+    public double barrelBlockMass() {
+        double scale = Math.pow(caliber / 75.0, 1.45);
+        return Math.max(0.2, 1.0 * scale * (0.7 + profile * 0.15) * (0.8 + barrels * 0.2));
+    }
     double range() { return Math.clamp(45 + barrel * 9 + casing * .065 - caliber * .1, 32, CannonShotProfile.MAX_TRACE_RANGE); }
     double spread() { return (.022 + caliber / 30000.) / (1 + barrel * .11 + reinforcement * .008 + (rifling ? .55 : 0)); }
     float damage() { return Math.clamp(3 + caliber / 14f + casing / 200f, 3, 40); }

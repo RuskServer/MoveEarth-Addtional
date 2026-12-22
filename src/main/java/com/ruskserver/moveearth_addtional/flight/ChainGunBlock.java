@@ -7,6 +7,8 @@ import com.ruskserver.moveearth_addtional.s2.reinforcement.ReinforcementSavedDat
 import com.ruskserver.moveearth_addtional.s2.territory.TerritoryPlacementAccess;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritorySavedData;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
+import com.ruskserver.lunar.api.LunarBlockMass;
+import com.ruskserver.lunar.api.LunarShips;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -19,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -43,7 +46,7 @@ import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public final class ChainGunBlock extends Block implements EntityBlock, LunarPlacementFootprint {
+public final class ChainGunBlock extends Block implements EntityBlock, LunarPlacementFootprint, LunarBlockMass {
     static final int LENGTH = 5;
     private static final int END_OFFSET = 24;
     private static final int DESIGNED_INTERIOR_FOUR = END_OFFSET * 2;
@@ -152,6 +155,33 @@ public final class ChainGunBlock extends Block implements EntityBlock, LunarPlac
     }
 
     private static int index(BlockState state) { return state.getValue(PART) == DESIGNED_INTERIOR_FOUR ? LENGTH - 1 : state.getValue(PART) % END_OFFSET; }
+
+    @Override
+    public Double overrideMass(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof ChainGunBlock)) return null;
+        int idx = index(state);
+        BlockPos origin = idx == 0 ? pos : pos.relative(facing(state), -idx);
+        if (level.getBlockEntity(origin) instanceof ChainGunMagazine magazine) {
+            CannonDesign design = magazine.design();
+            return idx == 0 ? design.breechMass() : design.barrelBlockMass();
+        }
+        return null;
+    }
+
+    @Override
+    public double addedMass(ServerLevel level, BlockPos pos) {
+        return 0.0;
+    }
+
+    @Override
+    public long revision(ServerLevel level, net.minecraft.world.level.levelgen.structure.BoundingBox bounds) {
+        return 0L;
+    }
+
+    public static void registerMass() {
+        LunarShips.registerBlockMass(com.ruskserver.moveearth_addtional.block.ModBlocks.SHIP_CHAIN_GUN.get());
+    }
 
     private static boolean isEnd(int part) {
         return part == LENGTH - 1 || part >= END_OFFSET && part < DESIGNED_INTERIOR_FOUR;

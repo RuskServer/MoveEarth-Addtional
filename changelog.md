@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.472-impact-feedback)
+# v4.0 provisional changelog (through 4.0.0-dev.473-cannon-mass-scaling)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.473-cannon-mass-scaling
+
+- Scale ship cannon breech and barrel block masses from `CannonDesign` parameters (caliber, casing, reinforcement, action, profile, and barrel count) relative to a standard block mass of `1.0`.
 
 ## 4.0.0-dev.472-impact-feedback
 
