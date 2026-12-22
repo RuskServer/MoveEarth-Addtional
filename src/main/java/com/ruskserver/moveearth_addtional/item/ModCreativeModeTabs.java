@@ -36,6 +36,7 @@ public class ModCreativeModeTabs {
         output.accept(Section.SHIPBUILDING, ModItems.SHIP_STEAM_WING.get());
         output.accept(Section.SHIPBUILDING, ModItems.SHIP_STEAM_AILERON.get());
         output.accept(Section.SHIPBUILDING, ModItems.TRACTOR_BEAM.get());
+        output.accept(Section.SHIPBUILDING, ModItems.AVIATION_LIGHT.get());
         output.accept(Section.SHIPBUILDING, ModItems.SHIP_CONNECTOR.get());
         output.accept(Section.SHIPBUILDING, ModItems.SHIP_WING.get());
         output.accept(Section.SHIPBUILDING, ModItems.SHIP_AILERON.get());

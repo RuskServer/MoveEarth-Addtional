@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "moveearth_addtional:block/aviation_light",
+      "x": 0,
+      "y": 0
+    },
+    "facing=east": {
+      "model": "moveearth_addtional:block/aviation_light",
+      "x": 0,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "moveearth_addtional:block/aviation_light",
+      "x": 0,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "moveearth_addtional:block/aviation_light",
+      "x": 0,
+      "y": 270
+    },
+    "facing=up": {
+      "model": "moveearth_addtional:block/aviation_light",
+      "x": 270,
+      "y": 0
+    },
+    "facing=down": {
+      "model": "moveearth_addtional:block/aviation_light",
+      "x": 90,
+      "y": 0
+    }
+  }
+}

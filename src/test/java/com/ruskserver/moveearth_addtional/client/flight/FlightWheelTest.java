@@ -6,12 +6,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FlightWheelTest {
     @Test void sectorsMatchDrawingAndReturnToCenter() {
-        for (int mask=0;mask<32;mask++) {
+        for (int mask=0;mask<64;mask++) {
             var layout = new FlightWheelLayout(mask);
             assertEquals(-1, layout.select(0,0));
             assertEquals(-1, layout.action(layout.count()));
             int slot=0;
-            for (int action=0;action<5;action++) {
+            for (int action=0;action<6;action++) {
                 if ((mask & (1<<action)) == 0) continue;
                 assertEquals(action,layout.action(slot));
                 for (int offset=-49;offset<=49;offset++) {

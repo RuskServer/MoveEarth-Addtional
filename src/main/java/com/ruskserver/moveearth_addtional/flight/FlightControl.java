@@ -68,7 +68,7 @@ public final class FlightControl implements LunarForceController {
             if (!player.connection.hasChannel(HandlingControls.Status.TYPE)) return;
             var status = new HandlingControls.Status(seat.getId(), hull.emitters,
                     TractorBeams.carried(player.serverLevel(), seat.ship),
-                    locked ? 2 : hull.connectors.isEmpty() ? -1 : Moorings.armed(player.serverLevel(),seat.ship) ? 1 : 0);
+                    locked ? 2 : hull.connectors.isEmpty() ? -1 : Moorings.armed(player.serverLevel(),seat.ship) ? 1 : 0, hull.lights);
             if (!status.equals(lastStatus) || player.serverLevel().getGameTime() % 40 == 0) {
                 PacketDistributor.sendToPlayer(player, status);
                 lastStatus = status;

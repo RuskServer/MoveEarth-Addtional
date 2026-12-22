@@ -4750,5 +4750,17 @@
   "lore.moveearth_addtional.item.armor_painter.flavor": "Reusable roller for steel armor.",
   "lore.moveearth_addtional.item.armor_painter.use": "Right-click steel armor to paint.",
   "paint.moveearth_addtional.size": "Paint area  %s × %s",
-  "lore.moveearth_addtional.item.armor_painter.settings": "Scroll to resize. Shift + right-click for the palette."
+  "lore.moveearth_addtional.item.armor_painter.settings": "Scroll to resize. Shift + right-click for the palette.",
+  "block.moveearth_addtional.aviation_light": "Aviation Light",
+  "flight.moveearth_addtional.wheel.lights": "Lights",
+  "flight.moveearth_addtional.lamp.0": "Aviation Light  Auto",
+  "flight.moveearth_addtional.lamp.1": "Aviation Light  Port (red)",
+  "flight.moveearth_addtional.lamp.2": "Aviation Light  Starboard (green)",
+  "flight.moveearth_addtional.lamp.3": "Aviation Light  Tail (white)",
+  "flight.moveearth_addtional.lamp.4": "Aviation Light  Red beacon",
+  "flight.moveearth_addtional.lamp.5": "Aviation Light  White strobe",
+  "flight.moveearth_addtional.lamp.6": "Aviation Light  Landing light",
+  "lore.moveearth_addtional.item.aviation_light.flavor": "A navigation lamp that follows the cockpit heading.",
+  "lore.moveearth_addtional.item.aviation_light.attach": "Sides show red and green. Front and rear show landing and tail lights. Mount above or below for beacon or strobe.",
+  "lore.moveearth_addtional.item.aviation_light.control": "Shift + right-click empty-handed to override. Toggle all lights from the cockpit action wheel."
 }

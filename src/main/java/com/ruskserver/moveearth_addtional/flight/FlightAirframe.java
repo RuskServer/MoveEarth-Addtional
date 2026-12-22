@@ -38,6 +38,7 @@ final class FlightAirframe {
     private final Map<BlockPos, BlockState> layout;
     private final boolean aircraft;
     final java.util.List<BlockPos> connectors;
+    final int lights;
     final int emitters;
     final WingForces wings;
     private final Axis[] axes = new Axis[3];
@@ -58,6 +59,12 @@ final class FlightAirframe {
         this.layout = layout;
         connectors = layout.entrySet().stream().filter(e -> e.getValue().is(ModBlocks.SHIP_CONNECTOR.get()) && CargoProjectorBlock.active(e.getValue()))
                 .map(Map.Entry::getKey).toList();
+        int lamps = -1;
+        for (var state : layout.values()) if (state.getBlock() instanceof AviationLightBlock) {
+            lamps = state.getValue(AviationLightBlock.ON) ? 1 : 0;
+            if (lamps == 1) break;
+        }
+        lights = lamps;
         emitters = (int) layout.values().stream().filter(s -> s.is(ModBlocks.TRACTOR_BEAM.get()) && CargoProjectorBlock.active(s)).count();
         wings = new WingForces(layout);
         aircraft = wings.present() || layout.values().stream().anyMatch(state -> state.is(ModBlocks.SHIP_COCKPIT.get())

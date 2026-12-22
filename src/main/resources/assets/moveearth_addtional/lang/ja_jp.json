@@ -4750,5 +4750,17 @@
   "lore.moveearth_addtional.item.armor_painter.flavor": "塗料の補充がいらない装甲用ローラー。",
   "lore.moveearth_addtional.item.armor_painter.use": "右クリックで鋼鉄装甲を塗装。",
   "paint.moveearth_addtional.size": "塗装範囲  %s × %s",
-  "lore.moveearth_addtional.item.armor_painter.settings": "ホイールで範囲変更。Shift＋右クリックでパレット。"
+  "lore.moveearth_addtional.item.armor_painter.settings": "ホイールで範囲変更。Shift＋右クリックでパレット。",
+  "block.moveearth_addtional.aviation_light": "航空灯",
+  "flight.moveearth_addtional.wheel.lights": "航空灯",
+  "flight.moveearth_addtional.lamp.0": "航空灯  自動",
+  "flight.moveearth_addtional.lamp.1": "航空灯  左舷灯（赤）",
+  "flight.moveearth_addtional.lamp.2": "航空灯  右舷灯（緑）",
+  "flight.moveearth_addtional.lamp.3": "航空灯  尾灯（白）",
+  "flight.moveearth_addtional.lamp.4": "航空灯  赤色衝突防止灯",
+  "flight.moveearth_addtional.lamp.5": "航空灯  白色ストロボ",
+  "flight.moveearth_addtional.lamp.6": "航空灯  着陸灯",
+  "lore.moveearth_addtional.item.aviation_light.flavor": "操縦席の向きに合わせて色が変わる航行灯。",
+  "lore.moveearth_addtional.item.aviation_light.attach": "左右は赤と緑、前後は着陸灯と尾灯。上は赤の点滅、下は白のストロボ。",
+  "lore.moveearth_addtional.item.aviation_light.control": "素手でShift＋右クリックして種類変更。操縦席のアクションメニューで一括点灯・消灯。"
 }

@@ -23,7 +23,7 @@ public final class FlightWheel {
 
     static final KeyMapping KEY = new KeyMapping("key.moveearth_addtional.flight_actions", Context.PILOT,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "key.categories.moveearth_addtional");
-    enum Action { ENGINE, CRUISE, BEAM, DOCK, MODE }
+    enum Action { ENGINE, CRUISE, BEAM, DOCK, MODE, LIGHTS }
     static final Action[] ACTIONS = Action.values();
     private static HandlingControls.Status devices;
     private static FlightSeat owner;
@@ -132,6 +132,7 @@ public final class FlightWheel {
                     && (devices.carried()>0 || targets != null && targets.capture()) && net.hasChannel(HandlingControls.Command.TYPE);
             case DOCK -> devices != null && devices.dock() >= 0
                     && net.hasChannel(HandlingControls.Command.TYPE);
+            case LIGHTS -> devices != null && devices.lights()>=0 && net.hasChannel(HandlingControls.Lamps.TYPE);
             case MODE -> net.hasChannel(HandlingControls.Setting.TYPE);
         };
     }
@@ -143,6 +144,7 @@ public final class FlightWheel {
             case CRUISE -> FlightHud.cruise;
             case BEAM -> devices != null && devices.carried()>0;
             case DOCK -> devices != null && devices.dock() > 0;
+            case LIGHTS -> devices != null && devices.lights()>0;
             case MODE -> s.aircraft();
         };
     }
@@ -158,6 +160,7 @@ public final class FlightWheel {
                 if (a == Action.DOCK) FlightHud.cruise = false;
                 PacketDistributor.sendToServer(new HandlingControls.Command(id, a == Action.DOCK));
             }
+            case LIGHTS -> PacketDistributor.sendToServer(new HandlingControls.Lamps(id));
             case MODE -> {
                 FlightHud.cruise = false;
                 PacketDistributor.sendToServer(new HandlingControls.Setting(id, true));

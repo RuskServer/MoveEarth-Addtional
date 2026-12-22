@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "moveearth_addtional:aviation_light",
     "moveearth_addtional:steel_armor",
     "moveearth_addtional:steel_armor_ramp",
     "moveearth_addtional:steel_armor_stairs",

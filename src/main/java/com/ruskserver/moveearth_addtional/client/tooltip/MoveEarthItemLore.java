@@ -73,6 +73,7 @@ public final class MoveEarthItemLore {
             entry("ship_steam_wing", lore(Era.STA, true, "attach", "control")),
             entry("ship_steam_aileron", lore(Era.STA, true, "attach", "control")),
             entry("tractor_beam", lore(Era.STA, true, "attach", "control")),
+            entry("aviation_light", lore(Era.STA, true, "attach", "control")),
             entry("ship_connector", lore(Era.STA, true, "attach", "control")),
             entry("ship_wing", lore(Era.EA, true, "attach", "control")),
             entry("ship_aileron", lore(Era.EA, true, "attach", "control")),

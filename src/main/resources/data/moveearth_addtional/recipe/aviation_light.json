@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "WRW",
+    " P "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "W": {
+      "item": "moveearth_addtional:bare_copper_wire"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "P": {
+      "item": "moveearth_addtional:bronze_plate"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:aviation_light",
+    "count": 4
+  }
+}

@@ -10,6 +10,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, Moveearth_addtional.MODID);
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.flight.AviationLightBlock.Lamp>> AVIATION_LIGHT =
+            BLOCK_ENTITIES.register("aviation_light", () -> BlockEntityType.Builder.of(
+                    com.ruskserver.moveearth_addtional.flight.AviationLightBlock.Lamp::new, ModBlocks.AVIATION_LIGHT.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.industry.SteamThrusterEntity>>
             STEAM_THRUSTER = BLOCK_ENTITIES.register("steam_thruster", () -> BlockEntityType.Builder.of(
                     com.ruskserver.moveearth_addtional.industry.SteamThrusterEntity::new, ModBlocks.SHIP_STEAM_THRUSTER.get(),

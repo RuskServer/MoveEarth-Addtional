@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.469-shell-impact-sounds)
+# v4.0 provisional changelog (through 4.0.0-dev.470-aviation-lights)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.470-aviation-lights
+
+- Add automatic aviation lights with directional landing lights, navigation colors, beacons and double strobes. Mount on the desired face, override with empty-hand sneak-use or switch all lights from the flight wheel. Update both sides.
 
 ## 4.0.0-dev.469-shell-impact-sounds
 

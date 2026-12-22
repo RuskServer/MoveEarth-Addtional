@@ -38,13 +38,47 @@ public final class HandlingControls {
     }
 
     /** Dock codes match the block lamps. -1 means the device is absent. */
-    public record Status(int seat, int emitters, int carried, int dock) implements CustomPacketPayload {
+    public record Status(int seat, int emitters, int carried, int dock, int lights) implements CustomPacketPayload {
         public static final Type<Status> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
                 Moveearth_addtional.MODID, "flight_devices"));
         static final StreamCodec<FriendlyByteBuf,Status> CODEC = StreamCodec.of(
-                (b,v) -> b.writeVarInt(v.seat).writeVarInt(v.emitters).writeVarInt(v.carried).writeByte(v.dock),
-                b -> new Status(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readByte()));
+                (b,v) -> b.writeVarInt(v.seat).writeVarInt(v.emitters).writeVarInt(v.carried).writeByte(v.dock).writeByte(v.lights),
+                b -> new Status(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readByte(), b.readByte()));
         @Override public Type<Status> type() { return TYPE; }
+    }
+
+    public record Lamps(int seat) implements CustomPacketPayload {
+        public static final Type<Lamps> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
+                Moveearth_addtional.MODID,"flight_lamps"));
+        static final StreamCodec<FriendlyByteBuf,Lamps> CODEC = StreamCodec.of(
+                (b,v) -> b.writeVarInt(v.seat), b -> new Lamps(b.readVarInt()));
+        @Override public Type<Lamps> type() { return TYPE; }
+    }
+
+    private static void toggleLights(ServerPlayer p, int id) {
+        var level = p.serverLevel();
+        if (!(p.getVehicle() instanceof FlightSeat seat) || seat.getId()!=id || !FlightControl.valid(seat,level)) return;
+        long now=level.getGameTime();
+        if (now<last.getOrDefault(p,-1L)) return;
+        last.put(p,now+10);
+        var ship=LunarShips.find(level,seat.ship).orElse(null);
+        if (ship==null) return;
+        var origin=LunarShips.backingBlock(level,seat.ship,BlockPos.ZERO).orElse(null);
+        if (origin==null) return;
+        var lamps=new java.util.ArrayList<BlockPos>();
+        boolean enable=true;
+        for (var e:ship.blocks().entrySet()) if (e.getValue().getBlock() instanceof AviationLightBlock) {
+            var pos=origin.offset(e.getKey());
+            var state=level.getBlockState(pos);
+            if (!(state.getBlock() instanceof AviationLightBlock)) continue;
+            lamps.add(pos);
+            if (state.getValue(AviationLightBlock.ON)) enable=false;
+        }
+        for (var pos:lamps) {
+            var state=level.getBlockState(pos);
+            if (state.getBlock() instanceof AviationLightBlock && state.getValue(AviationLightBlock.ON)!=enable)
+                level.setBlock(pos,state.setValue(AviationLightBlock.ON,enable),2);
+        }
     }
 
     public record Setting(int seat, boolean mode) implements CustomPacketPayload {
@@ -94,7 +128,9 @@ public final class HandlingControls {
                     else com.ruskserver.moveearth_addtional.client.flight.FlightWheel.targets(msg);
                 }));
         var wheel = registrar.versioned("flight-wheel-v1").optional();
-        wheel.playToClient(Status.TYPE, Status.CODEC, (msg,ctx) -> ctx.enqueueWork(() ->
+        registrar.versioned("flight-lights-v1").optional().playToServer(Lamps.TYPE,Lamps.CODEC,(msg,ctx) ->
+                ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) toggleLights(p,msg.seat); }));
+        registrar.versioned("flight-devices-v2").optional().playToClient(Status.TYPE, Status.CODEC, (msg,ctx) -> ctx.enqueueWork(() ->
                 com.ruskserver.moveearth_addtional.client.flight.FlightWheel.update(msg)));
         wheel.playToServer(Setting.TYPE, Setting.CODEC, (msg,ctx) -> ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player) || !(player.getVehicle() instanceof FlightSeat seat)

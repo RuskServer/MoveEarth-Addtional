@@ -128,6 +128,14 @@ final class FlightWheelView {
                 }
                 g.fill(-2,-2,2,2,c);
             }
+            case LIGHTS -> {
+                arc(g,4,6,0,Math.PI,c);
+                for (int i=0;i<8;i++) {
+                    double angle=i*Math.PI/4;
+                    int x1=(int)Math.round(8*Math.cos(angle)), y1=(int)Math.round(8*Math.sin(angle));
+                    line(g,x1,y1,(int)Math.round(11*Math.cos(angle)),(int)Math.round(11*Math.sin(angle)),c);
+                }
+            }
             case MODE -> {
                 g.fill(-1,-11,2,10,c);
                 for (int s : new int[]{-1,1}) {

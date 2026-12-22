@@ -83,6 +83,9 @@ public class ModBlocks {
             BLOCKS.register("tractor_beam", () -> new com.ruskserver.moveearth_addtional.flight.CargoProjectorBlock(
                     BlockBehaviour.Properties.of().strength(4F, 8F).sound(SoundType.METAL)
                             .requiresCorrectToolForDrops().noOcclusion()));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.AviationLightBlock> AVIATION_LIGHT =
+            BLOCKS.register("aviation_light", () -> new com.ruskserver.moveearth_addtional.flight.AviationLightBlock(
+                    BlockBehaviour.Properties.of().strength(1.5F,3F).sound(SoundType.METAL).noOcclusion()));
     public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.DockingBlock> SHIP_CONNECTOR =
             BLOCKS.register("ship_connector", () -> new com.ruskserver.moveearth_addtional.flight.DockingBlock(
                     BlockBehaviour.Properties.of().strength(4F, 8F).sound(SoundType.METAL)

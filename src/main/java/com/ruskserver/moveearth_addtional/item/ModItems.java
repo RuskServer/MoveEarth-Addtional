@@ -71,6 +71,8 @@ public class ModItems {
             () -> new BlockItem(ModBlocks.SHIP_STEAM_AILERON.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> TRACTOR_BEAM = ITEMS.register("tractor_beam",
             () -> new BlockItem(ModBlocks.TRACTOR_BEAM.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> AVIATION_LIGHT = ITEMS.register("aviation_light",
+            () -> new BlockItem(ModBlocks.AVIATION_LIGHT.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> SHIP_CONNECTOR = ITEMS.register("ship_connector",
             () -> new BlockItem(ModBlocks.SHIP_CONNECTOR.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> SHIP_WING = ITEMS.register("ship_wing",
