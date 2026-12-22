@@ -4745,5 +4745,6 @@
   "lore.moveearth_addtional.shared.paintable": "Use an armor painter to change the finish.",
   "lore.moveearth_addtional.item.armor_painter.flavor": "Reusable roller for steel armor.",
   "lore.moveearth_addtional.item.armor_painter.use": "Right-click steel armor to paint.",
-  "lore.moveearth_addtional.item.armor_painter.settings": "Shift + right-click to select finish and size."
+  "paint.moveearth_addtional.size": "Paint area  %s × %s",
+  "lore.moveearth_addtional.item.armor_painter.settings": "Scroll to resize. Shift + right-click for the palette."
 }

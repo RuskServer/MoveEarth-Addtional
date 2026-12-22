@@ -61,6 +61,11 @@ public final class ReinforcementOverlayRenderer {
     public static void renderWorld(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != null && minecraft.level != null && minecraft.screen == null
+                && minecraft.player.getMainHandItem().is(ModItems.ARMOR_PAINTER.get())) {
+            renderPaintArea(minecraft,event);
+            return;
+        }
         boolean holdingWelder = minecraft.player != null
                 && minecraft.player.getMainHandItem().is(ModItems.WELDING_TOOL.get());
         if (!holdingWelder || !validWorld(minecraft) || !ReinforcementClientState.allowed()) return;
@@ -255,6 +260,24 @@ public final class ReinforcementOverlayRenderer {
             graphics.drawString(minecraft.font, reservation, x + 11, reservationY + 3,
                     reservationMinutes > 10 ? 0xFF8F9AA8 : 0xFFFFB454, false);
         }
+    }
+
+    private static void renderPaintArea(Minecraft mc, RenderLevelStageEvent event) {
+        var hit = targetHit(mc);
+        if (hit == null || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return;
+        var pos = hit.getBlockPos();
+        if (!mc.level.getBlockState(pos).hasProperty(com.ruskserver.moveearth_addtional.block.ArmorShapes.PAINT)) return;
+        int width = com.ruskserver.moveearth_addtional.flight.ArmorPainter.Settings.read(
+                mc.player,net.minecraft.world.InteractionHand.MAIN_HAND).width();
+        var area = com.ruskserver.moveearth_addtional.flight.PaintArea.at(pos,hit.getDirection(),hit.getLocation(),width);
+        var pose = event.getPoseStack();
+        pose.pushPose();
+        applyLocalSpace(pose,pos,event.getCamera().getPosition(),event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        var buffers = mc.renderBuffers().bufferSource();
+        var box = new AABB(area.min().subtract(pos)).minmax(new AABB(area.max().subtract(pos)));
+        LevelRenderer.renderLineBox(pose,buffers.getBuffer(RenderType.lines()),box.inflate(.005),.35F,.95F,.88F,1F);
+        buffers.endBatch(RenderType.lines());
+        pose.popPose();
     }
 
     private static boolean validWorld(Minecraft minecraft) {

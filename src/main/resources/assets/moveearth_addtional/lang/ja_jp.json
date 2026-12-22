@@ -4745,5 +4745,6 @@
   "lore.moveearth_addtional.shared.paintable": "装甲塗装ローラーで塗り替え可能。",
   "lore.moveearth_addtional.item.armor_painter.flavor": "塗料の補充がいらない装甲用ローラー。",
   "lore.moveearth_addtional.item.armor_painter.use": "右クリックで鋼鉄装甲を塗装。",
-  "lore.moveearth_addtional.item.armor_painter.settings": "Shift＋右クリックで色と範囲を選択。"
+  "paint.moveearth_addtional.size": "塗装範囲  %s × %s",
+  "lore.moveearth_addtional.item.armor_painter.settings": "ホイールで範囲変更。Shift＋右クリックでパレット。"
 }

@@ -28,25 +28,43 @@ import java.util.*;
 public final class ArmorPainter extends Item {
     public ArmorPainter() { super(new Properties().stacksTo(1)); }
 
-    public record Settings(InteractionHand hand, int paint, int radius) implements CustomPacketPayload {
+    public record Settings(InteractionHand hand, int paint, int width) implements CustomPacketPayload {
         static final Type<Settings> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Moveearth_addtional.MODID,"armor_paint"));
         static final StreamCodec<FriendlyByteBuf, Settings> CODEC = StreamCodec.of(
-                (b,s) -> { b.writeEnum(s.hand); b.writeByte(s.paint); b.writeByte(s.radius); },
+                (b,s) -> { b.writeEnum(s.hand); b.writeByte(s.paint); b.writeByte(s.width); },
                 b -> new Settings(b.readEnum(InteractionHand.class), b.readUnsignedByte(), b.readUnsignedByte()));
         @Override public Type<Settings> type() { return TYPE; }
-        static Settings read(Player player, InteractionHand hand) {
+        public static Settings read(Player player, InteractionHand hand) {
             var tag = player.getItemInHand(hand).getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            return new Settings(hand, Math.clamp(tag.getInt("Finish"),1,15), Math.clamp(tag.getInt("Radius"),0,2));
+            return new Settings(hand, Math.clamp(tag.getInt("Finish"),1,15), tag.contains("Width") ? Math.clamp(tag.getInt("Width"),1,5) : 1+2*Math.clamp(tag.getInt("Radius"),0,2));
         }
     }
 
+    public record Scroll(boolean larger) implements CustomPacketPayload {
+        static final Type<Scroll> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Moveearth_addtional.MODID,"armor_scroll"));
+        static final StreamCodec<FriendlyByteBuf, Scroll> CODEC = StreamCodec.of(
+                (b,s) -> b.writeBoolean(s.larger), b -> new Scroll(b.readBoolean()));
+        @Override public Type<Scroll> type() { return TYPE; }
+    }
+
     static void register(PayloadRegistrar registrar) {
+        registrar.playToServer(Scroll.TYPE,Scroll.CODEC,(scroll,ctx) -> ctx.enqueueWork(() -> {
+            var p = ctx.player();
+            var tool = p.getMainHandItem();
+            if (!(tool.getItem() instanceof ArmorPainter)) return;
+            int old = Settings.read(p,InteractionHand.MAIN_HAND).width;
+            int width = Math.clamp(old + (scroll.larger ? 1 : -1),1,5);
+            if (width == old) return;
+            CustomData.update(DataComponents.CUSTOM_DATA,tool,tag -> tag.putInt("Width",width));
+            p.displayClientMessage(MoveEarthMessage.info(Component.translatable(
+                    "paint.moveearth_addtional.size",width,width)),true);
+        }));
         registrar.playToServer(Settings.TYPE, Settings.CODEC, (s,ctx) -> ctx.enqueueWork(() -> {
             var tool = ctx.player().getItemInHand(s.hand);
-            if (!(tool.getItem() instanceof ArmorPainter) || s.paint < 1 || s.paint > 15 || s.radius < 0 || s.radius > 2) return;
+            if (!(tool.getItem() instanceof ArmorPainter) || s.paint < 1 || s.paint > 15 || s.width < 1 || s.width > 5) return;
             CustomData.update(DataComponents.CUSTOM_DATA,tool,tag -> {
                 tag.putInt("Finish",s.paint);
-                tag.putInt("Radius",s.radius);
+                tag.putInt("Width",s.width);
             });
         }));
     }
@@ -68,6 +86,7 @@ public final class ArmorPainter extends Item {
         if (!p.mayBuild() || p.isSpectator() || ShipyardService.inDesign(p) || AirTdm.arena(w)) return InteractionResult.FAIL;
         var s = Settings.read(p,ctx.getHand());
         var face = ctx.getClickedFace();
+        var area = PaintArea.at(pos,face,ctx.getClickLocation(),s.width);
         var ship = LunarShips.shipAtBacking(w,pos).orElse(null);
         var queue = new ArrayDeque<BlockPos>();
         var seen = new HashSet<BlockPos>();
@@ -91,7 +110,7 @@ public final class ArmorPainter extends Item {
             for (var d : Direction.values()) {
                 if (d.getAxis() == face.getAxis()) continue;
                 var next = q.relative(d);
-                if (next.distManhattan(pos) <= 2*s.radius && Math.abs(next.get(d.getAxis())-pos.get(d.getAxis())) <= s.radius)
+                if (area.contains(next))
                     queue.add(next);
             }
         }

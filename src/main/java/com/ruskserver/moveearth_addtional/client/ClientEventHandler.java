@@ -53,8 +53,13 @@ public class ClientEventHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.screen != null || minecraft.player == null || event.getScrollDeltaY() == 0.0D
-                || !minecraft.player.getMainHandItem().is(ModItems.WELDING_TOOL.get())) return;
+        if (minecraft.screen != null || minecraft.player == null || event.getScrollDeltaY() == 0.0D) return;
+        if (minecraft.player.getMainHandItem().is(ModItems.ARMOR_PAINTER.get())) {
+            event.setCanceled(true);
+            PacketDistributor.sendToServer(new com.ruskserver.moveearth_addtional.flight.ArmorPainter.Scroll(event.getScrollDeltaY() > 0));
+            return;
+        }
+        if (!minecraft.player.getMainHandItem().is(ModItems.WELDING_TOOL.get())) return;
         event.setCanceled(true);
         int direction = event.getScrollDeltaY() > 0.0D ? 1 : -1;
         if (!WeldingBrushClientState.adjust(direction)) return;

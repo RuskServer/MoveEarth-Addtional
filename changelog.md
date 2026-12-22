@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.466-armor-paint)
+# v4.0 provisional changelog (through 4.0.0-dev.467-paint-wheel)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.467-paint-wheel
+
+- Scroll with the armor painter to choose 1×1 through 5×5. Preview the area and aim at a corner for even sizes. Existing rollers retain their size. Update both sides.
 
 ## 4.0.0-dev.466-armor-paint
 
