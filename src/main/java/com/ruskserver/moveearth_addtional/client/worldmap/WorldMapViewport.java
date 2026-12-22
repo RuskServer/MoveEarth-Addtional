@@ -43,6 +43,49 @@ final class WorldMapViewport {
         centerZ = Math.clamp(centerZ - y / scale, -LIMIT, LIMIT);
     }
 
+    private double wheel, anchorX, anchorY, speedX, speedY;
+    private long frameTime, dragTime;
+
+    void stopMotion() {
+        speedX = speedY = wheel = 0;
+        dragTime = 0;
+    }
+
+    void drag(double dx, double dy) {
+        long now = System.nanoTime();
+        double dt = Math.clamp((now-dragTime)*1e-9,.008,.08);
+        speedX = Math.clamp(dx/dt,-850,850);
+        speedY = Math.clamp(dy/dt,-850,850);
+        dragTime = now;
+        pan(dx,dy);
+    }
+
+    void smoothZoom(double x,double y,double delta) {
+        anchorX=x;
+        anchorY=y;
+        wheel=Math.clamp(wheel+delta,-24,24);
+        speedX=speedY=0;
+    }
+
+    void animate(int width,int height,boolean dragging) {
+        long now=System.nanoTime();
+        double dt=Math.clamp((now-frameTime)*1e-9,0,.05);
+        frameTime=now;
+        if (wheel!=0) {
+            double step=Math.abs(wheel)<.002 ? wheel : wheel*(1-Math.exp(-22*dt));
+            zoom(anchorX,anchorY,width,height,step);
+            wheel-=step;
+        }
+        if (dragging) {
+            if (now-dragTime>70000000L) speedX=speedY=0;
+        } else if (Math.abs(speedX)+Math.abs(speedY)>1) {
+            double decay=Math.exp(-12*dt);
+            pan(speedX*(1-decay)/12,speedY*(1-decay)/12);
+            speedX*=decay;
+            speedY*=decay;
+        }
+    }
+
     void zoom(double x, double y, int width, int height, double wheel) {
         double beforeX = blockX(x, width);
         double beforeZ = blockZ(y, height);

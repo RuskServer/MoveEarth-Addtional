@@ -100,14 +100,14 @@ final class WorldMapOverlay {
             if (bottom <= 0 || top >= height || bottom <= top) continue;
             int left = view.x(row.x() * 16.0, width), right = view.x((row.endX() + 1) * 16.0, width);
             int color = color(row);
-            graphics.fill(left, top, right, bottom, 0x48000000 | color);
-            graphics.fill(left, top, left + 1, bottom, 0xE0000000 | color);
-            graphics.fill(right - 1, top, right, bottom, 0xE0000000 | color);
+            graphics.fill(left, top, right, bottom, 0x14000000 | color);
+            graphics.fill(left, top, left + 1, bottom, 0xFF000000 | color);
+            graphics.fill(right - 1, top, right, bottom, 0xFF000000 | color);
             for (int x = Math.max(row.x(), minX); x <= Math.min(row.endX(), maxX); x++) {
                 int sx = view.x(x * 16.0, width), ex = view.x((x + 1) * 16.0, width);
                 if (ex <= sx) continue;
-                if (!sameNation(row, x, row.z() - 1)) graphics.fill(sx, top, ex, top + 1, 0xE0000000 | color);
-                if (!sameNation(row, x, row.z() + 1)) graphics.fill(sx, bottom - 1, ex, bottom, 0xE0000000 | color);
+                if (!sameNation(row, x, row.z() - 1)) graphics.fill(sx, top, ex, top + 1, 0xFF000000 | color);
+                if (!sameNation(row, x, row.z() + 1)) graphics.fill(sx, bottom - 1, ex, bottom, 0xFF000000 | color);
             }
         }
         if (layers.show(Layer.BOUNDARY)) renderCapitalBoundaries(graphics, view, width, height);

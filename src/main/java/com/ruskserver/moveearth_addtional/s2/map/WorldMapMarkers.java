@@ -63,7 +63,14 @@ public final class WorldMapMarkers {
             if (!target.player().equals(viewer.getUUID())) rows.add(target.marker());
         }
         var nation = NationSavedData.get(viewer.server).nationIdFor(viewer.getUUID()).orElse(null);
-        if (nation != null) rows.addAll(snapshot.fleets().computeIfAbsent(nation, id -> fleet(level, id, tick)));
+        if (nation != null) {
+            UUID pilot = viewer.getVehicle() instanceof com.ruskserver.moveearth_addtional.flight.FlightSeat seat
+                    ? seat.shipId() : null;
+            for (Marker m : snapshot.fleets().computeIfAbsent(nation, id -> fleet(level, id, tick))) {
+                rows.add(m.id().equals(pilot) ? new Marker(m.kind(), m.x(), m.z(), m.label(), m.id(),
+                        m.altitude(), m.heading(), true, m.span(), m.mask()) : m);
+            }
+        }
         for (int i = 0; i < Math.max(1, rows.size()); i += PAGE_SIZE) {
             int end = Math.min(rows.size(), i + PAGE_SIZE);
             PacketDistributor.sendToPlayer(viewer, new MarkerPage(request.dimension(), request.id(),
@@ -77,7 +84,7 @@ public final class WorldMapMarkers {
             var head = VehicleSpace.worldPosition(level, player.getEyePosition());
             if (exposed(level, head, null)) {
                 visible.add(new PlayerMarker(player.getUUID(),
-                        new Marker(MarkerKind.PLAYER, head.x, head.z, player.getGameProfile().getName())));
+                        new Marker(MarkerKind.PLAYER, head.x, head.z, player.getGameProfile().getName(), player.getUUID(), Mth.floor(head.y), 0, false, 0, new int[0])));
             }
         }
         return visible;
@@ -111,9 +118,62 @@ public final class WorldMapMarkers {
                         : terrain.getHeight(Heightmap.Types.WORLD_SURFACE, worldCell.getX(), worldCell.getZ()) <= worldCell.getY();
                 if (!noTerrainCover || LunarShips.hasHullAbove(level, center, vehicle.subLevelId())) continue;
             }
-            markers.add(new Marker(MarkerKind.VEHICLE, center.x, center.z, vehicle.name()));
+            var hull = vehicle.subLevelId();
+            var pose = hull == null ? null : LunarShips.rigidState(level,hull).orElse(null);
+            var shape = pose == null ? null : silhouette(level,hull,tick);
+            float heading = 0;
+            if (shape != null) {
+                var transform = pose.transform();
+                center = transform.toWorld(shape.center);
+                var front = transform.toWorld(shape.front).subtract(transform.origin());
+                heading = (float)Math.toDegrees(Math.atan2(front.x, -front.z));
+            }
+            markers.add(new Marker(MarkerKind.VEHICLE, center.x, center.z, vehicle.name(),
+                    hull == null ? vehicle.id() : hull, Mth.floor(center.y), heading, false,
+                    shape == null ? 0 : shape.span, shape == null ? new int[0] : shape.rows));
         }
         return markers;
+    }
+
+    private record Shape(int tick, Vec3 center, Vec3 front, float span, int[] rows) {}
+    private static final Map<ServerLevel, Map<UUID, Shape>> SHAPES = new WeakHashMap<>();
+
+    // Store a north-facing footprint once per hull, independent of its changing world pose.
+    private static Shape silhouette(ServerLevel level, UUID hull, int tick) {
+        var cache = SHAPES.computeIfAbsent(level, ignored -> new java.util.LinkedHashMap<>(128,.75f,true));
+        var old = cache.get(hull);
+        if (old != null && tick-old.tick < 100) return old;
+        var ship = LunarShips.find(level,hull).orElse(null);
+        if (ship == null || ship.blocks().isEmpty()) return null;
+        int x0=Integer.MAX_VALUE,z0=x0,x1=Integer.MIN_VALUE,z1=x1;
+        var facing = net.minecraft.core.Direction.NORTH;
+        for (var entry : ship.blocks().entrySet()) {
+            BlockPos p = entry.getKey();
+            x0=Math.min(x0,p.getX()); x1=Math.max(x1,p.getX());
+            z0=Math.min(z0,p.getZ()); z1=Math.max(z1,p.getZ());
+            if (entry.getValue().is(com.ruskserver.moveearth_addtional.block.ModBlocks.SHIP_COCKPIT.get()))
+                facing = entry.getValue().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+        }
+        double cx=(x0+x1+1)*.5, cz=(z0+z1+1)*.5;
+        int span=Math.max(x1-x0,z1-z0)+1;
+        int[] rows = new int[32];
+        for (var p : ship.blocks().keySet()) {
+            double x=p.getX()+.5-cx, z=p.getZ()+.5-cz;
+            double u=-facing.getStepZ()*x+facing.getStepX()*z;
+            double v=-facing.getStepX()*x-facing.getStepZ()*z;
+            int left=cell(u-.499,span), right=cell(u+.499,span);
+            for (int j=cell(v-.499,span);j<=cell(v+.499,span);j++)
+                rows[j] |= (-1 << left) & (-1 >>> (31-right));
+        }
+        var shape = new Shape(tick,new Vec3(cx,ship.transform().toLocal(ship.worldBounds().getCenter()).y,cz),
+                Vec3.atLowerCornerOf(facing.getNormal()),span,rows);
+        if (cache.size() >= 512) cache.remove(cache.keySet().iterator().next());
+        cache.put(hull,shape);
+        return shape;
+    }
+
+    private static int cell(double offset,int span) {
+        return Math.clamp((int)(16+offset*32/span),0,31);
     }
 
     private static boolean exposed(ServerLevel level, Vec3 position, UUID ignoredHull) {

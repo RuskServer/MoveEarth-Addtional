@@ -13,6 +13,9 @@ import java.util.LinkedHashMap;
 final class WorldMapTerrainIndex implements AutoCloseable {
     private static final int CHUNK_PIXELS = 16 * 16;
     private static final int CHUNK_BYTES = CHUNK_PIXELS * Integer.BYTES;
+    // Rasters are opaque. Reserve the first pixel's on-disk alpha as the palette revision.
+    // Old slots stay readable until premap or a live update replaces them in place.
+    private static final int PALETTE_ALPHA = 0xfe000000;
     private static final int MAX_REGIONS = 24;
     private static final int MAX_CHUNKS = 8192;
     private static final int[] MISSING = new int[0];
@@ -28,16 +31,19 @@ final class WorldMapTerrainIndex implements AutoCloseable {
 
     int color(String dimension, int x, int z) throws IOException {
         int[] pixels = colors(new Key(dimension, x >> 4, z >> 4));
-        return pixels == MISSING ? 0 : pixels[(z & 15) * 16 + (x & 15)];
+        return pixels == MISSING ? 0 : pixels[(z & 15) * 16 + (x & 15)] | 0xff000000;
     }
 
     boolean hasChunk(String dimension, int x, int z) throws IOException {
-        return colors(new Key(dimension, x, z)) != MISSING;
+        var pixels = colors(new Key(dimension,x,z));
+        return pixels != MISSING && (pixels[0] & 0xff000000) == PALETTE_ALPHA;
     }
 
     void write(String dimension, int x, int z, int[] pixels) throws IOException {
         if (pixels.length != CHUNK_PIXELS) throw new IllegalArgumentException("Invalid map chunk raster");
         var key = new Key(dimension, x, z);
+        pixels = pixels.clone();
+        pixels[0] = PALETTE_ALPHA | (pixels[0] & 0xffffff);
         if (Arrays.equals(colors(key), pixels)) return;
         var channel = regionChannel(region(key), true);
         buffer.clear();

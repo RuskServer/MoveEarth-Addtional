@@ -1,7 +1,11 @@
-# v4.0 provisional changelog (through 4.0.0-dev.464-combat-tag-fixes)
+# v4.0 provisional changelog (through 4.0.0-dev.465-world-map)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.465-world-map
+
+- Improve terrain shading, foliage colors and territory contrast. Add player faces, fleet silhouettes, grouping, smooth map navigation and target tracking. Update both sides for live markers. Refresh existing terrain with premap.
 
 ## 4.0.0-dev.464-combat-tag-fixes
 

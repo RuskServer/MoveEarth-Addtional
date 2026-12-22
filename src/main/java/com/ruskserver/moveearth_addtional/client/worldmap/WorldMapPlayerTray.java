@@ -30,11 +30,11 @@ final class WorldMapPlayerTray {
     private long lastFrame;
     private double slide;
 
-    private record Row(Rect bounds, String player) {}
+    private record Row(Rect bounds, java.util.UUID player) {}
 
-    void replace(List<Marker> markers) {
-        players = markers.stream().filter(marker -> marker.kind() == MarkerKind.PLAYER)
-                .sorted(Comparator.comparing(Marker::label, String.CASE_INSENSITIVE_ORDER)).toList();
+    void replace(List<Marker> markers, WorldMapLayers layers) {
+        players = markers.stream().filter(marker -> layers.show(marker.kind()==MarkerKind.PLAYER ? WorldMapLayers.Layer.PLAYERS : WorldMapLayers.Layer.VEHICLES))
+                .sorted(Comparator.comparing(Marker::kind).thenComparing(Marker::label, String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
     void close() {
@@ -93,12 +93,14 @@ final class WorldMapPlayerTray {
             if (y >= viewport.bottom()) break;
             var player = players.get(i);
             var bounds = new Rect(viewport.x(), y, viewport.width(), ROW_HEIGHT - 2);
-            String name = font.plainSubstrByWidth(player.label(), bounds.width() - 32);
+            boolean ship = player.kind() == MarkerKind.VEHICLE;
+            String name = font.plainSubstrByWidth(WorldMapMarkersView.name(player), bounds.width() - 47);
             boolean hovered = viewport.contains(mouseX, mouseY) && bounds.contains(mouseX, mouseY);
             drawCard(graphics, bounds, ACCENT, false, hovered);
-            graphics.drawString(font, name, bounds.x() + 7, y + 5, TEXT, false);
+            (ship ? MoveEarthIcon.AIRSHIP : MoveEarthIcon.PEOPLE).draw(graphics, bounds.x()+4, y+3, 12, ship ? ACCENT : MUTED);
+            graphics.drawString(font, name, bounds.x() + 21, y + 5, ship ? ACCENT : TEXT, false);
             MoveEarthIcon.LOCATE.draw(graphics, bounds.right() - 17, y + 3, 12, hovered ? ACCENT : MUTED);
-            rows.add(new Row(bounds, player.label()));
+            rows.add(new Row(bounds, player.id()));
         }
         graphics.disableScissor();
         drawScrollbar(graphics, new Rect(viewport.right() + 3, viewport.y(), 4, viewport.height()),
@@ -119,8 +121,8 @@ final class WorldMapPlayerTray {
         if (viewport == null || !viewport.contains(x, y)) return null;
         for (var row : rows) {
             if (row.bounds().contains(x, y)) {
-                // The map refreshes while open. Resolve the clicked name against the newest visible positions.
-                return players.stream().filter(player -> player.label().equals(row.player())).findFirst().orElse(null);
+                // The map refreshes while open. Resolve the clicked ID against the newest visible positions.
+                return players.stream().filter(player -> player.id().equals(row.player())).findFirst().orElse(null);
             }
         }
         return null;

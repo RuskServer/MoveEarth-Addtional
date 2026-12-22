@@ -49,6 +49,8 @@ final class WorldMapScreen extends Screen implements SuppressesChatOverlay {
     private final List<PlantResource> incomingPlantResources = new ArrayList<>();
     private final Set<Long> draft;
     private final List<Marker> incomingMarkers = new ArrayList<>();
+    private final WorldMapMarkersView contacts = new WorldMapMarkersView();
+    private java.util.UUID following;
     private List<Marker> markers = List.of();
     private final WorldMapPlayerTray playerTray = new WorldMapPlayerTray();
     private static int markerSequence;
@@ -178,7 +180,7 @@ final class WorldMapScreen extends Screen implements SuppressesChatOverlay {
         terrain.tick(view, width, height);
         if (!markers.isEmpty() && ticks - markersAt > 25) {
             markers = List.of();
-            playerTray.replace(markers);
+            playerTray.replace(markers,layers);
         }
         if ((layers.show(Layer.PLAYERS) || layers.show(Layer.VEHICLES)) && ticks >= nextMarkerRequest && connection.hasChannel(MarkerRequest.TYPE)) {
             nextMarkerRequest = ticks + 10;
@@ -233,7 +235,7 @@ final class WorldMapScreen extends Screen implements SuppressesChatOverlay {
         incomingMarkers.addAll(page.markers());
         if (page.last()) {
             markers = List.copyOf(incomingMarkers);
-            playerTray.replace(markers);
+            playerTray.replace(markers,layers);
             markersAt = ticks;
         }
     }
@@ -247,6 +249,13 @@ final class WorldMapScreen extends Screen implements SuppressesChatOverlay {
     }
 
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+        view.animate(width,height,panning);
+        if (following != null) {
+            var target = markers.stream().filter(m -> m.id().equals(following)).findFirst().orElse(null);
+            if (target == null || !layers.show(target.kind()==MarkerKind.PLAYER ? Layer.PLAYERS : Layer.VEHICLES))
+                following = null;
+            else view.center(target.x(),target.z());
+        }
         drawOpaqueBackground(graphics, width, height);
         graphics.enableScissor(0, 0, width, height);
         terrain.render(graphics, view, width, height);
@@ -279,8 +288,8 @@ final class WorldMapScreen extends Screen implements SuppressesChatOverlay {
         var self = !layers.show(Layer.SELF) || player == null || !connected() ? null
                 : VehicleSpace.worldPosition(player.level(), player.getPosition(partial));
         float selfYaw = self == null ? 0 : player.getViewYRot(partial);
-        var hoverMarkers = WorldMapMarkersView.draw(graphics, font, view, width, height, layers, markers, self, selfYaw,
-                mouseX, mouseY);
+        var hoverMarkers = contacts.draw(graphics, font, view, width, height, layers, markers, self, selfYaw,
+                mouseX, mouseY, following);
         graphics.disableScissor();
 
         // Resource markers use renderItem, which raises their depth above ordinary GUI fills.
@@ -311,7 +320,7 @@ final class WorldMapScreen extends Screen implements SuppressesChatOverlay {
         boolean idle = popup == null && !panning && !drawing && !draggingSelection;
         if (idle) layerPanel.draw(graphics, font, width, height, positionCard().bottom()+8, mouseX, mouseY);
         else layerPanel.close();
-        if (!layerPanel.visible() && layers.show(Layer.PLAYERS) && idle && connected()
+        if (!layerPanel.visible() && (layers.show(Layer.PLAYERS) || layers.show(Layer.VEHICLES)) && idle && connected()
                 && connection.hasChannel(MarkerRequest.TYPE)) {
             int trayTop = Math.max(positionCard().bottom() + 48, Math.min(174, height / 2));
             playerTray.draw(graphics, font, width, height, trayTop, mouseX, mouseY);
@@ -398,11 +407,13 @@ final class WorldMapScreen extends Screen implements SuppressesChatOverlay {
         Rect card = positionCard();
         ChunkPos pos = end == null ? chunkAt(mouseX, mouseY) : end;
         drawPanel(graphics, card);
-        var caption = label(end == null ? "cursor" : "selection_end");
+        var caption = end==null && tool==Tool.PAN ? Component.literal("X / Z") : label(end == null ? "cursor" : "selection_end");
         graphics.drawString(font, font.plainSubstrByWidth(caption.getString(), card.width() - 32),
                 card.x() + 7, card.y() + 5, MUTED, false);
         // Vanilla's numeric font keeps the narrow comma separated from the preceding digit.
-        String coords = pos.x + ", " + pos.z;
+        String coords = end==null && tool==Tool.PAN
+                ? Mth.floor(view.blockX(mouseX,width))+", "+Mth.floor(view.blockZ(mouseY,height))
+                : pos.x + ", " + pos.z;
         graphics.drawString(minecraft.font, coords, card.x() + 7, card.y() + 20, TEXT, false);
         var locate = locateBounds();
         boolean hovered = locate.contains(mouseX, mouseY);
@@ -522,16 +533,31 @@ final class WorldMapScreen extends Screen implements SuppressesChatOverlay {
                 || width >= 510 && x >= width - 94 && x < width - 12 && y >= height - 30 && y < height - 12;
     }
 
+    private void track(Marker marker) {
+        following = marker.id().equals(following) ? null : marker.id();
+        view.center(marker.x(),marker.z());
+    }
+
     @Override public boolean mouseClicked(double x, double y, int button) {
+        view.stopMotion();
         if (layerPanel.contains(x,y)) {
             layerPanel.click(x,y,button);
+            playerTray.replace(markers,layers);
             return true;
         }
         if (playerTray.contains(x, y)) {
             var target = button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? playerTray.target(x, y) : null;
-            if (target != null && connected()) view.center(target.x(), target.z());
+            if (target != null && connected()) track(target);
             return true;
         }
+        if (tool==Tool.PAN && button==0 && popup==null && !overControls(x,y)) {
+            var marker = contacts.target(x,y);
+            if (marker != null) {
+                track(marker);
+                return true;
+            }
+        }
+        following = null;
         if(readOnlyDistrict&&button==GLFW.GLFW_MOUSE_BUTTON_RIGHT)return true;
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             if (popup != null && popupBounds().contains(x, y)) {
@@ -598,7 +624,7 @@ final class WorldMapScreen extends Screen implements SuppressesChatOverlay {
             return true;
         }
         if (panning && (button == GLFW.GLFW_MOUSE_BUTTON_LEFT || tool == Tool.PAINT && button == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
-            view.pan(dx, dy);
+            view.drag(dx, dy);
             return true;
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && draggingSelection) {
@@ -632,9 +658,10 @@ final class WorldMapScreen extends Screen implements SuppressesChatOverlay {
     }
 
     @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+        view.stopMotion();
         if (layerPanel.contains(x,y)) { layerPanel.scroll(scrollY); return true; }
         if (playerTray.scrollAt(x, y, scrollY)) return true;
-        if (!drawing && !overControls(x, y) && (popup == null || !popupBounds().contains(x, y))) view.zoom(x, y, width, height, scrollY);
+        if (!drawing && !overControls(x, y) && (popup == null || !popupBounds().contains(x, y))) view.smoothZoom(x, y, scrollY);
         return true;
     }
 

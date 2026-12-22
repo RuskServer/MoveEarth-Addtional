@@ -39,7 +39,7 @@ public final class WorldMapPackets {
         }));
         quotes.playToClient(Quote.TYPE,Quote.CODEC,(packet,context) ->
                 context.enqueueWork(() -> WorldMapClient.quote(packet)));
-        var markers = payloads.versioned("4.0-map-live-markers-v1").optional();
+        var markers = payloads.versioned("4.0-map-live-markers-v2").optional();
         markers.playToServer(MarkerRequest.TYPE, MarkerRequest.CODEC, (packet, context) -> context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) WorldMapMarkers.send(player, packet);
         }));
@@ -68,18 +68,31 @@ public final class WorldMapPackets {
 
     public enum MarkerKind { PLAYER, VEHICLE }
 
-    public record Marker(MarkerKind kind, double x, double z, String label) {
+    public record Marker(MarkerKind kind, double x, double z, String label, UUID id, int altitude,
+                         float heading, boolean own, float span, int[] mask) {
         private void write(FriendlyByteBuf buf) {
             buf.writeEnum(kind).writeDouble(x).writeDouble(z).writeUtf(label, MAX_LABEL);
+            buf.writeUUID(id).writeVarInt(altitude).writeFloat(heading).writeBoolean(own).writeFloat(span);
+            if (span > 0) for (int row : mask) buf.writeInt(row);
         }
 
-        private static Marker read(FriendlyByteBuf buf) {
-            return new Marker(buf.readEnum(MarkerKind.class), buf.readDouble(), buf.readDouble(), buf.readUtf(MAX_LABEL));
+        static Marker read(FriendlyByteBuf buf) {
+            var kind = buf.readEnum(MarkerKind.class);
+            double x = buf.readDouble(), z = buf.readDouble();
+            String name = buf.readUtf(MAX_LABEL);
+            UUID id = buf.readUUID();
+            int y = buf.readVarInt();
+            float heading = buf.readFloat();
+            boolean own = buf.readBoolean();
+            float span = buf.readFloat();
+            int[] mask = new int[span > 0 ? 32 : 0];
+            for (int i=0; i<mask.length; i++) mask[i] = buf.readInt();
+            return new Marker(kind,x,z,name,id,y,heading,own,span,mask);
         }
     }
 
     public record MarkerRequest(ResourceLocation dimension, int id) implements CustomPacketPayload {
-        public static final Type<MarkerRequest> TYPE = new Type<>(WorldMapPackets.id("common_map_marker_request"));
+        public static final Type<MarkerRequest> TYPE = new Type<>(WorldMapPackets.id("common_map_marker_request_v2"));
         static final StreamCodec<FriendlyByteBuf, MarkerRequest> CODEC = StreamCodec.of(
                 (buf, request) -> buf.writeResourceLocation(request.dimension).writeVarInt(request.id),
                 buf -> new MarkerRequest(buf.readResourceLocation(), buf.readVarInt()));
@@ -88,7 +101,7 @@ public final class WorldMapPackets {
 
     public record MarkerPage(ResourceLocation dimension, int id, boolean last, List<Marker> markers)
             implements CustomPacketPayload {
-        public static final Type<MarkerPage> TYPE = new Type<>(WorldMapPackets.id("common_map_marker_page"));
+        public static final Type<MarkerPage> TYPE = new Type<>(WorldMapPackets.id("common_map_marker_page_v2"));
         static final StreamCodec<FriendlyByteBuf, MarkerPage> CODEC = StreamCodec.of((buf, packet) -> {
             buf.writeResourceLocation(packet.dimension).writeVarInt(packet.id).writeBoolean(packet.last);
             buf.writeCollection(packet.markers, (out, marker) -> marker.write(out));

@@ -35,7 +35,9 @@ final class WorldMapSurface {
     static Columns liveColumns(LevelChunk chunk) {
         return new Columns(chunk.getPos(), chunk.getMinBuildHeight(),
                 (x, z) -> chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z),
-                (x, z) -> chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z), chunk::getBlockState);
+                (x, z) -> chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z), chunk::getBlockState,
+                p -> chunk.getNoiseBiome(p.getX()>>2,p.getY()>>2,p.getZ()>>2)
+                        .unwrapKey().map(k->k.location().toString()).orElse(""));
     }
 
     static int[] saved(CompoundTag data, ChunkPos pos, int minY, int height) {
@@ -61,7 +63,21 @@ final class WorldMapSurface {
             });
             return states == null ? Blocks.AIR.defaultBlockState()
                     : states.get(point.getX() & 15, point.getY() & 15, point.getZ() & 15);
-        }).raster();
+        }, point -> savedBiome(encoded.get(point.getY()>>4),point)).raster();
+    }
+
+    static String savedBiome(CompoundTag section, BlockPos p) {
+        if (section == null) return "";
+        var biomes=section.getCompound("biomes");
+        var names=biomes.getList("palette",Tag.TAG_STRING);
+        if (names.isEmpty()) return "";
+        if (names.size()==1) return names.getString(0);
+        int bits=Mth.ceillog2(names.size()), per=64/bits;
+        int index=((p.getY()&15)>>2)*16+((p.getZ()&15)>>2)*4+((p.getX()&15)>>2);
+        long[] data=biomes.getLongArray("data");
+        if (index/per>=data.length) return "";
+        int id=(int)(data[index/per]>>>(index%per*bits))&((1<<bits)-1);
+        return id<names.size()?names.getString(id):"";
     }
 
     private static Heights savedHeights(CompoundTag data, Heightmap.Types type, int minY, int height) {
@@ -77,7 +93,7 @@ final class WorldMapSurface {
     @FunctionalInterface
     private interface BlocksAt { BlockState at(BlockPos pos); }
 
-    record Columns(ChunkPos origin, int minY, Heights surface, Heights floor, BlocksAt blocks) {
+    record Columns(ChunkPos origin, int minY, Heights surface, Heights floor, BlocksAt blocks, java.util.function.Function<BlockPos,String> biome) {
         int[] raster() {
             var pixels = new int[256];
             var pos = new BlockPos.MutableBlockPos();
@@ -85,6 +101,20 @@ final class WorldMapSurface {
                 for (int x = 0; x < 16; x++) pixels[z * 16 + x] = color(x, z, pos);
             }
             return pixels;
+        }
+
+        // Sample only the current chunk. Never force adjacent chunks to load during a map request.
+        private double light(int x,int z,int h) {
+            int west=surface.at(Math.max(0,x-1),z), north=surface.at(x,Math.max(0,z-1));
+            int east=surface.at(Math.min(15,x+1),z), south=surface.at(x,Math.min(15,z+1));
+            double sun=.065*(Math.clamp(east-west,-2,2)+Math.clamp(south-north,-2,2));
+            int occlusion=(west>h?1:0)+(east>h?1:0)+(north>h?1:0)+(south>h?1:0);
+            double shadow=0;
+            for (int i=1;i<=7 && i<=z && (i+1)/2<=x;i++) {
+                double rise=surface.at(x-(i+1)/2,z-i)-h-1.25*i;
+                shadow=Math.max(shadow,Math.min(.28,rise*.11));
+            }
+            return Math.clamp(1.02+sun-.048*occlusion-shadow,.49,1.25);
         }
 
         int color(int x, int z, BlockPos.MutableBlockPos pos) {
@@ -96,13 +126,14 @@ final class WorldMapSurface {
                 var fluid = state.getFluidState();
                 if (fluid.is(FluidTags.WATER) && (material == MapColor.WATER || material == MapColor.NONE
                         || y > floor.at(x, z))) {
-                    return shade(MapColor.WATER.col, Mth.clamp(1.02 - (y - floor.at(x, z)) * 0.035, 0.56, 1.0));
+                    return shade(0x417fb3, Mth.clamp(1.08 - (y - floor.at(x, z)) * 0.035, 0.56, 1.0));
                 }
                 if (fluid.is(FluidTags.LAVA)) return shade(MapColor.FIRE.col, 0.86);
                 if (material == MapColor.NONE) continue;
-                double gradient = x == 0 ? surface.at(1, z) - top : top - surface.at(x - 1, z);
-                gradient += z == 0 ? surface.at(x, 1) - top : top - surface.at(x, z - 1);
-                return shade(material.col, Mth.clamp(0.90 + gradient * 0.045, 0.65, 1.15));
+                int rgb=WorldMapPalette.color(state,material.col,()->biome.apply(pos));
+                boolean leaves=state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock;
+                double variation=((Mth.getSeed(pos) & 255)/255.0-.5)*(leaves?.14:.065);
+                return shade(rgb,light(x,z,top)+variation-(leaves?.18:0));
             }
             return 0xFF19252E;
         }
