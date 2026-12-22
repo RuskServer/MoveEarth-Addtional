@@ -1,7 +1,45 @@
-# v4.0 provisional changelog (through 4.0.0-dev.473-cannon-mass-scaling)
+# v4.0 provisional changelog (through 4.0.0-dev.483-long-catapult)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.483-long-catapult
+
+- Extend steam catapults from 32 to 128 rails and preserve a full charge on reload. Automatic docking now identifies overlong, incomplete, reversed and unloaded runs instead of always suggesting a ground connector. Keep the capture point above the first rail.
+
+## 4.0.0-dev.482-lamp-airflow
+
+- Exclude aviation lights from drag, wind occlusion and wing clearance checks regardless of lamp mode or power. Keep their mass, collision and physical attachment. Update the server for physics and the client for aileron animation.
+
+## 4.0.0-dev.481-lamp-lens
+
+- Tint the aviation light lens and its sides to match the resolved lamp color. Beacon and strobe glass pulse in sync with their flares on terrain and moving hulls. Client-only change.
+
+## 4.0.0-dev.480-overlay-lock
+
+- Draw aviation lights, paint and reinforcement guides, stress highlights, wand and multiblock previews in the same render pass as Lunar hulls. Anchor brighter flares to the lens and keep terrain occlusion. Client-only changes from dev.479.
+
+## 4.0.0-dev.478-launch-burst
+
+- Double steam catapult launch speed at the same mass, rail length and steam charge. Add a one-second launch pulse with booster camera effects, up to triple-length aft exhaust and luminous trails. Update both sides for the full effect.
+
+## 4.0.0-dev.477-armor-profiles
+
+- Replace stepped steel armor ramp visuals with flat slopes and matching corner meshes. Show the placed shapes of ramps, stairs and both slab types in the inventory. Client assets only, with no changes to collision or saved blocks.
+
+## 4.0.0-dev.476-wand-preview
+
+- Preview builder’s wand extensions on terrain and moving hulls. White outlines mark ready blocks, red marks blocked or missing materials, and the crosshair shows the material count. Update both sides for previews.
+
+## 4.0.0-dev.475-hull-tools
+
+- Add wearable stress goggles for live airframe and brace loads, and a builder’s wand to extend connected faces on terrain or Lunar ships. Survival building consumes matching materials.
+- Bundle Lunar 0.20.50 with shared ship placement clearance checks. Update both sides. No world conversion is needed.
+
+## 4.0.0-dev.474-steam-catapult
+
+- Add one-block-wide steam catapults for decks and fixed runways. Combine a rear inlet, 1–32 rails and a stop. Arm a downward mooring connector and hold Shift + forward to launch. Stroke, steam charge, hull mass and carrier motion affect launch velocity.
+- Update both client and server. Existing worlds require no conversion.
 
 ## 4.0.0-dev.473-cannon-mass-scaling
 

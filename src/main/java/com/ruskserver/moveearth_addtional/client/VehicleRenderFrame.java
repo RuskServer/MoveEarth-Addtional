@@ -1,6 +1,8 @@
 package com.ruskserver.moveearth_addtional.client;
 
 import com.ruskserver.lunar.api.ShipTransform;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Quaternionf;
 import com.ruskserver.lunar.api.LunarClient;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -36,11 +38,40 @@ public record VehicleRenderFrame(BlockPos anchor, Vec3 origin, Quaterniondc orie
         return matches(hull, generation) ? hull : null;
     }
 
-    static VehicleRenderFrame at(BlockPos position, float partialTick) {
+    // LOW priority: Lunar publishes each interpolated mesh pose at NORMAL in this very pass.
+    public static boolean overlayPass(RenderLevelStageEvent event) {
+        return event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
+    }
+
+    /** Translate in doubles before entering the float matrix. Caller owns the pose stack. */
+    public static void apply(RenderLevelStageEvent event, ShipTransform hull, BlockPos localOrigin) {
+        var stack = event.getPoseStack();
+        var camera = event.getCamera().getPosition();
+        if (hull == null) {
+            stack.translate(localOrigin.getX()-camera.x, localOrigin.getY()-camera.y, localOrigin.getZ()-camera.z);
+            return;
+        }
+        var v = hull.origin().subtract(camera);
+        stack.translate(v.x,v.y,v.z);
+        stack.mulPose(new Quaternionf((float)hull.qx(),(float)hull.qy(),(float)hull.qz(),(float)hull.qw()));
+        stack.translate(localOrigin.getX(), localOrigin.getY(), localOrigin.getZ());
+    }
+
+    static void applyAt(RenderLevelStageEvent event, BlockPos target) {
+        var anchor = LunarClient.renderFrame(target,1).map(LunarClient.RenderFrame::backingOrigin).orElse(null);
+        var hull = rendered(anchor,event.getRenderTick());
+        if (hull == null) apply(event,null,target);
+        else apply(event,hull.transform(),target.subtract(anchor));
+    }
+
+    static VehicleRenderFrame at(BlockPos position, RenderLevelStageEvent event) {
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         var lunar = LunarClient.renderFrame(position, partialTick);
         if (lunar.isPresent()) {
             var frame = lunar.get();
-            var pose = frame.transform();
+            var hull = rendered(frame.backingOrigin(),event.getRenderTick());
+            if (hull == null) return null;
+            var pose = hull.transform();
             return new VehicleRenderFrame(frame.backingOrigin(), pose.origin(),
                     new Quaterniond(pose.qx(), pose.qy(), pose.qz(), pose.qw()), UNIT_SCALE);
         }

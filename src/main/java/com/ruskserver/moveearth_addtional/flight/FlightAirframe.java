@@ -115,8 +115,9 @@ final class FlightAirframe {
             var framedAreas = FRAMED_PRESENT
                     ? com.ruskserver.moveearth_addtional.compat.framedblocks.FramedBlocksAirframe.projectedAreas(frame, materials)
                     : Map.<BlockPos, double[]>of();
-            var profiles = HullProfile.collect(layout, materials.keySet());
-            projectHull(axes, materials, layout, cannonBounds, framedAreas, profiles);
+            var skin = lights < 0 ? materials.keySet() : aerodynamicCells(materials.keySet(),layout);
+            var profiles = HullProfile.collect(layout, skin);
+            projectHull(axes, materials, layout, cannonBounds, framedAreas, profiles, skin);
             for (var axis : axes) axis.buildCuts(materials, layout, mounts);
             supports = new FlightSupportLoads(materials, layout, mounts);
             braces = BraceData.get(frame.level()).local(frame).stream().map(BraceLoad::new).toList();
@@ -131,7 +132,7 @@ final class FlightAirframe {
                     for (var axis : axes) axis.reinforce(path);
                 }
             }
-            wind = new FlightWindProjection(materials.keySet(),profiles);
+            wind = new FlightWindProjection(skin,profiles);
             massRevision = frame.massRevision();
         }
         supports.reset();
@@ -336,6 +337,7 @@ final class FlightAirframe {
         Vec3 angular = pose.toLocal(pose.origin().add(frame.angularAcceleration()
                 .apply(pose.toWorld(moment).subtract(pose.origin()))));
         Vec3 acceleration = force.scale(1 / frame.mass());
+        var sample = StressGoggles.Sample.begin(frame);
         FlightStructuralCut worst = null;
         FlightStructuralCut failing = null;
         for (Axis axis : axes) {
@@ -343,6 +345,7 @@ final class FlightAirframe {
             for (FlightStructuralCut cut : axis.cuts) {
                 if (cut == null || cut.weakest() == null) continue;
                 cut.update(axis.ratio(cut));
+                if (sample != null) sample.record(cut);
                 if (cut.failed() && (failing == null || cut.load() > failing.load())) failing = cut;
                 if (cut.load() >= WARNING_LOAD && (worst == null || cut.load() > worst.load())) worst = cut;
             }
@@ -350,11 +353,16 @@ final class FlightAirframe {
         supports.balance(localCenter, acceleration, angular, spin);
         for (int i = 0; i < supports.cutCount(); i++) {
             var cut = supports.cut(i);
+            if (sample != null) sample.record(cut);
             if (cut.failed() && (failing == null || cut.load() > failing.load())) failing = cut;
             if (cut.load() >= WARNING_LOAD && (worst == null || cut.load() > worst.load())) worst = cut;
         }
         for (var member : braces) {
             double peak = member.peak();
+            if (sample != null && peak >= .5) {
+                sample.record(member.brace.a().pos(), peak);
+                sample.record(member.brace.b().pos(), peak);
+            }
             if (member.finish()) {
                 BraceData.get(frame.level()).snap(member.brace, frame.backingOrigin());
                 FlightStructuralEffects.show(frame, member.brace.a().pos(), true, true);
@@ -362,6 +370,7 @@ final class FlightAirframe {
                 FlightStructuralEffects.show(frame, member.brace.a().pos(), peak > 1, false);
             }
         }
+        if (sample != null) sample.send(frame);
         if (failing != null) {
             frame.fracture().accept(failing.weakest().pos());
             FlightStructuralEffects.show(frame, failing.weakest().pos(), true, true);
@@ -441,20 +450,32 @@ final class FlightAirframe {
         return mounts;
     }
 
+    // Lamps remain part of the rigid body and its mass distribution, but never shelter a face.
+    static Set<BlockPos> aerodynamicCells(Set<BlockPos> cells, Map<BlockPos,BlockState> layout) {
+        Set<BlockPos> skin = cells;
+        for (var pos : cells) {
+            if (!AviationLights.transparentToWind(layout.get(pos))) continue;
+            if (skin == cells) skin = new HashSet<>(cells);
+            skin.remove(pos);
+        }
+        return skin;
+    }
+
     // Reuse the six outer projections on a rebuild, never raycast per block per tick.
     // Interior mass still loads the hull. At a skin/interior joint only the skin can fail.
     static void projectHull(Axis[] axes, Map<BlockPos, Material> materials,
                             Map<BlockPos, BlockState> layout, Map<BlockPos, AABB> cannonBounds,
                             Map<BlockPos, double[]> framedAreas) {
-        projectHull(axes,materials,layout,cannonBounds,framedAreas,HullProfile.collect(layout,materials.keySet()));
+        var skin = aerodynamicCells(materials.keySet(),layout);
+        projectHull(axes,materials,layout,cannonBounds,framedAreas,HullProfile.collect(layout,skin),skin);
     }
 
-    private static void projectHull(Axis[] axes, Map<BlockPos, Material> materials,
+    static void projectHull(Axis[] axes, Map<BlockPos, Material> materials,
                             Map<BlockPos, BlockState> layout, Map<BlockPos, AABB> cannonBounds,
-                            Map<BlockPos, double[]> framedAreas, Map<BlockPos,HullProfile> profiles) {
+                            Map<BlockPos, double[]> framedAreas, Map<BlockPos,HullProfile> profiles, Set<BlockPos> skin) {
         var exterior = new HashSet<BlockPos>();
         for (int i = 0; i < axes.length; i++)
-            axes[i] = new Axis(materials, layout, cannonBounds, framedAreas, exterior, i, profiles);
+            axes[i] = new Axis(materials, layout, cannonBounds, framedAreas, exterior, i, profiles, skin);
         materials.replaceAll((pos, cell) -> exterior.contains(pos) ? cell :
                 new Material(pos, cell.mass(), FlightStructuralCut.UNBREAKABLE_STRENGTH, cell.neighbors()));
     }
@@ -473,7 +494,7 @@ final class FlightAirframe {
         private double totalMass;
 
         Axis(Map<BlockPos, Material> material, Map<BlockPos, BlockState> layout, Map<BlockPos, AABB> cannonBounds,
-             Map<BlockPos, double[]> framedAreas, Set<BlockPos> exterior, int index, Map<BlockPos,HullProfile> profiles) {
+             Map<BlockPos, double[]> framedAreas, Set<BlockPos> exterior, int index, Map<BlockPos,HullProfile> profiles, Set<BlockPos> skin) {
             this.index = index;
             direction = switch (index) {
                 case 0 -> Direction.EAST;
@@ -509,6 +530,7 @@ final class FlightAirframe {
                 sliceCenter[slice] = sliceCenter[slice].add(center.scale(cell.mass()));
                 totalMass += cell.mass();
                 var pos = cell.pos();
+                if (skin.size()!=material.size() && !skin.contains(pos)) continue;
                 long column = columnKey(pos,index);
                 var line = partialColumns.get(column);
                 if (line != null) line.add(pos);
@@ -534,7 +556,7 @@ final class FlightAirframe {
                 }
             }
             var exposed = new java.util.ArrayList<Panel>();
-            for (var cell : material.keySet()) {
+            for (var cell : skin) {
                 BlockPos column = switch (index) {
                     case 0 -> new BlockPos(0, cell.getY(), cell.getZ());
                     case 1 -> new BlockPos(cell.getX(), 0, cell.getZ());
@@ -560,7 +582,7 @@ final class FlightAirframe {
                     Direction side = sign > 0 ? direction : direction.getOpposite();
                     var adjacent = cell.relative(side);
                     var neighbor = profiles.get(adjacent);
-                    boolean solidNeighbor = neighbor==null && material.containsKey(adjacent);
+                    boolean solidNeighbor = neighbor==null && skin.contains(adjacent);
                     if (solidNeighbor && profile==null) continue;
                     var surface = sign > 0 ? farSurface : projection;
                     double factor = 1;

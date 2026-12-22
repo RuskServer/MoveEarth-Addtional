@@ -4,6 +4,11 @@ import net.minecraft.core.Direction;
 
 public final class AviationLights {
     private AviationLights() {}
+
+    static boolean transparentToWind(net.minecraft.world.level.block.state.BlockState state) {
+        return state != null && state.getBlock() instanceof AviationLightBlock;
+    }
+
     public enum Kind {
         AUTO, PORT, STARBOARD, TAIL, BEACON, STROBE, LANDING;
         public int color() {
@@ -13,6 +18,10 @@ public final class AviationLights {
                 case LANDING -> 0xffdfa1;
                 default -> 0xf5faff;
             };
+        }
+        // Optical direction changes flare visibility, never the glass color or flash timing.
+        public double lensBrightness(double ticks,boolean on) {
+            return on ? .14 + .86*Math.min(1,intensity(ticks,1)/.78) : .14;
         }
         public double intensity(double ticks, double cosine) {
             if (cosine <= -.75) return 0;
@@ -26,6 +35,13 @@ public final class AviationLights {
         }
     }
     private static double flash(double t) { return Math.max(0,1-Math.abs(t-1.25)/1.25)*2; }
+
+    public static double lensScale(double distance,double cosine) {
+        // Bound the offset to the lens itself. Keep depth testing against the hull and terrain.
+        double side = Math.sqrt(Math.max(0,1-cosine*cosine));
+        double bias = .02 + side * (Math.sqrt(2)*3/16);
+        return Math.max(.5,1-bias/distance);
+    }
 
     public static Kind resolve(Kind setting,Direction face,Direction front) {
         if (setting != Kind.AUTO) return setting;

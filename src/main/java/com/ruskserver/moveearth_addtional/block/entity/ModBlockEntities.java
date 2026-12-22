@@ -14,6 +14,10 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("aviation_light", () -> BlockEntityType.Builder.of(
                     com.ruskserver.moveearth_addtional.flight.AviationLightBlock.Lamp::new, ModBlocks.AVIATION_LIGHT.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.industry.CatapultTank>>
+            CATAPULT = BLOCK_ENTITIES.register("steam_catapult", () -> BlockEntityType.Builder.of(
+                    com.ruskserver.moveearth_addtional.industry.CatapultTank::new, ModBlocks.STEAM_CATAPULT.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.industry.SteamThrusterEntity>>
             STEAM_THRUSTER = BLOCK_ENTITIES.register("steam_thruster", () -> BlockEntityType.Builder.of(
                     com.ruskserver.moveearth_addtional.industry.SteamThrusterEntity::new, ModBlocks.SHIP_STEAM_THRUSTER.get(),

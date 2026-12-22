@@ -25,6 +25,15 @@ class FlightResponseTest {
         assertTrue(FlightResponse.at(200,1,11,1,0,0,1).fov()<peak.fov());
     }
 
+    @Test void launchPeaksThenFadesWithinOneSecond() {
+        assertEquals(0,FlightResponse.launchPulse(-1));
+        assertEquals(1,FlightResponse.launchPulse(0));
+        assertEquals(1,FlightResponse.launchPulse(6));
+        assertEquals(.5,FlightResponse.launchPulse(13));
+        assertEquals(0,FlightResponse.launchPulse(20));
+        assertEquals(0,FlightResponse.launchPulse(200));
+    }
+
     @Test void intensityAndDensity() {
         assertEquals(FlightResponse.NONE,FlightResponse.at(200,1,4,1,1,1,0));
         assertEquals(7,FlightResponse.at(200,1,20,0,0,0,.5).fov());

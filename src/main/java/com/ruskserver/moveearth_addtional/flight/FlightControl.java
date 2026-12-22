@@ -146,6 +146,7 @@ public final class FlightControl implements LunarForceController {
         LunarShips.registerBlockMass(beams);
         LunarShips.registerForceController(beams);
         LunarShips.registerMooring(Moorings::anchor);
+        LunarShips.registerMooring(Catapults::anchor);
     }
 
     private FlightControl() {}
@@ -265,6 +266,11 @@ public final class FlightControl implements LunarForceController {
         }
         long time = level.getGameTime();
         pilot.ignition.input((packet.controls() & BOOST) != 0, time);
+        if (Catapults.input(level,seat.ship,packet.controls())) {
+            pilot.ignition.finish();
+            seat.controls = 0;
+            return;
+        }
         if (pilot.acceptedAt == time) return;
         pilot.acceptedAt = time;
         seat.lastInput = time;
@@ -384,6 +390,21 @@ public final class FlightControl implements LunarForceController {
         var facing = cockpit.getValue(BlockStateProperties.FACING);
         if (!facing.getAxis().isHorizontal()) return;
         pilot.updateLayout(frame.blocks());
+        // The first unmoored physics frame supplies the live generation and unobstructed nozzles.
+        if (seat.launchedAt != Long.MIN_VALUE) {
+            long age = frame.level().getGameTime() - seat.launchedAt;
+            seat.launchedAt = Long.MIN_VALUE;
+            if (occupied && age >= 0 && age <= 4) {
+                var aft = pilot.engines.stream().filter(e -> e.exhaust() == facing.getOpposite())
+                        .map(e -> new FlightVisualPackets.Jet(e.cell(),e.exhaust(),255,false)).toList();
+                var jets = new FlightVisualPackets.Exhaust(frame.level().dimension().location(),frame.backingOrigin(),aft);
+                var launch = new FlightVisualPackets.Launch(new FlightVisualPackets.HullExhaust(jets,frame.renderGeneration()),seat.getId());
+                for (var viewer : frame.level().players()) {
+                    if ((viewer.getVehicle()==seat || viewer.distanceToSqr(center)<=EXHAUST_RANGE_SQUARED)
+                            && viewer.connection.hasChannel(launch.type())) PacketDistributor.sendToPlayer(viewer,launch);
+                }
+            }
+        }
         int controls = occupied && frame.level().getGameTime() - seat.lastInput <= 8 ? seat.controls : 0;
         var rotation = new Quaterniond(pose.qx(), pose.qy(), pose.qz(), pose.qw());
         Vec3 origin = pose.origin();

@@ -73,6 +73,9 @@ public class ModItems {
             () -> new BlockItem(ModBlocks.TRACTOR_BEAM.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> AVIATION_LIGHT = ITEMS.register("aviation_light",
             () -> new BlockItem(ModBlocks.AVIATION_LIGHT.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> STEAM_CATAPULT = ITEMS.register("steam_catapult", () -> new BlockItem(ModBlocks.STEAM_CATAPULT.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> CATAPULT_RAIL = ITEMS.register("catapult_rail", () -> new BlockItem(ModBlocks.CATAPULT_RAIL.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> CATAPULT_STOP = ITEMS.register("catapult_stop", () -> new BlockItem(ModBlocks.CATAPULT_STOP.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> SHIP_CONNECTOR = ITEMS.register("ship_connector",
             () -> new BlockItem(ModBlocks.SHIP_CONNECTOR.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> SHIP_WING = ITEMS.register("ship_wing",
@@ -176,6 +179,11 @@ public class ModItems {
                     return com.ruskserver.moveearth_addtional.industry.DirectFeed.configure(context);
                 }
             });
+
+    public static final DeferredHolder<Item, Item> BUILDERS_WAND = ITEMS.register("builders_wand",
+            com.ruskserver.moveearth_addtional.flight.BuildersWand::new);
+    public static final DeferredHolder<Item, Item> STRESS_GOGGLES = ITEMS.register("stress_goggles",
+            com.ruskserver.moveearth_addtional.flight.StressGoggles::new);
 
     public static final DeferredHolder<Item, Item> WELDING_TOOL = ITEMS.register("welding_tool",
             () -> new WeldingToolItem(new Item.Properties().stacksTo(1).durability(1024)

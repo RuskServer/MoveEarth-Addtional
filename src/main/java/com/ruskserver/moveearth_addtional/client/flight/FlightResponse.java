@@ -1,7 +1,7 @@
 package com.ruskserver.moveearth_addtional.client.flight;
 
 /** Speed in blocks/sec, time in game ticks. Keep the optical response independent of frame rate. */
-record FlightResponse(double fov, double fringe, double boost, double shake, double pull, double yaw) {
+public record FlightResponse(double fov, double fringe, double boost, double shake, double pull, double yaw) {
     static final FlightResponse NONE = new FlightResponse(0,0,0,0,0,0);
     private static final double[] SPEED = {40,60,100,150,200};
     private static final double[] ANGLE = {0,3,6,10,14};
@@ -16,6 +16,12 @@ record FlightResponse(double fov, double fringe, double boost, double shake, dou
             }
         }
         return values[values.length-1];
+    }
+
+    public static double launchPulse(double ticks) {
+        if (ticks < 0 || ticks >= 20) return 0;
+        double t = Math.clamp((ticks - 6) / 14, 0, 1);
+        return 1 - t*t*(3-2*t);
     }
 
     static FlightResponse at(double speed, double density, double ignitionAge, double burn,

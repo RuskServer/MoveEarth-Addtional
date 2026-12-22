@@ -26,6 +26,8 @@ final class SteamNetwork {
         if (rear != null) return ConduitNetwork.Node.terminal(Port.TURRET, rear);
         int intake = OrdnanceSteamIntake.mask(state);
         if (intake != 0) return ConduitNetwork.Node.terminal(Port.ORDNANCE_INTAKE, OrdnanceSteamIntake.directions(intake));
+        if (state.getBlock() instanceof CatapultBlock.Base)
+            return ConduitNetwork.Node.terminal(Port.THRUSTER, state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING).getOpposite());
         if (state.getBlock() instanceof SteamThrusterBlock) {
             return ConduitNetwork.Node.terminal(Port.THRUSTER, SteamThrusterBlock.intake(state));
         }

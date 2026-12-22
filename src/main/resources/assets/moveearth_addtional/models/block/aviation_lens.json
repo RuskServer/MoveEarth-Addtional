@@ -1,0 +1,157 @@
+{
+  "textures": {
+    "case": "moveearth_addtional:block/aviation_light",
+    "particle": "moveearth_addtional:block/aviation_light"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        5,
+        10.5
+      ],
+      "to": [
+        11,
+        11,
+        12
+      ],
+      "faces": {
+        "up": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        6,
+        10
+      ],
+      "to": [
+        10,
+        10,
+        10.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#case",
+          "uv": [
+            0,
+            8,
+            16,
+            12
+          ],
+          "tintindex": 0
+        }
+      }
+    }
+  ],
+  "ambientocclusion": false
+}

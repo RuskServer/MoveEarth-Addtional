@@ -42,6 +42,24 @@ class FlightInteriorTest {
         assertEquals(skin,joint.weakest());
     }
 
+    @Test void nonAerodynamicFittingsKeepMassWithoutShelteringTheHull() {
+        var skin=java.util.Set.of(BlockPos.ZERO);
+        var cells=new HashMap<BlockPos,Material>();
+        cells.put(BlockPos.ZERO,new Material(BlockPos.ZERO,20,300,6));
+        for (var direction:Direction.values()) {
+            var pos=BlockPos.ZERO.relative(direction);
+            cells.put(pos,new Material(pos,1,40,1));
+        }
+        FlightAirframe.projectHull(new FlightAirframe.Axis[3],cells,Map.of(),Map.of(),Map.of(),Map.of(),skin);
+        assertEquals(300,cells.get(BlockPos.ZERO).strength());
+        assertEquals(26,cells.values().stream().mapToDouble(Material::mass).sum());
+        for (var direction:Direction.values()) {
+            assertEquals(FlightStructuralCut.UNBREAKABLE_STRENGTH,cells.get(BlockPos.ZERO.relative(direction)).strength());
+        }
+        var wind=new FlightWindProjection(skin);
+        assertFalse(wind.shadowed(new Vec3(1,.5,.5),new Vec3(1,.2,.1)));
+    }
+
     @Test void hullBreachExposesEquipmentAgain() {
         for (Direction d : Direction.values()) {
             if (d == Direction.DOWN) continue; // The stand still covers the bottom of the machine.

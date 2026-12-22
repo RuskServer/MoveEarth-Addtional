@@ -1,6 +1,8 @@
 package com.ruskserver.moveearth_addtional.client.flight.effects;
 
 import com.ruskserver.moveearth_addtional.client.VehicleRenderFrame;
+import com.ruskserver.moveearth_addtional.client.flight.FlightMotion;
+import com.ruskserver.moveearth_addtional.client.flight.FlightResponse;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -42,7 +44,22 @@ public final class FlightExhaustRenderer {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final Vec3 EAST = new Vec3(1, 0, 0);
     private static final Map<BlockPos, Hull> HULLS = new LinkedHashMap<>();
+    private record Burst(int generation, long tick, Map<BlockPos,Motion> outlets) {}
+    private static final Map<BlockPos,Burst> BURSTS = new HashMap<>();
     private static ClientLevel activeLevel;
+
+    public static void launch(FlightVisualPackets.Launch event) {
+        var packet = event.nozzles().exhaust();
+        changeLevel(Minecraft.getInstance().level);
+        if (activeLevel==null || !activeLevel.dimension().location().equals(packet.dimension())) return;
+        FlightMotion.launch(event.seat());
+        if (packet.jets().isEmpty()) return;
+        var outlets = new HashMap<BlockPos,Motion>();
+        for (var jet : packet.jets())
+            outlets.put(jet.cell(),new Motion(jet,0,0,new GroundWash.Contact(),new ExhaustTrail()));
+        BURSTS.put(packet.anchor(),new Burst(event.nozzles().generation(),activeLevel.getGameTime(),outlets));
+    }
+
     private static ShaderInstance shader;
     private static final RenderType EXHAUST = RenderType.create("moveearth_flight_exhaust",
             DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS, 4096, false, false,
@@ -130,6 +147,7 @@ public final class FlightExhaustRenderer {
     private static void changeLevel(ClientLevel next) {
         if (activeLevel == next) return;
         HULLS.clear();
+        BURSTS.clear();
         BreakupTrail.changeLevel(next);
         GroundWash.clear();
         ExhaustTrail.clear();
@@ -151,6 +169,13 @@ public final class FlightExhaustRenderer {
         var up=new Vec3(event.getCamera().getUpVector());
         long now = Util.getMillis();
         HULLS.values().removeIf(hull -> now - hull.received() >= STALE_MS + FADE_MS);
+        // Launch jets are visual only. Keep them out of sound, fuel and normal throttle interpolation.
+        BURSTS.values().removeIf(b -> time-b.tick()>=20);
+        for (var entry : BURSTS.entrySet()) {
+            var burst=entry.getValue();
+            var hull=HULLS.computeIfAbsent(entry.getKey(),k -> new Hull(burst.generation(),now,false,new HashMap<>()));
+            if (hull.generation()==burst.generation()) burst.outlets().forEach(hull.jets()::putIfAbsent);
+        }
         if (HULLS.isEmpty() && GroundWash.empty() && ExhaustTrail.empty() && BoostTrail.empty() && BreakupTrail.empty()) return;
         shader.safeGetUniform("ExhaustTime").set((float) (now % 120000) * .001F);
         Vec3 camera = event.getCamera().getPosition();
@@ -164,6 +189,9 @@ public final class FlightExhaustRenderer {
             if (frame == null || hull.generation() >= 0 && !VehicleRenderFrame.matches(frame, hull.generation())) continue;
             var pose = frame.transform();
             double blend = hull.blend(now), fade = hull.fade(now);
+            var burst=BURSTS.get(entry.getKey());
+            double pulse=burst!=null && burst.generation()==hull.generation()
+                    ? FlightResponse.launchPulse(time-burst.tick()) : 0;
             for (var motion : hull.jets().values()) {
                 var jet = motion.jet();
                 var state = frame.blocks().get(jet.cell());
@@ -185,7 +213,9 @@ public final class FlightExhaustRenderer {
                         if (!ThrusterBlock.isNozzle(nozzle, jet.exhaust())) continue;
                     }
                 }
-                double power = motion.at(blend) * fade;
+                var outletMotion=pulse>0 ? burst.outlets().get(jet.cell()) : null;
+                double flash=outletMotion!=null && outletMotion.jet().exhaust()==jet.exhaust() ? pulse : 0;
+                double power = Math.max(flash,motion.at(blend) * fade);
                 if (power <= .012) continue;
                 var localAxis = Vec3.atLowerCornerOf(jet.exhaust().getNormal());
                 var axis = VehicleRenderFrame.direction(pose, localAxis);
@@ -194,12 +224,13 @@ public final class FlightExhaustRenderer {
                 if (distance >= MAX_DISTANCE) continue;
                 double length = .48 + Math.sqrt(power)*(jet.rocket() ? 8.0 :
                         (steam ? 4.7 : 6.2)*Math.sqrt(scale));
+                length *= 1 + 2*flash;
                 var end = nozzle.add(axis.scale(length));
                 if (!event.getFrustum().isVisible(new AABB(nozzle, end).inflate(jet.rocket() ? 1.4 : scale*2.65))) continue;
                 if(steam && vapor==null) vapor=VAPOR_BUFFERS.getBuffer(VAPOR);
                 if(!steam && electric==null) electric=buffers.getBuffer(EXHAUST);
                 var consumer=steam ? vapor : electric;
-                double opacity = fade * Math.clamp((MAX_DISTANCE - distance) / 20, 0, 1);
+                double opacity = Math.max(flash,fade) * Math.clamp((MAX_DISTANCE - distance) / 20, 0, 1);
                 int phase = (int) (jet.cell().asLong() ^ entry.getKey().asLong()) & 255;
                 var localSide = jet.exhaust().getAxis().isVertical() ? EAST : UP;
                 var side = VehicleRenderFrame.direction(pose, localSide).normalize();
@@ -221,7 +252,7 @@ public final class FlightExhaustRenderer {
                         }
                     }
                 }
-                draw(consumer, transform, camera, nozzle, end, axis, side, power, opacity, phase, jet.rocket(), steam, scale,contact);
+                draw(consumer, transform, camera, nozzle, end, axis, side, power, opacity, phase, jet.rocket(), steam, scale*(1+.32*flash),contact);
                 if(!contact && distance<84)
                     motion.trail().emit(nozzle,axis,length,.42+scale*.72,power*opacity,time,phase);
                 double strength=opacity*Math.sqrt(power)*Math.clamp((distance-1.0)/2,0,1);
@@ -230,13 +261,13 @@ public final class FlightExhaustRenderer {
                     var light=nozzle.subtract(camera).add(axis.scale(Math.min(scale*.64,end.distanceTo(nozzle)*.24)));
                     int hue=steam?0xcadfff:jet.rocket()?0xff6314:0x49baff;
                     int alpha=(int)(255*Math.clamp(strength*(steam?.34:1.06),0,1));
-                    if (hull.boosting() && motion.target()>0 && !contact && now-hull.received() < STALE_MS) {
+                    if (!contact && (flash>.05 || hull.boosting() && motion.target()>0 && now-hull.received() < STALE_MS)) {
                         int tint = jet.rocket() ? 0xff681b : steam ? 0x9addff : 0x308aff;
                         int glow = (int)(Math.min(1, strength*1.5)*225);
-                        motion.trail().glow.sample(nozzle.add(axis.scale(.35*scale)), time,
+                        (flash>0 ? outletMotion : motion).trail().glow.sample(nozzle.add(axis.scale(.35*scale)), time,
                                 scale*(jet.rocket() ? 1.25 : .88), (glow<<24)|tint, jet.rocket());
                     }
-                    ExhaustTrail.sprite(electric,transform,light,right,up,scale*2.35,48,alpha<<24|hue);
+                    ExhaustTrail.sprite(electric,transform,light,right,up,scale*2.35*(1+flash),48,alpha<<24|hue);
                 }
                 if (++drawn >= MAX_VISIBLE_JETS) break;
             }

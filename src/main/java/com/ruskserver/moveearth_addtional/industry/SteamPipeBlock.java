@@ -112,6 +112,8 @@ public class SteamPipeBlock extends Block implements RoutableConduit {
                 || OrdnanceSteamIntake.accepts(OrdnanceSteamIntake.mask(state), towardNeighbor.getOpposite())
                 || SteamAccumulatorBlock.isPort(state)
                 && SteamAccumulatorBlock.facing(state) == towardNeighbor
+                || state.getBlock() instanceof CatapultBlock.Base
+                && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) == towardNeighbor
                 || state.getBlock() instanceof SteamThrusterBlock
                 && SteamThrusterBlock.intake(state) == towardNeighbor.getOpposite();
     }

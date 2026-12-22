@@ -8,8 +8,12 @@ import net.minecraft.server.level.ServerPlayer;
 public final class TerritoryPlacementAccess {
     private TerritoryPlacementAccess() { }
 
+    public static boolean permits(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        return !BastionService.isRestricted(player, level, pos);
+    }
+
     public static boolean mayPlace(ServerPlayer player, ServerLevel level, BlockPos pos) {
-        if (!BastionService.isRestricted(player, level, pos)) return true;
+        if (permits(player, level, pos)) return true;
         BastionService.deny(player, BastionService.Action.BLOCK_PLACE);
         return false;
     }

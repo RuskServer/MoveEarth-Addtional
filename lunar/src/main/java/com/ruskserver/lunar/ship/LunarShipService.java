@@ -355,6 +355,14 @@ public final class LunarShipService {
         return local == null ? Optional.empty() : Optional.of(circuit.toBacking(local));
     }
 
+    /** Check a single added cell against normal ship edit bounds and world collisions. */
+    public static boolean canExtend(ServerLevel level, UUID id, BlockPos stored, BlockState state) {
+        requireServerThread(level);
+        var ship = resolve(level,id);
+        return ship != null && !ship.unloading && level.hasChunkAt(stored) && level.getBlockState(stored).isAir()
+                && ship.circuit.canPlaceAt(level,ship.pose,stored.subtract(ship.circuit.origin()),state);
+    }
+
     public static Optional<BlockPos> backingBlock(ServerLevel level, UUID id, BlockPos local) {
         requireServerThread(level);
         var ship = resolve(level, id);

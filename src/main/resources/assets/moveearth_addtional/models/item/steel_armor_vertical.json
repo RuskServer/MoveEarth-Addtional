@@ -1,3 +1,22 @@
 {
-  "parent": "moveearth_addtional:block/armor_paint/vertical1"
+  "parent": "moveearth_addtional:block/armor_paint/vertical1",
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.64,
+        0.64,
+        0.64
+      ]
+    }
+  }
 }

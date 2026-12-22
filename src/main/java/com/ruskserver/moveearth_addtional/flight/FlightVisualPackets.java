@@ -76,6 +76,13 @@ public final class FlightVisualPackets {
         @Override public Type<HullSparks> type() { return TYPE; }
     }
 
+    public record Launch(HullExhaust nozzles, int seat) implements CustomPacketPayload {
+        public static final Type<Launch> TYPE = new Type<>(id("catapult_launch"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Launch> CODEC = StreamCodec.composite(
+                HullExhaust.CODEC, Launch::nozzles, net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Launch::seat, Launch::new);
+        @Override public Type<Launch> type() { return TYPE; }
+    }
+
     public record Wings(ResourceLocation dimension, BlockPos anchor, int generation, Vec3 center, Vec3 demand)
             implements CustomPacketPayload {
         public static final Type<Wings> TYPE = new Type<>(id("flight_wings"));
@@ -97,6 +104,9 @@ public final class FlightVisualPackets {
     }
 
     static void register(PayloadRegistrar registrar) {
+        registrar.versioned("catapult-launch-v1").optional().playToClient(Launch.TYPE, Launch.CODEC,
+                (value, context) -> context.enqueueWork(() ->
+                        com.ruskserver.moveearth_addtional.client.flight.effects.FlightExhaustRenderer.launch(value)));
         registrar.versioned("4.0-flight-breakup-v1").optional().playToClient(Breakup.TYPE, Breakup.CODEC,
                 (value, context) -> context.enqueueWork(() ->
                         com.ruskserver.moveearth_addtional.client.flight.effects.BreakupTrail.spawn(value)));

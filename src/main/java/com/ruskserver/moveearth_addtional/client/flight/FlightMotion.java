@@ -7,7 +7,13 @@ import com.ruskserver.moveearth_addtional.flight.FlightSeat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 
-final class FlightMotion {
+public final class FlightMotion {
+    public static void launch(int id) {
+        var player = Minecraft.getInstance().player;
+        if (player != null && player.getVehicle() instanceof FlightSeat seat && seat.getId()==id)
+            seat.launchFlash();
+    }
+
     private static FlightSeat owner;
     private static int updated, ignition;
     private static boolean burning;
@@ -66,8 +72,10 @@ final class FlightMotion {
         if (owner == null || mc.player == null || mc.player.getVehicle()!=owner || mc.getCameraEntity()!=mc.player)
             return FlightResponse.NONE;
         double t = mc.getTimer().getGameTimeDeltaPartialTick(false);
-        return FlightResponse.at(Mth.lerp(t,oldSpeed,speed),density, owner.tickCount-ignition+t,
-                Mth.lerp(t,oldBurn,burn), Mth.lerp(t,oldPull,pull), Mth.lerp(t,oldTurn,turn),
+        double age = owner.launchAge(t);
+        double flash = FlightResponse.launchPulse(age);
+        return FlightResponse.at(Mth.lerp(t,oldSpeed,speed),density, flash>0 ? Math.min(age,owner.tickCount-ignition+t) : owner.tickCount-ignition+t,
+                Math.max(flash,Mth.lerp(t,oldBurn,burn)), Mth.lerp(t,oldPull,pull), Mth.lerp(t,oldTurn,turn),
                 ClientDisplayConfig.FLIGHT_MOTION.get());
     }
 }

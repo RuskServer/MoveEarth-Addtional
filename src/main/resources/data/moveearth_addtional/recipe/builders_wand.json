@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  B",
+    " I ",
+    "S  "
+  ],
+  "key": {
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_plate"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:builders_wand"
+  }
+}

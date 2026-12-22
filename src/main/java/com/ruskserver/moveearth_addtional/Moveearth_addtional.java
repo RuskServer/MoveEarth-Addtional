@@ -42,6 +42,7 @@ public class Moveearth_addtional {
                     com.ruskserver.moveearth_addtional.flight.ChainGunBlock.registerMass();
                     com.ruskserver.moveearth_addtional.flight.FlightControl.register();
                     com.ruskserver.lunar.api.LunarShips.registerBlockMass(new com.ruskserver.moveearth_addtional.compat.vehicle.LunarArmorMass());
+                    com.ruskserver.lunar.api.LunarShips.registerBlockTool(com.ruskserver.moveearth_addtional.item.ModItems.BUILDERS_WAND.get());
                     com.ruskserver.lunar.api.LunarShips.registerBlockTool(com.ruskserver.moveearth_addtional.item.ModItems.WELDING_TOOL.get());
                     com.ruskserver.lunar.api.LunarShips.registerBlockTool(com.ruskserver.moveearth_addtional.item.ModItems.WOODEN_BRACE.get());
                     com.ruskserver.lunar.api.LunarShips.registerBlockTool(com.ruskserver.moveearth_addtional.item.ModItems.STEEL_BRACE.get());

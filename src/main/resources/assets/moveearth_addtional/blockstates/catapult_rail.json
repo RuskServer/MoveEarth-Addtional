@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,shoe=false": {
+      "model": "moveearth_addtional:block/catapult_rail",
+      "y": 0
+    },
+    "facing=east,shoe=false": {
+      "model": "moveearth_addtional:block/catapult_rail",
+      "y": 90
+    },
+    "facing=south,shoe=false": {
+      "model": "moveearth_addtional:block/catapult_rail",
+      "y": 180
+    },
+    "facing=west,shoe=false": {
+      "model": "moveearth_addtional:block/catapult_rail",
+      "y": 270
+    },
+    "facing=north,shoe=true": {
+      "model": "moveearth_addtional:block/catapult_rail_shoe",
+      "y": 0
+    },
+    "facing=east,shoe=true": {
+      "model": "moveearth_addtional:block/catapult_rail_shoe",
+      "y": 90
+    },
+    "facing=south,shoe=true": {
+      "model": "moveearth_addtional:block/catapult_rail_shoe",
+      "y": 180
+    },
+    "facing=west,shoe=true": {
+      "model": "moveearth_addtional:block/catapult_rail_shoe",
+      "y": 270
+    }
+  }
+}

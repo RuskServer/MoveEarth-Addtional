@@ -37,6 +37,9 @@ public class ModCreativeModeTabs {
         output.accept(Section.SHIPBUILDING, ModItems.SHIP_STEAM_AILERON.get());
         output.accept(Section.SHIPBUILDING, ModItems.TRACTOR_BEAM.get());
         output.accept(Section.SHIPBUILDING, ModItems.AVIATION_LIGHT.get());
+        output.accept(Section.SHIPBUILDING, ModItems.STEAM_CATAPULT.get());
+        output.accept(Section.SHIPBUILDING, ModItems.CATAPULT_RAIL.get());
+        output.accept(Section.SHIPBUILDING, ModItems.CATAPULT_STOP.get());
         output.accept(Section.SHIPBUILDING, ModItems.SHIP_CONNECTOR.get());
         output.accept(Section.SHIPBUILDING, ModItems.SHIP_WING.get());
         output.accept(Section.SHIPBUILDING, ModItems.SHIP_AILERON.get());
@@ -55,6 +58,8 @@ public class ModCreativeModeTabs {
         output.accept(Section.SHIPBUILDING, ModItems.VEHICLE_CORE.get());
         output.accept(Section.SHIPBUILDING, ModItems.SHIPYARD_FRAME.get());
         output.accept(Section.SHIPBUILDING, ModItems.SHIPYARD_WORKBENCH.get());
+        output.accept(Section.SHIPBUILDING, ModItems.BUILDERS_WAND.get());
+        output.accept(Section.SHIPBUILDING, ModItems.STRESS_GOGGLES.get());
         output.accept(Section.SHIPBUILDING, ModItems.WELDING_TOOL.get());
         output.accept(Section.SHIPBUILDING, ModItems.MAINTENANCE_WRENCH.get());
         output.accept(Section.SHIPBUILDING, ModItems.WOODEN_BRACE.get());

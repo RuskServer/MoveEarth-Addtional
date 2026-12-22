@@ -57,9 +57,9 @@ public final class ReinforcementOverlayRenderer {
     private ReinforcementOverlayRenderer() {
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOW)
     public static void renderWorld(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (!VehicleRenderFrame.overlayPass(event)) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null && minecraft.level != null && minecraft.screen == null
                 && minecraft.player.getMainHandItem().is(ModItems.ARMOR_PAINTER.get())) {
@@ -77,10 +77,9 @@ public final class ReinforcementOverlayRenderer {
         boolean detailed = ReinforcementClientState.overlayActive();
         boolean instanced = ReinforcementGl45Renderer.available();
         int renderLimit = ReinforcementRenderBudget.faceLimit(instanced, detailed);
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         updateStyleColors(detailed, Util.getMillis());
 
-        int chunkCount = collectChunks(event.getFrustum(), camera, partialTick);
+        int chunkCount = collectChunks(event.getFrustum(), camera, event);
         int rendered = 0;
         int movingRendered = 0;
         for (int order = 0; order < chunkCount && rendered + movingRendered < renderLimit; order++) {
@@ -109,7 +108,7 @@ public final class ReinforcementOverlayRenderer {
         BlockPos target = targetHit == null ? null : targetHit.getBlockPos();
         if (target != null && minecraft.level != null) {
             poseStack.pushPose();
-            applyLocalSpace(poseStack, target, camera, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            VehicleRenderFrame.applyAt(event,target);
             Direction clickedFace = targetHit.getDirection();
             for (ReinforcementBrushPattern.Offset offset : ReinforcementBrushPattern.onFace(
                     clickedFace, WeldingBrushClientState.radius())) {
@@ -138,7 +137,7 @@ public final class ReinforcementOverlayRenderer {
         if (detailed && target != null && minecraft.level != null
                 && !minecraft.level.getBlockState(target).isAir()) {
             poseStack.pushPose();
-            applyLocalSpace(poseStack, target, camera, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            VehicleRenderFrame.applyAt(event,target);
             var entry = ReinforcementClientState.at(target);
             boolean reinforced = entry != null;
             int targetColor = entry != null && entry.siegeDisabled() ? 0xFFFF3D30
@@ -154,7 +153,7 @@ public final class ReinforcementOverlayRenderer {
             String marker = entry == null ? "×" : progressBar(entry) + " " + Math.round(progress(entry) * 100.0F) + "%";
             poseStack.popPose();
             Vec3 markerPos = new Vec3(target.getX() + 0.5D, target.getY() + 1.18D, target.getZ() + 0.5D);
-            var markerFrame = VehicleRenderFrame.at(target, partialTick);
+            var markerFrame = VehicleRenderFrame.at(target, event);
             if (markerFrame != null) markerPos = markerFrame.project(markerPos);
             DebugRenderer.renderFloatingText(poseStack, buffers, marker,
                     markerPos.x, markerPos.y, markerPos.z,
@@ -272,7 +271,7 @@ public final class ReinforcementOverlayRenderer {
         var area = com.ruskserver.moveearth_addtional.flight.PaintArea.at(pos,hit.getDirection(),hit.getLocation(),width);
         var pose = event.getPoseStack();
         pose.pushPose();
-        applyLocalSpace(pose,pos,event.getCamera().getPosition(),event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        VehicleRenderFrame.applyAt(event,pos);
         var buffers = mc.renderBuffers().bufferSource();
         var box = new AABB(area.min().subtract(pos)).minmax(new AABB(area.max().subtract(pos)));
         LevelRenderer.renderLineBox(pose,buffers.getBuffer(RenderType.lines()),box.inflate(.005),.35F,.95F,.88F,1F);
@@ -296,28 +295,16 @@ public final class ReinforcementOverlayRenderer {
                 .orElse(minecraft.hitResult instanceof BlockHitResult hit ? hit : null);
     }
 
-    private static void applyLocalSpace(PoseStack poseStack, BlockPos target, Vec3 camera, float partialTick) {
-        var pose = VehicleRenderFrame.at(target, partialTick);
-        if (pose == null) {
-            poseStack.translate(target.getX() - camera.x, target.getY() - camera.y, target.getZ() - camera.z);
-            return;
-        }
-        Vec3 worldOrigin = pose.project(Vec3.atLowerCornerOf(target));
-        poseStack.translate(worldOrigin.x - camera.x, worldOrigin.y - camera.y, worldOrigin.z - camera.z);
-        poseStack.mulPose(new Quaternionf(pose.orientation()));
-        poseStack.scale((float) pose.scale().x(), (float) pose.scale().y(), (float) pose.scale().z());
-    }
-
     /**
      * Gathers chunks that can contribute this frame, culled before any per-face work: frustum and
      * distance for world chunks and distance through the rendered pose for moving chunks.
      */
-    private static int collectChunks(Frustum frustum, Vec3 camera, float partialTick) {
+    private static int collectChunks(Frustum frustum, Vec3 camera, RenderLevelStageEvent event) {
         int count = 0;
         for (ReinforcementClientState.ChunkBucket chunk : ReinforcementClientState.chunks()) {
             if (chunk.faceCount() == 0) continue;
             int[] faces = chunk.faceData();
-            var frame = VehicleRenderFrame.at(new BlockPos(faces[0], faces[1], faces[2]), partialTick);
+            var frame = VehicleRenderFrame.at(new BlockPos(faces[0], faces[1], faces[2]), event);
             double distanceSquared;
             if (frame == null) {
                 distanceSquared = nearestDistanceSquared(camera, chunk.bounds());

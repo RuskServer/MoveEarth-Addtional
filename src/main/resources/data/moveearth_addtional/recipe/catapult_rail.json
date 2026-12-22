@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "I I",
+    "IBI",
+    "I I"
+  ],
+  "key": {
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_plate"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:catapult_rail",
+    "count": 4
+  }
+}

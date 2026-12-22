@@ -86,6 +86,9 @@ public class ModBlocks {
     public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.AviationLightBlock> AVIATION_LIGHT =
             BLOCKS.register("aviation_light", () -> new com.ruskserver.moveearth_addtional.flight.AviationLightBlock(
                     BlockBehaviour.Properties.of().strength(1.5F,3F).sound(SoundType.METAL).noOcclusion()));
+    public static final DeferredHolder<Block, Block> STEAM_CATAPULT = BLOCKS.register("steam_catapult", com.ruskserver.moveearth_addtional.industry.CatapultBlock.Base::new);
+    public static final DeferredHolder<Block, Block> CATAPULT_RAIL = BLOCKS.register("catapult_rail", com.ruskserver.moveearth_addtional.industry.CatapultBlock.Rail::new);
+    public static final DeferredHolder<Block, Block> CATAPULT_STOP = BLOCKS.register("catapult_stop", com.ruskserver.moveearth_addtional.industry.CatapultBlock::new);
     public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.DockingBlock> SHIP_CONNECTOR =
             BLOCKS.register("ship_connector", () -> new com.ruskserver.moveearth_addtional.flight.DockingBlock(
                     BlockBehaviour.Properties.of().strength(4F, 8F).sound(SoundType.METAL)

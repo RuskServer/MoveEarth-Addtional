@@ -635,7 +635,7 @@ public final class ShipyardCircuit {
         return destination;
     }
 
-    private boolean canPlaceAt(ServerLevel outside, Ship.Pose pose, BlockPos local, BlockState candidate) {
+    boolean canPlaceAt(ServerLevel outside, Ship.Pose pose, BlockPos local, BlockState candidate) {
         if (!containsLocal(local.offset(-1, -1, -1))
             || !containsLocal(local.offset(1, 1, 1))) return false;
         var context = CollisionContext.empty();

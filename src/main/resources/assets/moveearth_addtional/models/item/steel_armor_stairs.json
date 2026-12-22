@@ -1,3 +1,22 @@
 {
-  "parent": "moveearth_addtional:block/armor_paint/stairs1"
+  "parent": "moveearth_addtional:block/armor_paint/stairs1",
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.64,
+        0.64,
+        0.64
+      ]
+    }
+  }
 }

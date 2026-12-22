@@ -44,11 +44,15 @@ public final class WingBlock extends Block {
         return state.getValue(VERTICAL) ? forward(state).getClockWise() : Direction.UP;
     }
 
+    private static boolean clear(BlockState state) {
+        return state == null || AviationLights.transparentToWind(state);
+    }
+
     public static boolean exposed(BlockState state, BlockPos cell, java.util.Map<BlockPos, BlockState> layout) {
         Direction n = normal(state), f = forward(state);
-        return !layout.containsKey(cell.relative(n)) && !layout.containsKey(cell.relative(n.getOpposite()))
+        return clear(layout.get(cell.relative(n))) && clear(layout.get(cell.relative(n.getOpposite())))
                 && (!((WingBlock) state.getBlock()).movable || (fixedAhead(state, layout.get(cell.relative(f)))
-                && !layout.containsKey(cell.relative(f.getOpposite()))));
+                && clear(layout.get(cell.relative(f.getOpposite())))));
     }
 
     static boolean fixedAhead(BlockState state, BlockState ahead) {

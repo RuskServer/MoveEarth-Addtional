@@ -39,7 +39,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import org.joml.Quaternionf;
+import com.ruskserver.moveearth_addtional.client.VehicleRenderFrame;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -228,32 +228,20 @@ public final class MultiblockPlacementPreview {
         return Component.literal((int) bounds.getXsize() + " × " + (int) bounds.getYsize() + " × " + (int) bounds.getZsize());
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOW)
     public static void draw(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (!VehicleRenderFrame.overlayPass(event)) return;
         var game = Minecraft.getInstance();
         var plan = preview;
         if (plan == null || plan.arrowFacing() == null || plan.level() != game.level || !visible(game)
                 || event.getCamera() != game.gameRenderer.getMainCamera()) return;
 
-        var camera = event.getCamera().getPosition();
         var pose = event.getPoseStack();
         var buffers = game.renderBuffers().bufferSource();
+        var hull = VehicleRenderFrame.rendered(plan.backingOrigin(),event.getRenderTick());
+        if (plan.backingOrigin()!=null && hull==null) return;
         pose.pushPose();
-        if (plan.backingOrigin() != null) {
-            var hull = LunarClient.renderedHull(plan.backingOrigin(), event.getRenderTick()).orElse(null);
-            if (hull == null) {
-                pose.popPose();
-                return;
-            }
-            var transform = hull.transform();
-            var translation = transform.origin().subtract(camera);
-            pose.translate(translation.x, translation.y, translation.z);
-            pose.mulPose(new Quaternionf((float) transform.qx(), (float) transform.qy(),
-                    (float) transform.qz(), (float) transform.qw()));
-        } else {
-            pose.translate(-camera.x, -camera.y, -camera.z);
-        }
+        VehicleRenderFrame.apply(event,hull==null?null:hull.transform(),BlockPos.ZERO);
         if (plan.cannon() != null && plan.tone() == Tone.READY) {
             pose.pushPose();
             pose.translate(plan.root().getX(), plan.root().getY(), plan.root().getZ());

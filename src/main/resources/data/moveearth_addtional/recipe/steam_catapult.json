@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IBI",
+    "PCP",
+    "IBI"
+  ],
+  "key": {
+    "I": {
+      "item": "moveearth_addtional:iron_plate"
+    },
+    "B": {
+      "item": "moveearth_addtional:bronze_plate"
+    },
+    "P": {
+      "item": "moveearth_addtional:steam_pipe"
+    },
+    "C": {
+      "item": "moveearth_addtional:early_circuit"
+    }
+  },
+  "result": {
+    "id": "moveearth_addtional:steam_catapult",
+    "count": 1
+  }
+}

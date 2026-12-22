@@ -28,6 +28,10 @@ public final class FlightSeat extends Entity {
     float pitch;
     double targetBank;
     int controls;
+    long launchedAt = Long.MIN_VALUE;
+    private int flashTick = -100;
+    public void launchFlash() { flashTick = tickCount; }
+    public double launchAge(double partial) { return tickCount - flashTick + partial; }
     long lastInput;
     double targetAltitude = Double.NaN;
     final FlightRecovery recovery = new FlightRecovery();

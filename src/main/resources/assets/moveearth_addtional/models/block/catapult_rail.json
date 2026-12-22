@@ -1,0 +1,92 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "moveearth_addtional:block/catapult_side",
+    "base": "moveearth_addtional:block/catapult_base",
+    "rail": "moveearth_addtional:block/catapult_rail",
+    "stop": "moveearth_addtional:block/catapult_stop",
+    "inlet": "moveearth_addtional:block/catapult_inlet",
+    "buffer": "moveearth_addtional:block/catapult_buffer",
+    "iron": "moveearth_addtional:block/catapult_iron",
+    "copper": "moveearth_addtional:block/catapult_copper",
+    "brass": "moveearth_addtional:block/catapult_brass",
+    "black": "moveearth_addtional:block/catapult_black",
+    "particle": "moveearth_addtional:block/catapult_side"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "north"
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "east"
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

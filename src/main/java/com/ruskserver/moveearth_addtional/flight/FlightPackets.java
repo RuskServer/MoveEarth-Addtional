@@ -99,6 +99,8 @@ public final class FlightPackets {
         FleetContacts.register(registrar);
         AirScore.register(registrar);
         ArmorPainter.register(registrar);
+        StressGoggles.register(registrar);
+        WandPreview.register(registrar);
         registrar.versioned("flight-engine-v1").optional().playToServer(EngineToggle.TYPE, EngineToggle.CODEC,
                 (value, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer player) FlightControl.toggleEngine(player, value.seat());

@@ -105,6 +105,7 @@ public final class Moorings {
     @SubscribeEvent
     static void flushLights(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
+        Catapults.tick(level);
         // Resolve snapshots only after the physics step and only for close approaches.
         var attempts = nearby.remove(level);
         if (attempts != null) for (UUID id : attempts) {
@@ -117,7 +118,7 @@ public final class Moorings {
                 armed.get(level).remove(id);
                 continue;
             }
-            var result = evaluate(level,hull,magnet.selected);
+            var result = attempt(level,hull,magnet.nation,magnet.selected);
             if ("locked".equals(result)) {
                 armed.get(level).remove(id);
                 var seen = hints.get(level);
@@ -180,6 +181,7 @@ public final class Moorings {
         var waiting = armed.computeIfAbsent(level,k -> new HashMap<>());
         UUID id = hull.id();
         boolean wasArmed = waiting.remove(id) != null;
+        if (Catapults.release(level,id)) return "released";
         if (locked(level,id)) {
             release(level,id);
             return "released";
@@ -187,10 +189,17 @@ public final class Moorings {
         if (wasArmed) return "magnet_off";
         var connectors = FlightAirframe.get(level,id,hull.blocks()).connectors;
         if (connectors.isEmpty() || selected != null && !connectors.contains(selected)) return "missing";
-        String result = evaluate(level,hull,selected);
+        String result = attempt(level,hull,nation,selected);
         if ("locked".equals(result) || "joint".equals(result) || "missing".equals(result)) return result;
         waiting.put(id,new Magnet(nation,selected));
         return "magnet_on";
+    }
+
+    private static String attempt(ServerLevel level, ShipSnapshot hull, UUID nation, BlockPos selected) {
+        String launch=Catapults.capture(level,hull,nation,selected);
+        if ("locked".equals(launch)) return launch;
+        String dock=evaluate(level,hull,selected);
+        return launch!=null && "align".equals(dock) ? launch : dock;
     }
 
     private static String evaluate(ServerLevel level, ShipSnapshot hull, BlockPos selected) {
@@ -275,9 +284,12 @@ public final class Moorings {
         boolean steady = DockGeometry.captureSpin(frame.worldAngularVelocity());
         BlockPos shipCell = null;
         boolean found = false;
+        boolean launch = false;
         for (var cell:airframe.connectors) {
             if (magnet.selected != null && !magnet.selected.equals(cell)) continue;
             shipCell = frame.backingOrigin().offset(cell);
+            if (steady && frame.blocks().get(cell).getValue(BlockStateProperties.FACING)==Direction.DOWN
+                    && Catapults.nearby(level,frame.transform().toWorld(Vec3.atCenterOf(cell)))) launch=true;
             var pair=find(level,frame.transform(),cell,frame.blocks().get(cell));
             if (pair==null) continue;
             found = true;
@@ -286,10 +298,12 @@ public final class Moorings {
             if (steady) nearby.computeIfAbsent(level,k -> new LinkedHashSet<>()).add(frame.id());
             break;
         }
+        if (!found && launch && FlightControl.pilot(level,frame.id())!=null)
+            nearby.computeIfAbsent(level,k -> new LinkedHashSet<>()).add(frame.id());
         if (!found && shipCell != null) {
             // No pad in reach or no acceptable alignment: light the ship connector so the wait is visible.
             changes.computeIfAbsent(level,k->new ArrayList<>()).add(new Lights(shipCell,shipCell,3));
         }
-        hint(level, frame.id(), steady ? (found ? null : "align") : "spin");
+        hint(level, frame.id(), steady ? (found || launch ? null : "align") : "spin");
     }
 }

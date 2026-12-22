@@ -132,6 +132,11 @@ public final class LunarShips {
         return LunarShipService.toBacking(level, reference, worldPosition);
     }
 
+    /** Check a single added cell against normal ship edit bounds and world collisions. */
+    public static boolean canExtend(ServerLevel level, UUID id, BlockPos stored, BlockState state) {
+        return LunarShipService.canExtend(level,id,stored,state);
+    }
+
     /** Maps a hull-local block coordinate to the original block in same-world storage. */
     public static Optional<BlockPos> backingBlock(ServerLevel level, UUID id, BlockPos local) {
         return LunarShipService.backingBlock(level, id, local);
