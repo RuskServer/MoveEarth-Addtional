@@ -1,7 +1,12 @@
-# v4.0 provisional changelog (through 4.0.0-dev.471-lunar-vbo-light)
+# v4.0 provisional changelog (through 4.0.0-dev.472-impact-feedback)
 
 Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.472-impact-feedback
+
+- Resolve cannon and turret impacts before playing hit effects. Distinguish stopped hits, penetration, surface blasts and breaches. Scale debris and smoke with confirmed damage and follow moving hulls.
+- Trace piercing shots along their local flight path, account for shaped armor volume and allow reduced surface splash from burst rounds. Selected ship machinery can take splash damage. Update both sides.
 
 ## 4.0.0-dev.471-lunar-vbo-light
 

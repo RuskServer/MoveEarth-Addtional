@@ -2,6 +2,7 @@ package com.ruskserver.moveearth_addtional.flight;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -64,26 +65,52 @@ record BlockWear(int direct, double radius, int budget, boolean piercing) {
     }
 
     void spread(BlockPos center, Direction face, Strike strike) {
+        spread(center,face,false,strike);
+    }
+
+    void spread(BlockPos center, Direction face, boolean surfaceOnly, Strike strike) {
         if (budget <= 1 || face == null) return;
         if (piercing) {
-            for (int i = 1; i < budget; i++) {
-                if (strike.hit(center.relative(face.getOpposite(), i), direct * (2 * budget - i) / (2 * budget))
-                        != Result.BROKEN) break;
-            }
+            if (!surfaceOnly) penetrate(center,new Vec3(.5,.5,.5),Vec3.atLowerCornerOf(face.getOpposite().getNormal()),strike);
             return;
         }
         var open = new java.util.BitSet();
         open.set(0);
-        int remaining = budget - 1;
+        int remaining = surfaceOnly ? Math.max(1,(budget-1)/2) : budget-1;
+        double reach = surfaceOnly ? Math.max(1,radius*.65) : radius;
         for (int i = 1; i < STEPS.length && remaining > 0; i++) {
             Step step = STEPS[i];
-            if (step.distance > radius) break;
+            if (step.distance > reach) break;
+            if (surfaceOnly && step.offset.get(face.getAxis()) * face.getAxisDirection().getStep() < 0) continue;
             if (!open.get(step.parent)) continue;
-            int points = Math.max(1, (int)Math.round(direct * (1 - .45 * step.distance / radius)));
+            int points = Math.max(1, (int)Math.round(direct * (surfaceOnly ? .60 : 1) * (1 - .45 * step.distance / reach)));
             Result result = strike.hit(center.offset(step.offset), points);
             if (result == Result.AIR || result == Result.BROKEN) open.set(i);
             if (result == Result.BROKEN || result == Result.DAMAGED) remaining--;
         }
+    }
+
+    // DDA in hull-local coordinates. Empty space consumes travel, never additional hits.
+    void penetrate(BlockPos center, Vec3 point, Vec3 ray, Strike strike) {
+        if (!piercing || budget<=1 || !(ray.lengthSqr()>0)) return;
+        int sx=(int)Math.signum(ray.x), sy=(int)Math.signum(ray.y), sz=(int)Math.signum(ray.z);
+        double dx=1/Math.abs(ray.x), dy=1/Math.abs(ray.y), dz=1/Math.abs(ray.z);
+        double tx=exit(point.x,ray.x), ty=exit(point.y,ray.y), tz=exit(point.z,ray.z);
+        int x=0,y=0,z=0;
+        for (int i=1;i<budget;i++) {
+            double t=Math.min(tx,Math.min(ty,tz));
+            if (tx<=t+1e-8) { x+=sx; tx+=dx; }
+            if (ty<=t+1e-8) { y+=sy; ty+=dy; }
+            if (tz<=t+1e-8) { z+=sz; tz+=dz; }
+            var result=strike.hit(center.offset(x,y,z),direct*(2*budget-i)/(2*budget));
+            if (result!=Result.BROKEN && result!=Result.AIR) break;
+        }
+    }
+
+    private static double exit(double p,double v) {
+        if (v==0) return Double.POSITIVE_INFINITY;
+        double u=Math.clamp(p,0,1);
+        return (v>0?1-u:u)/Math.abs(v);
     }
 
     static int durability(float hardness) {

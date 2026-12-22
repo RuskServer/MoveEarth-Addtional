@@ -74,6 +74,13 @@ final class CannonEffectBroadcast {
         }
     }
 
+    static void resolved(ServerLevel level,List<CannonEffectPackets.CannonImpact> impacts) {
+        if (impacts.isEmpty()) return;
+        var batch = new ArrayList<CannonEffectPackets.CannonImpact>();
+        for (var viewer : level.players()) if (viewer.connection.hasChannel(CannonEffectPackets.CannonImpacts.TYPE))
+            sendImpacts(level,viewer,impacts,batch);
+    }
+
     private static void sendImpacts(ServerLevel level, ServerPlayer viewer, List<CannonEffectPackets.CannonImpact> impacts,
                                     List<CannonEffectPackets.CannonImpact> batch) {
         var dimension = level.dimension().location();

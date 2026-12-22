@@ -4,6 +4,8 @@ import com.ruskserver.moveearth_addtional.client.VehicleRenderFrame;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.ruskserver.moveearth_addtional.ModSounds;
 import com.ruskserver.moveearth_addtional.flight.CannonEffectPackets;
+import com.ruskserver.moveearth_addtional.flight.CannonEffectPackets.HitEffect;
+import com.ruskserver.moveearth_addtional.flight.ImpactVisual;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
@@ -48,13 +50,13 @@ public final class FlightImpactEffects {
             this.state = Block.stateById(packet.stateId());
             this.start = time + packet.delayMillis();
             this.seed = seed;
-            double bore = (packet.caliber() - 20) / 440.0;
+            var visual=ImpactVisual.of(packet.effect(),packet.caliber(),packet.broken(),packet.reach()/16.,packet.machinery());
             force = packet.power() / 255.0;
-            flashRadius = (.48 + 3.45 * bore + .20 * force) * CannonEffectRenderer.VISUAL_SCALE;
-            flashMillis = 75 + (int) (125 * bore);
-            dustRadius = (.43 + 1.35 * bore + 1.18 * force) * CannonEffectRenderer.VISUAL_SCALE;
-            dustMillis = 730 + (int) (1020 * bore + 1020 * force);
-            dustPuffs = 3 + (int) (5 * bore + 3 * force);
+            flashRadius = visual.flash();
+            flashMillis = visual.flashMillis();
+            dustRadius = visual.dust();
+            dustMillis = visual.dustMillis();
+            dustPuffs = visual.puffs();
         }
 
         void startAt(Vec3 origin, Vec3 normal) {
@@ -107,7 +109,9 @@ public final class FlightImpactEffects {
         int fragmentBudget = 72;
         int soundBudget = 6;
         for (var burst : BURSTS) {
-            if (burst.origin != null || time < burst.start) continue;
+            if (time < burst.start) continue;
+            boolean started = burst.origin != null;
+            if (started && burst.packet.face().anchor()==null) continue;
             var impact = burst.packet;
             var face = impact.face();
             var hull = VehicleRenderFrame.attachedHull(face.anchor(), face.generation(), event.getRenderTick());
@@ -118,14 +122,17 @@ public final class FlightImpactEffects {
                 position = transform.toWorld(face.point());
                 normal = VehicleRenderFrame.direction(transform, Vec3.atLowerCornerOf(face.face().getNormal()));
             }
+            if (started && hull==null) continue;
             burst.startAt(position, normal);
+            if (started) continue;
             if (soundBudget > 0 && time - burst.start < 250 && camera.distanceToSqr(position) < 64 * 64) {
                 float pitch = (float) (1.02 - burst.force * .22 + activeLevel.random.nextDouble() * .04 - .02);
-                activeLevel.playLocalSound(position.x, position.y, position.z, shellImpact(impact.caliber()),
+                if (impact.effect()!=HitEffect.DEFLECT && impact.effect()!=HitEffect.ENTITY)
+                    activeLevel.playLocalSound(position.x, position.y, position.z, shellImpact(impact.caliber()),
                         SoundSource.BLOCKS, (float) (.70 + burst.force * 1.25), pitch, false);
                 if (!burst.state.isAir()) {
                     activeLevel.playLocalSound(position.x, position.y, position.z,
-                            burst.state.getSoundType().getBreakSound(), SoundSource.BLOCKS,
+                            impact.broken()>0 ? burst.state.getSoundType().getBreakSound() : burst.state.getSoundType().getHitSound(), SoundSource.BLOCKS,
                             (float) (.28 + burst.force * .30), 1.0F, false);
                 }
                 soundBudget--;
@@ -136,6 +143,7 @@ public final class FlightImpactEffects {
             }
             if (camera.distanceToSqr(position) < 56 * 56 && time - burst.start < 250 && fragmentBudget > 0) {
                 int count = Math.min(fragmentBudget, (int) ((5 + 15 * burst.force + 2 * burst.flashRadius) * fragments / 3));
+                if (impact.broken()==0) count=Math.min(count,3);
                 fragmentBudget -= count;
                 emitFragments(burst, count, !shaderReady);
             }
@@ -157,7 +165,7 @@ public final class FlightImpactEffects {
         VertexConsumer flash = null;
         for (var burst : BURSTS) {
             long age = time - burst.start;
-            if (age >= burst.flashMillis + 90 || !visible(event, burst, camera)) continue;
+            if (age >= 460 || !visible(event, burst, camera)) continue;
             if (flash == null) flash = buffers.getBuffer(SHOTS_RENDER);
             if (age < burst.flashMillis) {
                 var center = burst.origin.add(burst.normal.scale(.14 + .25 * burst.flashRadius)).subtract(camera);
@@ -167,6 +175,20 @@ public final class FlightImpactEffects {
                 CannonEffectRenderer.flare(flash,center,right,up,burst.flashRadius*1.65,packedAge,burst.seed);
                 strip(flash, center.subtract(right.scale(size)), center.add(right.scale(size)),
                         up.scale(size), packedAge, FLASH_KIND, burst.seed);
+            }
+            if (age<340 && (burst.packet.effect()==HitEffect.BLAST || burst.packet.effect()==HitEffect.SURFACE)) {
+                double t=age/340.;
+                double r=burst.flashRadius*(.5+1.45*Math.sqrt(t));
+                var center=burst.origin.subtract(camera).add(burst.normal.scale(.10));
+                strip(flash,center.subtract(right.scale(r)),center.add(right.scale(r)),up.scale(r),
+                        (int)(255*t),10,burst.seed);
+            }
+            if (burst.packet.machinery() && age>=140 && age<420) {
+                double t=(age-140)/280.;
+                double r=.85+.34*burst.flashRadius;
+                var center=burst.origin.subtract(camera).add(burst.normal.scale(.25)).add(0,t*r*.6,0);
+                strip(flash,center.subtract(right.scale(r)),center.add(right.scale(r)),up.scale(r),
+                        (int)(255*t),FLASH_KIND,burst.seed);
             }
             renderSparks(flash, burst, age, camera, right, fragments);
         }
@@ -221,14 +243,18 @@ public final class FlightImpactEffects {
                     .add(burst.tangent.scale(Math.cos(angle) * scatter))
                     .add(burst.bitangent.scale(Math.sin(angle) * scatter))
                     .add(0, seconds * (.29 + .51 * burst.force), 0);
-            int kind = burst.packet.caliber() >= 300 && index % 3 != 0 ? DARK_DUST_KIND : DUST_KIND;
+            boolean smoke=burst.packet.machinery() || burst.packet.broken()>=12 || burst.packet.effect()==HitEffect.BLAST;
+            int kind = smoke && index % 3 != 0 ? DARK_DUST_KIND : DUST_KIND;
             strip(out, center.subtract(right.scale(radius)), center.add(right.scale(radius)),
                     up.scale(radius), packedAge, kind, (burst.seed + 37 * index) & 255);
         }
     }
 
     private static void renderSparks(VertexConsumer out, Burst burst, long age, Vec3 camera, Vec3 right, int detail) {
-        int count = (3 + (int) (10 * burst.force)) * detail / 3;
+        if (burst.packet.effect()==HitEffect.ENTITY) return;
+        boolean pierce=burst.packet.effect()==HitEffect.PIERCE;
+        boolean deflect=burst.packet.effect()==HitEffect.DEFLECT;
+        int count = (3 + (int) (10 * burst.force) + (deflect || pierce ? 7 : 0)) * detail / 3;
         double seconds = age / 1000.0;
         var base = burst.origin.add(burst.normal.scale(.055)).subtract(camera);
         for (int index = 0; index < count; index++) {
@@ -239,6 +265,8 @@ public final class FlightImpactEffects {
             double speed = CannonEffectRenderer.VISUAL_SCALE * (4.5 + 5 * burst.force) * (.70 + seed / 255.0);
             var direction = burst.tangent.scale(Math.cos(angle)).add(burst.bitangent.scale(Math.sin(angle)))
                     .add(burst.normal.scale(.37 + seed / 512.0));
+            if (pierce) direction=direction.scale(.32).add(burst.normal.scale(1.1));
+            if (deflect) speed*=.55;
             var front = base.add(direction.scale(speed * seconds)).add(0, -4.9 * seconds * seconds, 0);
             var back = front.subtract(direction.scale(Math.min(speed * seconds, .14 + speed * .038)));
             var side = front.cross(direction);

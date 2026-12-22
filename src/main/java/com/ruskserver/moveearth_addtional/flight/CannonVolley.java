@@ -42,44 +42,50 @@ final class CannonVolley {
         var normal = start.subtract(end).normalize();
         if (normal.lengthSqr() < .99) return;
         var surface = new CannonEffectPackets.ImpactFace(null, 0, BlockPos.containing(end), end, Direction.UP);
-        impact(Blocks.AIR.defaultBlockState(), start, end, normal, surface, design, false);
+        impacts.add(impact(Blocks.AIR.defaultBlockState(), start, end, normal, surface, design, false));
     }
 
     void hull(LunarShips.HullHit hit, BlockPos cell, Vec3 start, CannonDesign design, AmmunitionDesign.Kind kind) {
         if (!level.hasChunkAt(cell)) return;
         var surface = hit.surface();
-        FlightGunImpacts.queue(level, actor, cell, hit.ship(), hit.point().subtract(hit.normal().scale(.001)),
-                BlockWear.of(design.caliber(), design.casing(), kind), surface == null ? null : surface.localFace(), false);
         var face = surface == null
                 ? new CannonEffectPackets.ImpactFace(null, 0, BlockPos.containing(hit.point()), hit.point(), Direction.UP)
                 : new CannonEffectPackets.ImpactFace(surface.backingOrigin(), surface.renderGeneration(),
                         hit.localBlock(), surface.localPoint(), surface.localFace());
-        block(cell, start, hit.point(), hit.normal(), face, design, surface != null);
+        var fx = block(cell, start, hit.point(), hit.normal(), face, design, surface != null);
+        Vec3 ray = null;
+        if (kind == AmmunitionDesign.Kind.PIERCING && surface != null) {
+            var pose = LunarShips.rigidState(level,hit.ship()).orElse(null);
+            if (pose!=null) ray = pose.transform().toLocal(hit.point()).subtract(pose.transform().toLocal(start)).normalize();
+        }
+        FlightGunImpacts.queue(level,actor,cell,hit.ship(),hit.point().subtract(hit.normal().scale(.001)),
+                BlockWear.of(design.caliber(),design.casing(),kind),surface==null?null:surface.localFace(),false,kind,ray,fx);
     }
 
     void terrain(BlockHitResult hit, Vec3 start, CannonDesign design, AmmunitionDesign.Kind kind, boolean automated) {
         var cell = hit.getBlockPos();
-        FlightGunImpacts.queue(level, actor, cell, null, Vec3.atCenterOf(cell),
-                BlockWear.of(design.caliber(), design.casing(), kind), hit.isInside() ? null : hit.getDirection(), automated);
-        if (hit.isInside()) return;
         var face = new CannonEffectPackets.ImpactFace(null, 0, cell, hit.getLocation(), hit.getDirection());
-        block(cell, start, hit.getLocation(), Vec3.atLowerCornerOf(hit.getDirection().getNormal()), face, design, true);
+        var fx = hit.isInside() ? null : block(cell,start,hit.getLocation(),
+                Vec3.atLowerCornerOf(hit.getDirection().getNormal()),face,design,true);
+        FlightGunImpacts.queue(level,actor,cell,null,Vec3.atCenterOf(cell),
+                BlockWear.of(design.caliber(),design.casing(),kind),hit.isInside()?null:hit.getDirection(),
+                automated,kind,hit.getLocation().subtract(start).normalize(),fx);
     }
 
-    private void block(BlockPos cell, Vec3 start, Vec3 end, Vec3 normal, CannonEffectPackets.ImpactFace face,
+    private CannonEffectPackets.CannonImpact block(BlockPos cell, Vec3 start, Vec3 end, Vec3 normal, CannonEffectPackets.ImpactFace face,
                        CannonDesign design, boolean attached) {
         var state = level.getBlockState(cell);
         boolean mark = attached && state.canOcclude() && state.isCollisionShapeFullBlock(level, cell);
-        impact(state, start, end, normal, face, design, mark);
+        return impact(state, start, end, normal, face, design, mark);
     }
 
-    private void impact(net.minecraft.world.level.block.state.BlockState state, Vec3 start, Vec3 end, Vec3 normal,
+    private CannonEffectPackets.CannonImpact impact(net.minecraft.world.level.block.state.BlockState state, Vec3 start, Vec3 end, Vec3 normal,
                         CannonEffectPackets.ImpactFace face, CannonDesign design, boolean mark) {
         var profile = CannonShotProfile.from(design);
         double force = .72 * (design.damage() - 3) / 37 + .28 * design.casing() / CannonDesign.MAX_CASING;
         int power = (int) Math.round(255 * Math.clamp(force, 0, 1));
         int delay = (int) (start.distanceTo(end) / profile.tracerSpeed());
-        impacts.add(new CannonEffectPackets.CannonImpact(end, normal, face, Block.getId(state),
-                design.caliber(), power, delay, mark));
+        return new CannonEffectPackets.CannonImpact(end, normal, face, Block.getId(state),
+                design.caliber(), power, delay, mark,CannonEffectPackets.HitEffect.ENTITY,0,0,false);
     }
 }

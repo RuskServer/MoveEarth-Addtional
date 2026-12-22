@@ -1,6 +1,8 @@
 package com.ruskserver.moveearth_addtional.flight;
 
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
+import com.ruskserver.moveearth_addtional.flight.CannonEffectPackets.HitEffect;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
@@ -79,5 +81,40 @@ class BlockWearTest {
         assertEquals(0, BlockWear.durability(5.01f));
         assertEquals(50, BlockWear.durability(5));
         assertEquals(1, BlockWear.durability(0));
+    }
+
+    @Test void survivingArmorShieldsTheInteriorOnEveryFace() {
+        var wear = new BlockWear(100, 5, 80, false);
+        for (Direction face : Direction.values()) {
+            var cells = new java.util.HashSet<BlockPos>();
+            wear.spread(BlockPos.ZERO, face, true, (pos, points) -> {
+                assertTrue(pos.get(face.getAxis()) * face.getAxisDirection().getStep() >= 0);
+                assertTrue(points > 0 && points <= 60);
+                cells.add(pos);
+                return BlockWear.Result.BROKEN;
+            });
+            assertTrue(cells.stream().anyMatch(pos -> pos.get(face.getAxis()) == 0));
+            assertTrue(cells.size() < 40);
+        }
+    }
+
+    @Test void angledPiercingCrossesAirAndStopsAtIntactArmor() {
+        var cells = new java.util.ArrayList<BlockPos>();
+        new BlockWear(100, 0, 8, true).penetrate(BlockPos.ZERO,
+                new Vec3(.5, .5, 0), new Vec3(.8, 0, 1).normalize(), (pos, points) -> {
+                    cells.add(pos);
+                    return cells.size() == 1 ? BlockWear.Result.AIR : BlockWear.Result.DAMAGED;
+                });
+        assertEquals(java.util.List.of(new BlockPos(1, 0, 0), new BlockPos(1, 0, 1)), cells);
+    }
+
+    @Test void blastsScaleWithBrokenVolumeButAPDepthDoesNotInflateTheFlash() {
+        var small = ImpactVisual.of(HitEffect.BLAST, 155, 1, 0, false);
+        var large = ImpactVisual.of(HitEffect.BLAST, 155, 30, 5, false);
+        assertTrue(large.flash() > small.flash());
+        assertTrue(large.dustMillis() > small.dustMillis());
+        assertTrue(ImpactVisual.of(HitEffect.BLAST, 155, 1, 0, true).dustMillis() > small.dustMillis());
+        assertEquals(ImpactVisual.of(HitEffect.PIERCE, 155, 2, 2, false),
+                ImpactVisual.of(HitEffect.PIERCE, 155, 2, 10, false));
     }
 }

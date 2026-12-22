@@ -110,17 +110,26 @@ public final class CannonEffectPackets {
         });
     }
 
+    public enum HitEffect { ENTITY, DEFLECT, BREACH, PIERCE, SURFACE, BLAST }
+
     public record CannonImpact(Vec3 position, Vec3 normal, ImpactFace face, int stateId,
-                               int caliber, int power, int delayMillis, boolean canLeaveMark) {
+                               int caliber, int power, int delayMillis, boolean canLeaveMark, HitEffect effect,
+                               int broken, int reach, boolean machinery) {
+        CannonImpact resolved(HitEffect type, int count, double extent, boolean machine) {
+            return new CannonImpact(position,normal,face,stateId,caliber,power,delayMillis,canLeaveMark && count==0,
+                    type,Math.min(255,count),Math.clamp(Math.round(extent*16),0,255),machine);
+        }
         private static final StreamCodec<FriendlyByteBuf, CannonImpact> CODEC = StreamCodec.of((buf, value) -> {
             FlightVisualPackets.VECTOR_CODEC.encode(buf, value.position);
             FlightVisualPackets.VECTOR_CODEC.encode(buf, value.normal);
             ImpactFace.CODEC.encode(buf, value.face);
             buf.writeVarInt(value.stateId).writeShort(value.caliber).writeByte(value.power)
                     .writeShort(value.delayMillis).writeBoolean(value.canLeaveMark);
+            buf.writeEnum(value.effect).writeByte(value.broken).writeByte(value.reach).writeBoolean(value.machinery);
         }, buf -> new CannonImpact(FlightVisualPackets.VECTOR_CODEC.decode(buf), FlightVisualPackets.VECTOR_CODEC.decode(buf),
                 ImpactFace.CODEC.decode(buf), buf.readVarInt(), buf.readUnsignedShort(), buf.readUnsignedByte(),
-                buf.readUnsignedShort(), buf.readBoolean()));
+                buf.readUnsignedShort(), buf.readBoolean(), buf.readEnum(HitEffect.class),
+                buf.readUnsignedByte(),buf.readUnsignedByte(),buf.readBoolean()));
     }
 
     public record CannonImpacts(ResourceLocation dimension, List<CannonImpact> impacts) implements CustomPacketPayload {
@@ -146,7 +155,7 @@ public final class CannonEffectPackets {
         registrar.versioned("ground-cannon-effects-v1").optional().playToClient(GroundEffects.TYPE, GroundEffects.CODEC,
                 (value, context) -> context.enqueueWork(() ->
                         com.ruskserver.moveearth_addtional.client.flight.effects.FlightGunEffects.spawnGround(value.volley())));
-        registrar.versioned("flight-cannon-impact-v1").optional().playToClient(CannonImpacts.TYPE, CannonImpacts.CODEC,
+        registrar.versioned("flight-cannon-impact-v2").optional().playToClient(CannonImpacts.TYPE, CannonImpacts.CODEC,
                 (value, context) -> context.enqueueWork(() ->
                         com.ruskserver.moveearth_addtional.client.flight.effects.FlightImpactEffects.spawn(value)));
     }

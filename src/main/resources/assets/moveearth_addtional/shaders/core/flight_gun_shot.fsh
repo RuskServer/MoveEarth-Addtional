@@ -88,6 +88,11 @@ void main() {
     float kind = params.y;
     float phase = params.z * 6.28318;
     vec2 point = shape * 2.0 - 1.0;
+    if (kind > 9.5) {
+        float ring = 1.0 - smoothstep(0.012, 0.085, abs(length(flightPixels(point, 36.)) - 0.85));
+        fragColor = vec4(vec3(1., .68, .36) * ring * .47 * (1.-age)*(1.-age), 1.);
+        return;
+    }
     if (kind > 8.5) {
         fragColor = vec4(flightStar(point,vec3(1.,.38,.075),1.-age*age),1.);
         return;
