@@ -13,7 +13,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class ChainGunMagazine extends BlockEntity {
-    static final int CAPACITY = 64;
+    private int legacyReserve;
+    boolean arenaRackRequired; // Losing a fitted rack must not unlock unlimited direct fire.
     private int rounds;
     final FlightArmament.Recoil recoil = new FlightArmament.Recoil();
     private CannonDesign design;
@@ -44,16 +45,26 @@ public final class ChainGunMagazine extends BlockEntity {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
-    int capacity() { return design == null ? CAPACITY : design.magazine(); }
+    int capacity() { return 1; }
+
+    ItemStack reclaim() {
+        if (legacyReserve == 0) return ItemStack.EMPTY;
+        var result = ammunition().copyWithCount(legacyReserve);
+        legacyReserve = 0;
+        if (rounds == 0) roundProfile = null;
+        setChanged();
+        return result;
+    }
 
     boolean accepts(ItemStack stack) {
         return design != null && design.acceptsRound(stack);
     }
 
     ItemStack ammunition() {
-        if (design == null || rounds == 0) return ItemStack.EMPTY;
-        if (roundProfile != null) return roundProfile.rounds(rounds);
-        var result = new ItemStack(ModItems.CHAIN_GUN_ROUND.get(), rounds);
+        int total = rounds + legacyReserve;
+        if (design == null || total == 0) return ItemStack.EMPTY;
+        if (roundProfile != null) return roundProfile.rounds(total);
+        var result = new ItemStack(ModItems.CHAIN_GUN_ROUND.get(), total);
         CustomData.update(DataComponents.CUSTOM_DATA, result, tag -> tag.putInt("CannonAmmo", design.ammoKey()));
         result.set(DataComponents.CUSTOM_NAME, Component.translatable("cannon.moveearth_addtional.round",
                 design.caliber(), design.casing()));
@@ -78,7 +89,7 @@ public final class ChainGunMagazine extends BlockEntity {
     }
 
     boolean canMix(ItemStack stack) {
-        return rounds == 0 || java.util.Objects.equals(roundProfile, AmmunitionDesign.fromRounds(stack));
+        return rounds + legacyReserve == 0 || java.util.Objects.equals(roundProfile, AmmunitionDesign.fromRounds(stack));
     }
 
     int load(ItemStack stack) {
@@ -99,7 +110,7 @@ public final class ChainGunMagazine extends BlockEntity {
         if (rounds == 0) return null;
         var kind = AmmunitionDesign.kindOf(roundProfile);
         rounds--;
-        if (rounds == 0) roundProfile = null;
+        if (legacyReserve == 0 && rounds == 0) roundProfile = null;
         return kind;
     }
 
@@ -108,8 +119,10 @@ public final class ChainGunMagazine extends BlockEntity {
         super.loadAdditional(tag, registries);
         design = CannonDesign.read(tag.getCompound(CannonDesign.KEY));
         placedLength = design == null ? 0 : design.placedLength(tag.getInt("PlacedLength"));
-        rounds = Math.clamp(tag.getInt("Rounds"), 0, capacity());
-        roundProfile = rounds == 0 || design == null ? null : AmmunitionDesign.read(tag.getCompound("RoundProfile"));
+        int old = Math.clamp(tag.getInt("Rounds"), 0, 64);
+        rounds = Math.min(old, capacity());
+        legacyReserve = Math.clamp(tag.getInt("LegacyReserve"), 0, 63) + old - rounds;
+        roundProfile = rounds + legacyReserve == 0 || design == null ? null : AmmunitionDesign.read(tag.getCompound("RoundProfile"));
         if (roundProfile != null && (roundProfile.caliber() != design.caliber() || roundProfile.casing() != design.casing()))
             roundProfile = null;
         nextShot = tag.getLong("NextShot");
@@ -119,6 +132,7 @@ public final class ChainGunMagazine extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("Rounds", rounds);
+        if (legacyReserve > 0) tag.putInt("LegacyReserve", legacyReserve);
         if (roundProfile != null) tag.put("RoundProfile", roundProfile.save());
         tag.putLong("NextShot", nextShot);
         saveDesign(tag);

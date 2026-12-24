@@ -142,7 +142,39 @@ public final class CannonEffectPackets {
         @Override public Type<CannonImpacts> type() { return TYPE; }
     }
 
+    public record DistantFlash(ResourceLocation dimension,Vec3 point,int caliber,int delay,boolean impact)
+            implements CustomPacketPayload {
+        public static final Type<DistantFlash> TYPE=new Type<>(id("distant_flash"));
+        static final StreamCodec<FriendlyByteBuf,DistantFlash> CODEC=StreamCodec.of((b,f)->{
+            b.writeResourceLocation(f.dimension);
+            b.writeVec3(f.point);
+            b.writeVarInt(f.caliber);
+            b.writeVarInt(f.delay);
+            b.writeBoolean(f.impact);
+        },b->new DistantFlash(b.readResourceLocation(),b.readVec3(),b.readVarInt(),b.readVarInt(),b.readBoolean()));
+        @Override public Type<DistantFlash> type(){return TYPE;}
+    }
+
+    public record DistantRound(ResourceLocation dimension, Vec3 origin, Vec3 end, CannonShotProfile profile)
+            implements CustomPacketPayload {
+        public static final Type<DistantRound> TYPE = new Type<>(id("distant_round"));
+        static final StreamCodec<FriendlyByteBuf, DistantRound> CODEC = StreamCodec.of((buf, round) -> {
+            buf.writeResourceLocation(round.dimension);
+            buf.writeVec3(round.origin);
+            buf.writeVec3(round.end);
+            buf.writeVarInt(round.profile.caliber());
+            buf.writeVarInt(round.profile.casing());
+            buf.writeVarInt(round.profile.barrel());
+        }, buf -> new DistantRound(buf.readResourceLocation(), buf.readVec3(), buf.readVec3(),
+                new CannonShotProfile(buf.readVarInt(), buf.readVarInt(), 0, 0, buf.readVarInt())));
+        @Override public Type<DistantRound> type() { return TYPE; }
+    }
+
     static void register(PayloadRegistrar registrar) {
+        registrar.versioned("distant-round-v1").optional().playToClient(DistantRound.TYPE, DistantRound.CODEC,
+                (f,c) -> c.enqueueWork(() -> com.ruskserver.moveearth_addtional.client.flight.effects.FlightGunEffects.distant(f)));
+        registrar.versioned("distant-flash-v1").optional().playToClient(DistantFlash.TYPE,DistantFlash.CODEC,
+                (f,c)->c.enqueueWork(()->com.ruskserver.moveearth_addtional.client.flight.effects.FlightGunEffects.distant(f)));
         registrar.versioned("4.0-flight-chain-gun-effects-v1").optional().playToClient(GunEffects.TYPE, GunEffects.CODEC,
                 (value, context) -> context.enqueueWork(() ->
                         com.ruskserver.moveearth_addtional.client.flight.effects.FlightGunEffects.spawn(value)));

@@ -25,7 +25,7 @@ public record CannonDesign(int caliber, int casing, int barrel, int reinforcemen
         }
     }
 
-    static boolean validCartridge(int caliber, int casing) {
+    public static boolean validCartridge(int caliber, int casing) {
         return caliber >= MIN_CALIBER && caliber <= MAX_CALIBER && casing >= MIN_CASING && casing <= MAX_CASING;
     }
 
@@ -46,7 +46,7 @@ public record CannonDesign(int caliber, int casing, int barrel, int reinforcemen
         return storedLength == length() ? storedLength : legacyLength();
     }
     public boolean manufacturable() { return action < 2 || caliber * casing <= (action == 3 ? 15000 : 45000); }
-    public int magazine() { return switch (feed) { case 1 -> 16; case 2 -> 64; default -> 1; }; }
+    boolean directFeed() { return caliber <= 40 && (feed == 1 || feed == 2); }
     int spinUp() { return action == 3 ? 5 + barrels * 2 : 0; }
     public int interval() {
         return switch (action) {
@@ -57,7 +57,15 @@ public record CannonDesign(int caliber, int casing, int barrel, int reinforcemen
         };
     }
 
-    double recoilImpulse() { return 35 + caliber * casing * (1 - muzzle * .11) / 420.; }
+    double recoilImpulse() {
+        double base = 35 + caliber * casing * (1 - muzzle * .11) / 420.;
+        double scale;
+        if (caliber < 40) scale = .25 + (caliber - 20) * .15 / 20;
+        else if (caliber < 100) scale = .40 + (caliber - 40) * .40 / 60;
+        else if (caliber < 150) scale = .80 + (caliber - 100) * .20 / 50;
+        else scale = 1;
+        return base * scale;
+    }
     public double breechMass() {
         double scale = Math.pow(caliber / 75.0, 1.45);
         return Math.max(0.5, 2.5 * scale * (0.7 + casing / 1200.0) * (1.0 + reinforcement * 0.004) * (action >= 2 ? 1.25 : 1.0));
@@ -66,8 +74,8 @@ public record CannonDesign(int caliber, int casing, int barrel, int reinforcemen
         double scale = Math.pow(caliber / 75.0, 1.45);
         return Math.max(0.2, 1.0 * scale * (0.7 + profile * 0.15) * (0.8 + barrels * 0.2));
     }
-    double range() { return Math.clamp(45 + barrel * 9 + casing * .065 - caliber * .1, 32, CannonShotProfile.MAX_TRACE_RANGE); }
-    double spread() { return (.022 + caliber / 30000.) / (1 + barrel * .11 + reinforcement * .008 + (rifling ? .55 : 0)); }
+    double range() { return Math.clamp(165 + barrel * 9 + casing * .065 - caliber * .1, 32, CannonShotProfile.MAX_TRACE_RANGE); }
+    double spread() { return .35 * (.022 + caliber / 30000.) / (1 + barrel * .11 + reinforcement * .008 + (rifling ? .55 : 0)); }
     float damage() { return Math.clamp(3 + caliber / 14f + casing / 200f, 3, 40); }
 
     double obstructionRisk() {
@@ -86,7 +94,7 @@ public record CannonDesign(int caliber, int casing, int barrel, int reinforcemen
     long nextShotAt(long now) { return now + interval(); }
 
     int ammoKey() { return caliber * 4096 + casing; }
-    static int ammoKey(ItemStack stack) {
+    public static int ammoKey(ItemStack stack) {
         var data = stack.get(DataComponents.CUSTOM_DATA);
         return data == null ? 0 : data.getUnsafe().getInt("CannonAmmo");
     }

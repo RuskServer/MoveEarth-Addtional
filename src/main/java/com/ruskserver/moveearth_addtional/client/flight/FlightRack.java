@@ -71,15 +71,19 @@ final class FlightRack {
         int reserve = active == null ? status.reserve() : active.reserve();
         var label = active == null ? Component.translatable("flight.moveearth_addtional.hud.all")
                 : Component.literal(active.design().caliber() + " mm  ×" + active.count());
-        String stock = "/ " + reserve;
-        int split = right - font.width(stock) - 5;
-        float scale = Math.min(2f, (width - font.width(stock) - 48f) / font.width("" + loaded));
-        int left = split - Math.round(font.width("" + loaded) * scale);
-        g.drawString(font, stock, split + 5, baseline - 9, 0xffd3dde4, true);
+        String amount = reserve < 0 ? "∞" : Integer.toString(reserve);
+        String primary = loaded < 0 ? amount : Integer.toString(loaded);
+        String stock = loaded < 0 ? "" : "/ " + amount;
+        int split = right - font.width(stock) - (stock.isEmpty() ? 0 : 5);
+        float scale = Math.min(2f, (width - font.width(stock) - 48f) / font.width(primary));
+        int left = split - Math.round(font.width(primary) * scale);
+        if (!stock.isEmpty()) g.drawString(font, stock, split + 5, baseline - 9, 0xffd3dde4, true);
         g.pose().pushPose();
         g.pose().translate(left, baseline - 8 * scale, 0);
         g.pose().scale(scale, scale, 1);
-        g.drawString(font, "" + loaded, 0, 0, loaded == 0 ? MoveEarthUi.DANGER : WHITE, true);
+        int ammoColor = (loaded < 0 ? reserve : loaded) == 0
+                ? (loaded == 0 && reserve != 0 ? MoveEarthUi.GOLD : MoveEarthUi.DANGER) : WHITE;
+        g.drawString(font, primary, 0, 0, ammoColor, true);
         g.pose().popPose();
         g.drawString(font, label, right - font.width(label), baseline - 29, WHITE, true);
         int end = Math.min(left, right - font.width(label)) - 10;

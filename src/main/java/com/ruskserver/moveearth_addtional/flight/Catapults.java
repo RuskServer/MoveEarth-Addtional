@@ -234,6 +234,7 @@ final class Catapults {
         var velocity=deck.velocity.add(front.scale(speed)).add(up.scale(speed*.09));
         if (!LunarShips.setMotion(level,id,velocity,Vec3.ZERO)) return false;
         seat.launchedAt=now;
+        seat.launchAssist=new SteamLaunch.Assist(now,front,deck.velocity.dot(front),speed);
         if (!player.isCreative()) tank.spend(charge);
         var start=snap.toWorld(Vec3.atCenterOf(lock.connector));
         level.playSound(null,BlockPos.containing(start),SoundEvents.FIRE_EXTINGUISH,SoundSource.BLOCKS,1.5f,.62f);

@@ -13,6 +13,10 @@ import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
 import com.ruskserver.moveearth_addtional.plant.PlantService;
 import com.ruskserver.moveearth_addtional.flight.FlightFuel;
 import com.ruskserver.moveearth_addtional.flight.BoosterFuel;
+import com.ruskserver.moveearth_addtional.flight.AmmoStore;
+import com.ruskserver.moveearth_addtional.flight.ShellHoist;
+import com.ruskserver.moveearth_addtional.flight.ChainGunMagazine;
+import com.ruskserver.moveearth_addtional.flight.ChainGunBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import com.ruskserver.moveearth_addtional.s2.S2Permission;
 import com.ruskserver.moveearth_addtional.s2.nation.NationSavedData;
@@ -28,7 +32,6 @@ import com.ruskserver.moveearth_addtional.tracks.TrackBlockEntity;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import com.ruskserver.moveearth_addtional.warehouse.WarehouseSites;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -53,7 +56,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class ShipAssembler {
-    private static final int MAX_SPAN = 32;
+    private static final int MAX_SPAN = 64;
     private static final int UPDATE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE
             | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_MOVE_BY_PISTON;
     private ShipAssembler() {}
@@ -89,14 +92,14 @@ public final class ShipAssembler {
             var state = level.getBlockState(pos);
             if (state.isAir()) continue;
             bounds.encapsulate(pos);
-            if (connected.size() == ShipBlueprint.MAX_BLOCKS || bounds.getXSpan() > MAX_SPAN
+            if (connected.size() == LunarShips.MAX_HULL_BLOCKS || bounds.getXSpan() > MAX_SPAN
                     || bounds.getYSpan() > MAX_SPAN || bounds.getZSpan() > MAX_SPAN) {
-                deny(player, "size", MAX_SPAN, ShipBlueprint.MAX_BLOCKS);
+                deny(player, "size", MAX_SPAN, LunarShips.MAX_HULL_BLOCKS);
                 return;
             }
             connected.put(pos, state);
-            for (var side : Direction.values()) {
-                var neighbor = pos.relative(side);
+            for (var offset : BlockContacts.ALL) {
+                var neighbor = pos.offset(offset);
                 if (visited.add(neighbor)) queue.addLast(neighbor);
             }
         }
@@ -133,13 +136,17 @@ public final class ShipAssembler {
             BlockState state = entry.getValue();
             var local = pos.subtract(min);
             var blockEntity = level.getBlockEntity(pos);
+            boolean transfer = blockEntity instanceof TrackBlockEntity || blockEntity instanceof FlightFuel
+                    || blockEntity instanceof BoosterFuel || blockEntity instanceof AmmoStore
+                    || blockEntity instanceof ShellHoist || blockEntity instanceof ChainGunMagazine;
+            boolean barrel = state.is(ModBlocks.SHIP_CHAIN_GUN.get()) && state.getValue(ChainGunBlock.PART) != 0;
             boolean supportedPart = state.is(ModBlocks.SHIP_ASSEMBLER.get())
                     || ShipyardPalette.allowed(state, ShipyardPaletteSettings.DEFAULT);
             if (!supportedPart || state.is(ModBlocks.DEFENSE_FLAG.get()) || !state.getFluidState().isEmpty()
                     || state.getBlock() instanceof PistonHeadBlock || state.getBlock() instanceof BedBlock
                     || state.getBlock() instanceof PistonBaseBlock || !includesOtherHalf(connected, pos, state)
                     || state.hasBlockEntity() && !(blockEntity instanceof VehicleCoreBlockEntity)
-                        && !(blockEntity instanceof TrackBlockEntity) && !(blockEntity instanceof FlightFuel) && !(blockEntity instanceof BoosterFuel)) {
+                        && !transfer && !barrel) {
                 deny(player, "block", state.getBlock().getName(), pos.toShortString());
                 return;
             }
@@ -150,7 +157,7 @@ public final class ShipAssembler {
                 }
                 core = pos.immutable();
             }
-            if (blockEntity instanceof TrackBlockEntity || blockEntity instanceof FlightFuel || blockEntity instanceof BoosterFuel)
+            if (transfer)
                 blockEntityTags.put(local, blockEntity.saveWithoutMetadata(level.registryAccess()));
             blocks.put(local, state);
         }
@@ -163,16 +170,12 @@ public final class ShipAssembler {
             deny(player, "core");
             return;
         }
-        var blueprint = new ShipBlueprint(record.id(), nation, "Assembly", bounds.getXSpan(), bounds.getYSpan(),
-                bounds.getZSpan(), 0, blocks);
-        if (!blueprint.buildable()) {
-            deny(player, "connected");
-            return;
-        }
+        // The flood fill already guarantees connectivity, and the scan verified a single core.
+        // Direct assembly does not create a shipyard blueprint or use its editor limits.
         if (LunarBodyDensityLimit.review(level, assembler, player) != null) return;
 
         try (var context = ActionContext.push(new ActionSource(player.getUUID(), nation, ActionSource.Kind.ATTRIBUTED))) {
-            move(level, min, core, record, blueprint.blocks(), blockEntityTags);
+            move(level, min, core, record, blocks, blockEntityTags);
         } catch (RuntimeException failure) {
             Moveearth_addtional.LOGGER.error("Could not assemble vehicle {}", record.id(), failure);
             deny(player, "failed");
@@ -255,7 +258,12 @@ public final class ShipAssembler {
             try {
                 restore(level, origin, originalCore, record, cleared, blockEntityTags);
             } finally {
-                LunarShips.remove(level, record.id());
+                VehicleAssemblyGuard.begin(new java.util.HashSet<>(moves.values()));
+                try {
+                    LunarShips.remove(level, record.id());
+                } finally {
+                    VehicleAssemblyGuard.end();
+                }
             }
             throw failure;
         }

@@ -10,6 +10,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, Moveearth_addtional.MODID);
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.flight.AmmoStore>> AMMO_STORE =
+            BLOCK_ENTITIES.register("ammo_store", () -> BlockEntityType.Builder.of(
+                    com.ruskserver.moveearth_addtional.flight.AmmoStore::new, ModBlocks.AMMO_STORE.get(), ModBlocks.READY_AMMO_STORE.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.flight.ShellHoist>> SHELL_HOIST =
+            BLOCK_ENTITIES.register("shell_hoist", () -> BlockEntityType.Builder.of(
+                    com.ruskserver.moveearth_addtional.flight.ShellHoist::new, ModBlocks.SHELL_HOIST.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.ruskserver.moveearth_addtional.flight.AviationLightBlock.Lamp>> AVIATION_LIGHT =
             BLOCK_ENTITIES.register("aviation_light", () -> BlockEntityType.Builder.of(
                     com.ruskserver.moveearth_addtional.flight.AviationLightBlock.Lamp::new, ModBlocks.AVIATION_LIGHT.get()).build(null));

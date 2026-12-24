@@ -1,0 +1,260 @@
+{
+  "variants": {
+    "paint=0,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall1",
+      "y": 0
+    },
+    "paint=0,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall1",
+      "y": 90
+    },
+    "paint=0,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall1",
+      "y": 180
+    },
+    "paint=0,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall1",
+      "y": 270
+    },
+    "paint=1,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall1",
+      "y": 0
+    },
+    "paint=1,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall1",
+      "y": 90
+    },
+    "paint=1,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall1",
+      "y": 180
+    },
+    "paint=1,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall1",
+      "y": 270
+    },
+    "paint=2,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall2",
+      "y": 0
+    },
+    "paint=2,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall2",
+      "y": 90
+    },
+    "paint=2,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall2",
+      "y": 180
+    },
+    "paint=2,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall2",
+      "y": 270
+    },
+    "paint=3,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall3",
+      "y": 0
+    },
+    "paint=3,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall3",
+      "y": 90
+    },
+    "paint=3,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall3",
+      "y": 180
+    },
+    "paint=3,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall3",
+      "y": 270
+    },
+    "paint=4,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall4",
+      "y": 0
+    },
+    "paint=4,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall4",
+      "y": 90
+    },
+    "paint=4,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall4",
+      "y": 180
+    },
+    "paint=4,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall4",
+      "y": 270
+    },
+    "paint=5,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall5",
+      "y": 0
+    },
+    "paint=5,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall5",
+      "y": 90
+    },
+    "paint=5,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall5",
+      "y": 180
+    },
+    "paint=5,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall5",
+      "y": 270
+    },
+    "paint=6,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall6",
+      "y": 0
+    },
+    "paint=6,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall6",
+      "y": 90
+    },
+    "paint=6,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall6",
+      "y": 180
+    },
+    "paint=6,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall6",
+      "y": 270
+    },
+    "paint=7,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall7",
+      "y": 0
+    },
+    "paint=7,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall7",
+      "y": 90
+    },
+    "paint=7,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall7",
+      "y": 180
+    },
+    "paint=7,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall7",
+      "y": 270
+    },
+    "paint=8,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall8",
+      "y": 0
+    },
+    "paint=8,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall8",
+      "y": 90
+    },
+    "paint=8,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall8",
+      "y": 180
+    },
+    "paint=8,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall8",
+      "y": 270
+    },
+    "paint=9,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall9",
+      "y": 0
+    },
+    "paint=9,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall9",
+      "y": 90
+    },
+    "paint=9,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall9",
+      "y": 180
+    },
+    "paint=9,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall9",
+      "y": 270
+    },
+    "paint=10,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall10",
+      "y": 0
+    },
+    "paint=10,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall10",
+      "y": 90
+    },
+    "paint=10,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall10",
+      "y": 180
+    },
+    "paint=10,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall10",
+      "y": 270
+    },
+    "paint=11,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall11",
+      "y": 0
+    },
+    "paint=11,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall11",
+      "y": 90
+    },
+    "paint=11,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall11",
+      "y": 180
+    },
+    "paint=11,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall11",
+      "y": 270
+    },
+    "paint=12,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall12",
+      "y": 0
+    },
+    "paint=12,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall12",
+      "y": 90
+    },
+    "paint=12,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall12",
+      "y": 180
+    },
+    "paint=12,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall12",
+      "y": 270
+    },
+    "paint=13,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall13",
+      "y": 0
+    },
+    "paint=13,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall13",
+      "y": 90
+    },
+    "paint=13,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall13",
+      "y": 180
+    },
+    "paint=13,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall13",
+      "y": 270
+    },
+    "paint=14,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall14",
+      "y": 0
+    },
+    "paint=14,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall14",
+      "y": 90
+    },
+    "paint=14,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall14",
+      "y": 180
+    },
+    "paint=14,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall14",
+      "y": 270
+    },
+    "paint=15,facing=north": {
+      "model": "moveearth_addtional:block/armor_paint/wall15",
+      "y": 0
+    },
+    "paint=15,facing=east": {
+      "model": "moveearth_addtional:block/armor_paint/wall15",
+      "y": 90
+    },
+    "paint=15,facing=south": {
+      "model": "moveearth_addtional:block/armor_paint/wall15",
+      "y": 180
+    },
+    "paint=15,facing=west": {
+      "model": "moveearth_addtional:block/armor_paint/wall15",
+      "y": 270
+    }
+  }
+}

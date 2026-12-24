@@ -135,18 +135,29 @@ public final class BraceData extends SavedData {
         return new Brace.End(BlockPos.of(t.getLong("Pos")),Direction.from3DDataValue(t.getInt("Face")),
                 new Vec3(t.getDouble("X"),t.getDouble("Y"),t.getDouble("Z")));
     }
+    static CompoundTag writeBrace(Brace brace) {
+        var t = new CompoundTag();
+        t.put("A",write(brace.a())); t.put("B",write(brace.b()));
+        t.putBoolean("Steel",brace.steel());
+        if (brace.branch()) {
+            t.put("Far",write(brace.far()));
+            t.putInt("Step",brace.step());
+        }
+        return t;
+    }
+
+    static Brace readBrace(CompoundTag n) {
+        return new Brace(read(n.getCompound("A")),read(n.getCompound("B")),n.getBoolean("Steel"),
+                n.contains("Far")?read(n.getCompound("Far")):null,n.getInt("Step"));
+    }
+
     @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         var arr = new ListTag();
         for (var l : links) {
-            var t = new CompoundTag();
-            t.put("A",write(l.brace.a())); t.put("B",write(l.brace.b()));
-            if (l.brace.branch()) {
-                t.put("Far",write(l.brace.far()));
-                t.putInt("Step",l.brace.step());
-            }
+            var t = writeBrace(l.brace);
             t.putString("First",l.first); t.putString("Second",l.second);
             if (l.ship != null) t.putUUID("Ship",l.ship);
-            t.putBoolean("Steel",l.brace.steel()); t.putBoolean("Paid",l.paid);
+            t.putBoolean("Paid",l.paid);
             arr.add(t);
         }
         tag.put("Links",arr);
@@ -156,8 +167,7 @@ public final class BraceData extends SavedData {
         var data = new BraceData();
         for (var entry : t.getList("Links",Tag.TAG_COMPOUND)) {
             var n = (CompoundTag)entry;
-            var b = new Brace(read(n.getCompound("A")),read(n.getCompound("B")),n.getBoolean("Steel"),
-                    n.contains("Far")?read(n.getCompound("Far")):null,n.getInt("Step"));
+            var b = readBrace(n);
             if (b.fits()) data.add(new Link(b,n.hasUUID("Ship") ? n.getUUID("Ship") : null,
                     n.getString("First"),n.getString("Second"),n.getBoolean("Paid")));
         }

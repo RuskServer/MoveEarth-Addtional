@@ -21,6 +21,7 @@ public final class CannonBlockRenderer implements BlockEntityRenderer<ChainGunMa
 
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlockEntities.SHELL_HOIST.get(), ShellHoistRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CHAIN_GUN.get(), CannonBlockRenderer::new);
     }
 

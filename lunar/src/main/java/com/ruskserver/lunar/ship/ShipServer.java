@@ -47,6 +47,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = LunarMod.ID)
 public final class ShipServer {
+    static final Map<ServerLevel, Double> HORIZONTAL_LIMITS = new IdentityHashMap<>();
     private static final Map<ServerLevel, List<ServerShip>> SHIPS = new IdentityHashMap<>();
     private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
     private static ExecutorService workers;
@@ -99,6 +100,7 @@ public final class ShipServer {
         for (var ship : component) {
             if (!ships(level).remove(ship)) continue;
             ship.checkpoint();
+            if(ship.save!=null) ship.save.distant.remember(ship.save,ship);
             ship.circuit.detach();
             forget(level, ship);
         }
@@ -342,6 +344,7 @@ public final class ShipServer {
         }
         var data = LunarShipData.get(level);
         if (!level.dimension().equals(ShipyardCircuit.DIMENSION)) ShipResidency.of(level).tick(level, data);
+        if (!level.dimension().equals(ShipyardCircuit.DIMENSION)) data.distant.tick(level,data);
         if (ships(level).isEmpty()) return;
         var waitingForJoint = ShipJoints.waitingForPhysics(data, ships(level));
         var inputs = new LinkedHashMap<ServerShip, ServerShip.PhysicsInput>();
@@ -477,7 +480,7 @@ public final class ShipServer {
             if (job == null) continue;
             if (readyJobs == null) readyJobs = new IdentityHashMap<>();
             if (!readyJobs.computeIfAbsent(job, java.util.concurrent.CompletableFuture::isDone)) continue;
-            Ship.Transit transit = ship.advance();
+            Ship.Transit transit = ship.advance(HORIZONTAL_LIMITS.get(level));
             if (transit == null) continue;
             if (advanced == null) {
                 advanced = new ArrayList<>();
@@ -530,6 +533,7 @@ public final class ShipServer {
     public static void unload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
             ShipResidency.close(level);
+            HORIZONTAL_LIMITS.remove(level);
             var removed = SHIPS.remove(level);
             if (removed != null) for (ServerShip ship : removed) {
                 if (ship.save == null) ship.destroy();
@@ -559,6 +563,7 @@ public final class ShipServer {
     @SubscribeEvent
     public static void stop(ServerStoppedEvent event) {
         SHIPS.values().forEach(ships -> ships.forEach(ship -> ship.circuit.detach()));
+        HORIZONTAL_LIMITS.clear();
         SHIPS.clear();
         if (workers != null) {
             workers.shutdown();
@@ -611,8 +616,7 @@ public final class ShipServer {
             var packets = new ArrayList<ShipPackets.Frame>();
             for (var ship : ships) {
                 boolean tracked = ship.sentLayouts.containsKey(player);
-                int distance = range + (tracked ? ShipResidency.HYSTERESIS_CHUNKS : 0);
-                if (ShipResidency.nearby(player, ship.pose.worldBounds(ship.layout.bounds()), distance)
+                if (ShipResidency.nearby(player, ship.pose.worldBounds(ship.layout.bounds()), range, tracked)
                     || player.getVehicle() != null
                         && ship.circuit.identity().equals(ShipyardCircuit.identityAt(level, player.getVehicle().blockPosition()))) {
                     packets.add(frames.computeIfAbsent(ship, body -> frames(level, body)).forPlayer(player));

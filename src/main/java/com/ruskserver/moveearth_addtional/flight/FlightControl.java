@@ -423,10 +423,25 @@ public final class FlightControl implements LunarForceController {
         double forwardSpeed = velocity.dot(front);
         float incidence = AircraftControls.incidence(forwardSpeed, velocity.dot(up));
         double yawError = Mth.wrapDegrees(seat.heading - Math.toDegrees(Math.atan2(-front.x, front.z)));
-        int move = axis(controls, FORWARD, BACK);
+        boolean cruise = !plane && (controls & (FORWARD | BACK)) == (FORWARD | BACK);
+        int move = cruise ? 1 : axis(controls, FORWARD, BACK);
+        boolean manual = !plane && !cruise && move != 0;
         int vertical = axis(controls, ASCEND, DESCEND);
         int roll = axis(controls, ROLL_RIGHT, ROLL_LEFT);
         boolean braking = plane && (controls & ASCEND) != 0;
+        var assist = seat.launchAssist;
+        if (assist != null) {
+            long now = frame.level().getGameTime();
+            double along = velocity.dot(assist.direction());
+            if (!occupied || braking || move < 0 || now - assist.start() > SteamLaunch.Assist.TICKS
+                    || along <= assist.deckSpeed() || front.dot(assist.direction()) < .7
+                    || Moorings.locked(frame.level(),frame.id()) || Catapults.locked(frame.level(),frame.id())) {
+                seat.launchAssist = null;
+            } else {
+                double acceleration = assist.acceleration(now, along);
+                if (acceleration > 0) sink.apply(frame.localCenterOfMass(), assist.direction().scale(frame.mass() * acceleration));
+            }
+        }
         if (plane) {
             pilot.aircraft.updateThrottle(move, powered && occupied && frame.level().getGameTime() - seat.lastInput <= 8);
             seat.targetBank = pilot.aircraft.bank(roll, yawError, settings);
@@ -447,7 +462,8 @@ public final class FlightControl implements LunarForceController {
                     climbing || boost.burning() > 0, recovery);
             double climb = climbing ? (vertical != 0 ? vertical * 3.0 : pathClimb)
                     : Math.clamp((seat.targetAltitude - center.y) * .85, -3, 3);
-            var acceleration = FlightDrag.horizontalCommand(front, velocity, move * HORIZONTAL_SPEED);
+            var acceleration = manual ? FlightDrag.lateralCorrection(front, velocity)
+                    : FlightDrag.horizontalCommand(front, velocity, move * HORIZONTAL_SPEED);
             double verticalAcceleration = Math.clamp((climb - velocity.y) * 2.0, -5, 7);
             Vec3 steering = acceleration.add(0, verticalAcceleration, 0);
             if (boost.force().lengthSqr() > 1e-6) {
@@ -495,6 +511,7 @@ public final class FlightControl implements LunarForceController {
         var jets = new ArrayList<FlightAllocator.Jet>(engineCount);
         var steamEngines = pilot.steamEngines;
         double lift = 0;
+        double driveLimit = 0;
         double nominalThrust = 0;
         int steamCount = 0;
         boolean fuelLimited = false;
@@ -515,10 +532,16 @@ public final class FlightControl implements LunarForceController {
                 available = nominal;
             }
             if (powered && creative) available = nominal;
+            if (manual && engine.exhaust() == (move > 0 ? facing.getOpposite() : facing)) {
+                driveLimit += available * engine.response().maneuverFraction;
+            }
             fuelLimited |= powered && available < nominal;
             jets.add(new FlightAllocator.Jet(vector(pose.toWorld(engine.nozzle())), vector(direction), available, engine.response()));
             lift += Math.max(0, direction.y) * jets.get(i).available();
             nominalThrust += nominal;
+        }
+        if (manual) {
+            steeringForce = steeringForce.add(new Vec3(front.x, 0, front.z).scale(move * driveLimit));
         }
         double[] outputs = plane ? pilot.aircraft.outputs(jets, front, braking)
                 : seat.allocator.fly(jets, vector(center), support,
@@ -535,6 +558,7 @@ public final class FlightControl implements LunarForceController {
         }
         double solidFraction = solidRequired == 0 ? 1 : Math.min(1, solidAvailable / solidRequired);
         double aircraftDrive = 0;
+        Vec3 largeDrive = Vec3.ZERO;
         double usage = 0;
         double steamPressure = 0;
         pilot.steamReserve = false;
@@ -554,11 +578,24 @@ public final class FlightControl implements LunarForceController {
             steamThrust |= steamEngines[i] != null;
             var jet = jets.get(i);
             if (plane) aircraftDrive += output;
-            airframe.engine(engine.mounts(), engine.mountCenter(), engine.nozzle(), fromVector(jet.direction()).scale(output));
+            Vec3 thrust = fromVector(jet.direction()).scale(output);
+            if (engine.response() == FlightAllocator.Response.LARGE && engine.exhaust().getAxis().isHorizontal()) {
+                largeDrive = largeDrive.add(thrust);
+            }
+            boolean small = engine.response() == FlightAllocator.Response.SMALL;
+            BlockPos outlet = small ? engine.cell() : engine.cell().relative(engine.exhaust());
+            double aperture = engine.response() == FlightAllocator.Response.LARGE ? 9 : 1;
+            airframe.exhaust(outlet, engine.exhaust(), aperture * Math.min(1, output / jet.available()));
+            airframe.engine(engine.mounts(), engine.mountCenter(), engine.nozzle(), thrust);
             if (exhaust != null) {
                 int strength = (int) Math.round(output / engine.maxThrust() * 255);
                 if (strength >= 4) exhaust.add(new FlightVisualPackets.Jet(engine.cell(), engine.exhaust(), strength, false));
             }
+        }
+        if (!frame.grounded() && largeDrive.lengthSqr() > 0 && velocity.horizontalDistanceSqr() > 400) {
+            // Applying at the center preserves the allocator's attitude torque and vertical lift.
+            double driveMultiplier = plane ? 1 + FlightDrag.cruiseAssist(1, forwardSpeed) : 1;
+            sink.apply(frame.localCenterOfMass(), FlightDrag.largeDriveLoss(velocity, largeDrive.scale(driveMultiplier)));
         }
         if (aircraftDrive > 0) {
             // AircraftControls only drives forward nozzles. Quadratic drag needs 4x drive

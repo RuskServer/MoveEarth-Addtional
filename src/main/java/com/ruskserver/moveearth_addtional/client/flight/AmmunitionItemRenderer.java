@@ -67,18 +67,24 @@ public final class AmmunitionItemRenderer extends BlockEntityWithoutLevelRendere
         pose.mulPose(Axis.YP.rotationDegrees(10));
         pose.scale(scale,scale,scale);
         pose.translate(-mesh.center,0,0);
+        drawMesh(mesh,pose,buffers,light,overlay,true);
+        pose.popPose();
+    }
+
+    static void drawMesh(AmmunitionPreviewModel.Mesh mesh, PoseStack pose, MultiBufferSource buffers,
+                         int light, int overlay, boolean itemShading) {
         var matrix = pose.last();
         var vertices = buffers.getBuffer(LAYER);
         for (var face : mesh.surface) {
             var n = face.normal();
+            int shade = itemShading ? face.shade() : 255;
             for (int i=0; i<4; i++) {
                 var p = face.points()[i];
                 vertices.addVertex(matrix,(float)p.x,(float)p.y,(float)p.z)
-                        .setColor(face.shade(),face.shade(),face.shade(),255)
+                        .setColor(shade,shade,shade,255)
                         .setUv(face.u(i),AmmunitionPreviewModel.Panel.v(i))
                         .setOverlay(overlay).setLight(light).setNormal(matrix,(float)n.x,(float)n.y,(float)n.z);
             }
         }
-        pose.popPose();
     }
 }

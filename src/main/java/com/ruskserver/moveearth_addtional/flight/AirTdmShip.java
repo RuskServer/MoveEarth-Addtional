@@ -28,6 +28,7 @@ record AirTdmShip(ShipCapture capture, BlockPos cockpit, UUID original, List<Bra
             var tag = tile.saveWithoutMetadata(level.registryAccess());
             if (tile instanceof ChainGunMagazine) {
                 tag.remove("NextShot");
+                tag.remove("LegacyReserve");
                 tag.putInt("Rounds", 1);
             }
             if (tile instanceof FlightFuel) tag.remove("EngineDisabled");

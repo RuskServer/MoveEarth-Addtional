@@ -10,7 +10,6 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
 
 import java.nio.ByteBuffer;
 
@@ -86,12 +85,10 @@ final class ShipLightVolume {
                 GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
                 GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
                 GL11.glTexParameteri(GL12.GL_TEXTURE_3D, GL12.GL_TEXTURE_WRAP_R, GL12.GL_CLAMP_TO_EDGE);
-                GL12.glTexImage3D(GL12.GL_TEXTURE_3D, 0, GL30.GL_RG8, SIZE_X, SIZE_Y, SIZE_Z,
-                        0, GL30.GL_RG, GL11.GL_UNSIGNED_BYTE, uploadBuffer);
+                LightVolumeUpload.upload(true, SIZE_X, SIZE_Y, SIZE_Z, uploadBuffer);
             } else {
                 GL11.glBindTexture(GL12.GL_TEXTURE_3D, textureId);
-                GL12.glTexSubImage3D(GL12.GL_TEXTURE_3D, 0, 0, 0, 0, SIZE_X, SIZE_Y, SIZE_Z,
-                        GL30.GL_RG, GL11.GL_UNSIGNED_BYTE, uploadBuffer);
+                LightVolumeUpload.upload(false, SIZE_X, SIZE_Y, SIZE_Z, uploadBuffer);
             }
         } finally {
             GL11.glBindTexture(GL12.GL_TEXTURE_3D, previous);

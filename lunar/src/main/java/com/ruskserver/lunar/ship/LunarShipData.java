@@ -35,6 +35,8 @@ final class LunarShipData extends SavedData {
         }
     }
 
+    final DistantShips distant = new DistantShips();
+    final Map<Integer,long[]> outlines = new LinkedHashMap<>();
     private final Map<UUID, Joint> joints = new LinkedHashMap<>();
     private final Map<Integer, SavedShip> ships = new LinkedHashMap<>();
 
@@ -63,6 +65,7 @@ final class LunarShipData extends SavedData {
 
     void setShip(int slot, SavedShip ship) {
         SavedShip previous = ship == null ? ships.remove(slot) : ships.put(slot, ship);
+        if (ship==null || previous!=null && !previous.identity().equals(ship.identity())) outlines.remove(slot);
         if (ship == null && previous != null) joints.values().removeIf(joint -> joint.connects(previous.identity()));
         if (!Objects.equals(previous, ship)) setDirty();
     }
@@ -101,6 +104,8 @@ final class LunarShipData extends SavedData {
                     throw new IllegalArgumentException("Invalid Lunar ship slot " + slot);
                 }
                 result.ships.put(slot, readShip(entry, version, slot));
+                var outline=entry.getLongArray("outline");
+                if (outline.length>0 && outline.length<=ShipLayout.MAX_STATES) result.outlines.put(slot,outline);
             }
         } else {
             throw new IllegalArgumentException("Unrecognized Lunar ship save");
@@ -179,7 +184,12 @@ final class LunarShipData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider lookup) {
         var entries = new ListTag();
-        for (SavedShip ship : ships.values()) entries.add(writeShip(ship));
+        for (SavedShip ship : ships.values()) {
+            var entry=writeShip(ship);
+            var outline=outlines.get(ship.slot());
+            if(outline!=null) entry.putLongArray("outline",outline);
+            entries.add(entry);
+        }
         tag.putInt("version", 3);
         tag.put("ships", entries);
         var links = new ListTag();

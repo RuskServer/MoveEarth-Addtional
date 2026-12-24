@@ -28,6 +28,7 @@ public final class FlightSeat extends Entity {
     float pitch;
     double targetBank;
     int controls;
+    SteamLaunch.Assist launchAssist;
     long launchedAt = Long.MIN_VALUE;
     private int flashTick = -100;
     public void launchFlash() { flashTick = tickCount; }

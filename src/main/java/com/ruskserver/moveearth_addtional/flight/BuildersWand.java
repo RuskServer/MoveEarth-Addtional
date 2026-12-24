@@ -5,6 +5,7 @@ import com.ruskserver.moveearth_addtional.block.*;
 import com.ruskserver.moveearth_addtional.compat.vehicle.VehicleSpace;
 import com.ruskserver.moveearth_addtional.s2.provenance.ActionContext;
 import com.ruskserver.moveearth_addtional.s2.territory.TerritoryPlacementAccess;
+import com.ruskserver.moveearth_addtional.shipyard.BlockContacts;
 import com.ruskserver.moveearth_addtional.shipyard.ShipyardService;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
 import java.util.*;
@@ -37,12 +38,17 @@ public final class BuildersWand extends Item {
         var queue=new ArrayDeque<BlockPos>();
         var seen=new HashSet<BlockPos>();
         var result=new ArrayList<BlockPos>();
+        var offsets=BlockContacts.inPlane(face);
         queue.add(root);
+        seen.add(root);
         while (!queue.isEmpty() && result.size()<LIMIT) {
             var cell=queue.remove();
-            if (!seen.add(cell) || !matches.test(cell)) continue;
+            if (!matches.test(cell)) continue;
             result.add(cell);
-            for (var d:Direction.values()) if (d.getAxis()!=face.getAxis()) queue.add(cell.relative(d));
+            for (var offset:offsets) {
+                var next=cell.offset(offset);
+                if (seen.add(next)) queue.add(next);
+            }
         }
         return result;
     }

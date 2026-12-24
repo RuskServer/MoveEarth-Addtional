@@ -14,6 +14,19 @@ public final class SteamLaunch {
         return 2 * Math.sqrt(work / (Math.max(1,mass) + work / (90 * 90)));
     }
 
+    // Retain the deck-relative launch speed against initial drag without adding a second kick.
+    record Assist(long start, net.minecraft.world.phys.Vec3 direction, double deckSpeed, double speed) {
+        static final int TICKS = 15;
+
+        double acceleration(long now, double forwardSpeed) {
+            long age = now - start;
+            double relative = forwardSpeed - deckSpeed;
+            if (age < 1 || age > TICKS || relative <= 0 || relative >= speed) return 0;
+            double remaining = (TICKS + 1 - age) / (double) TICKS;
+            return Math.min((speed - relative) * 20, speed * remaining);
+        }
+    }
+
     private boolean blocked;
     void obstructed() {
         blocked=true;

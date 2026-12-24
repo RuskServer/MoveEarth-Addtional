@@ -78,12 +78,6 @@ final class CannonMesh {
                 box(x, x + bolt, .20 * scaleH, .20 * scaleH + bolt, seam, outer, Material.EDGE);
             }
         }
-        if (d.feed() != 0) {
-            double side = halfWidth * 1.45 + .08;
-            box(chamber * .22, collar - .10, axis - .14, top - .10, -side, -halfWidth, Material.DARK);
-            box(chamber * .32, collar - .18, axis - .07, top - .17, -side - .036, -side,
-                    d.feed() == 1 ? Material.BRASS : Material.ARMOR);
-        }
 
         double radius = (.106 + d.caliber() * .00228) * (.97 + .0017 * d.reinforcement());
         double front = length;

@@ -505,6 +505,13 @@ public final class LunarShipService {
         return true;
     }
 
+    public static void setHorizontalLimit(ServerLevel level, double radius) {
+        requireServerThread(level);
+        if (!Double.isFinite(radius) || radius < 0) throw new IllegalArgumentException("Invalid radius");
+        if (radius == 0) ShipServer.HORIZONTAL_LIMITS.remove(level);
+        else ShipServer.HORIZONTAL_LIMITS.put(level, radius);
+    }
+
     public static boolean setMotion(ServerLevel level, UUID id, Vec3 velocity, Vec3 angularVelocity) {
         requireServerThread(level);
         ShipServer.commit(level);

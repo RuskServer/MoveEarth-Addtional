@@ -8,6 +8,18 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SteamLaunchTest {
+    @Test void launchAssistFadesAndDoesNotStackWithCarrierMotionOrOverspeed() {
+        var assist = new SteamLaunch.Assist(30,new Vec3(0,0,1),10,60);
+        assertEquals(0,assist.acceleration(30,20));
+        assertEquals(60,assist.acceleration(31,40));
+        assertEquals(4,assist.acceleration(45,40));
+        assertEquals(0,assist.acceleration(46,40));
+        assertEquals(0,assist.acceleration(31,10));
+        assertEquals(0,assist.acceleration(31,70));
+        assertEquals(0,assist.acceleration(31,75));
+        assertEquals(10,assist.acceleration(31,69.5));
+    }
+
     @Test void longestRunwayUsesFullTankRange() {
         int rails=SteamLaunch.MAX_RAILS;
         assertEquals(128,rails);

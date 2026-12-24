@@ -44,10 +44,14 @@ public final class FlightGunImpacts {
     private static final Map<ServerLevel, List<Impact>> PENDING = new IdentityHashMap<>();
     private static final Map<ServerLevel, LinkedHashMap<Target, Damage>> DAMAGE = new IdentityHashMap<>();
 
+    private record Flash(long tick, Vec3 point, Vec3 end, Ricochet bounce) {}
+    private static final Map<ServerLevel, List<Flash>> FLASHES = new IdentityHashMap<>();
+
     private record Target(BlockPos cell, UUID hull) {}
     private record Impact(UUID pilot, Target target, BlockPos worldCell, BlockState original, BlockWear wear, Direction face,
-                          boolean automatedTerrain, AmmunitionDesign.Kind kind, Vec3 ray, CannonEffectPackets.CannonImpact fx) {}
+                          boolean automatedTerrain, AmmunitionDesign.Kind kind, Vec3 ray, CannonEffectPackets.CannonImpact fx, Ricochet bounce) {}
     private static final class Outcome {
+        ArrayList<AmmoCookoff> blasts;
         int broken;
         double extent;
         boolean machinery;
@@ -57,23 +61,29 @@ public final class FlightGunImpacts {
     private FlightGunImpacts() {}
 
     static void queueBurst(ServerLevel level, ServerPlayer pilot, BlockPos cell, UUID hull, Vec3 worldPoint) {
-        queue(level, pilot, cell, hull, worldPoint, BlockWear.MALFUNCTION, null, false,null,null,null);
+        queue(level, pilot, cell, hull, worldPoint, BlockWear.MALFUNCTION, null, false,null,null,null,null);
     }
 
     static void queue(ServerLevel level, ServerPlayer pilot, BlockPos cell, UUID hull, Vec3 worldPoint,
                       BlockWear wear, Direction face, boolean automatedTerrain,
-                      AmmunitionDesign.Kind kind, Vec3 ray, CannonEffectPackets.CannonImpact fx) {
+                      AmmunitionDesign.Kind kind, Vec3 ray, CannonEffectPackets.CannonImpact fx, Ricochet bounce) {
         if (RealPlayers.real(pilot) == null || pilot.isSpectator() || !level.hasChunkAt(cell)) return;
         if (AirTdm.arena(level) && wear != BlockWear.MALFUNCTION && !AirTdm.mayHitHull(pilot, hull)) return;
         var state = level.getBlockState(cell);
         if (state.isAir()) return;
         PENDING.computeIfAbsent(level, ignored -> new ArrayList<>())
-                .add(new Impact(pilot.getUUID(), new Target(cell.immutable(), hull), BlockPos.containing(worldPoint), state, wear, face, automatedTerrain,kind,ray,fx));
+                .add(new Impact(pilot.getUUID(), new Target(cell.immutable(), hull), BlockPos.containing(worldPoint), state, wear, face, automatedTerrain,kind,ray,fx,bounce));
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void finish(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
+        var flashes = FLASHES.get(level);
+        if (flashes != null) flashes.removeIf(flash -> {
+            if (level.getGameTime() < flash.tick()) return false;
+            CannonEffectBroadcast.ricochet(level,flash.point(),flash.end(),flash.bounce());
+            return true;
+        });
         var impacts = PENDING.remove(level);
         var damage = DAMAGE.get(level);
         if (impacts == null && damage == null) return;
@@ -95,6 +105,7 @@ public final class FlightGunImpacts {
     public static void unload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
             PENDING.remove(level);
+            FLASHES.remove(level);
             DAMAGE.remove(level);
         }
     }
@@ -106,6 +117,21 @@ public final class FlightGunImpacts {
         var result = new Outcome();
         BlockWear.Strike hit = (cell,points) -> strike(level,pilot,impact,damage,now,cell,points,result);
         var primary = hit.hit(center,impact.wear().direct());
+        if (impact.bounce() != null && (primary == Result.DAMAGED || primary == Result.BROKEN)) {
+            var bounce = impact.bounce();
+            var point = impact.fx().position();
+            // Clear the 1/8-block collision steps on a visually smooth ramp.
+            double clearance = impact.original().getBlock() instanceof ArmorShapes.Ramp ? .09 : .002;
+            var start = point.add(bounce.normal().scale(clearance));
+            int delay = impact.fx().delayMillis();
+            var volley = new CannonVolley(level,pilot,delay);
+            var end = CannonBallistics.trace(level,pilot,bounce.design(),impact.kind(),start,bounce.direction(),
+                    volley,bounce.selected(),bounce.range());
+            effects.addAll(volley.impacts);
+            int ticks = Math.round(delay / 50f);
+            if (ticks == 0) CannonEffectBroadcast.ricochet(level,point,end,bounce);
+            else FLASHES.computeIfAbsent(level, ignored -> new ArrayList<>()).add(new Flash(now+ticks,point,end,bounce));
+        }
         boolean burst = impact.kind()==AmmunitionDesign.Kind.BURST;
         if (primary==Result.BROKEN) {
             if (impact.wear().piercing() && impact.face()!=null && impact.ray()!=null && impact.fx()!=null) {
@@ -115,8 +141,23 @@ public final class FlightGunImpacts {
         } else if (primary==Result.DAMAGED && burst && impact.wear().radius()>=1) {
             impact.wear().spread(center,impact.face(),true,hit);
         }
+        if (result.blasts != null) {
+            // Secondary hits retain the original shooter, hull, protection and break checks.
+            for (int i = 0; i < result.blasts.size(); i++) {
+                var blast = result.blasts.get(i);
+                blast.effects(level);
+                blast.spread((cell, points) -> {
+                    if (!level.hasChunkAt(cell) || level.isOutsideBuildHeight(cell)) return Result.STOP;
+                    var state = level.getBlockState(cell);
+                    boolean armor = state.hasProperty(ArmorShapes.PAINT) || state.is(ModBlocks.STEEL_ARMOR.get())
+                            || state.is(ModBlocks.STEEL_ARMOR_DESERT.get()) || state.is(ModBlocks.STEEL_ARMOR_FOREST.get());
+                    var status = hit.hit(cell, armor ? Math.max(1, points / 4) : points);
+                    return armor ? Result.STOP : status;
+                });
+            }
+        }
         if (impact.fx()==null || primary==Result.AIR) return;
-        var type = primary==Result.BROKEN ? (burst ? HitEffect.BLAST :
+        var type = impact.bounce()!=null ? HitEffect.DEFLECT : primary==Result.BROKEN ? (burst ? HitEffect.BLAST :
                 impact.wear().piercing() ? HitEffect.PIERCE : HitEffect.BREACH)
                 : primary==Result.DAMAGED && burst ? HitEffect.SURFACE : HitEffect.DEFLECT;
         effects.add(impact.fx().resolved(type,result.broken,result.extent,result.machinery));
@@ -152,7 +193,8 @@ public final class FlightGunImpacts {
         if (primary && state != impact.original()) return Result.STOP;
         if (state.isAir()) return Result.AIR;
         // Never fan out into arbitrary inventories, territory infrastructure or another ship.
-        if ((!primary && ((state.hasBlockEntity() && !(hull!=null && machinery(state))
+        boolean ammo = state.getBlock() instanceof AmmoStoreBlock || state.getBlock() instanceof ShellHoistBlock;
+        if ((!primary && ((state.hasBlockEntity() && !ammo && !(hull!=null && machinery(state))
                 && !(AirTdm.arena(level) && state.is(ModBlocks.SHIP_COCKPIT.get()))) || !state.getFluidState().isEmpty()))
                 || state.is(ModBlocks.VEHICLE_CORE.get()) || state.is(ModBlocks.PRISON_INTAKE.get())
                 || !Objects.equals(hull, LunarShips.shipAtBacking(level, pos).orElse(null))) return Result.STOP;
@@ -199,7 +241,23 @@ public final class FlightGunImpacts {
             if (!WorldMutationGuard.allowsMutation(level, pos, replacement)) return Result.STOP;
             var broken = NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, pilot));
             if (broken.isCanceled() || level.getBlockState(pos) != state) return Result.STOP;
-            if (!level.destroyBlock(pos, false, pilot)) return Result.STOP;
+            var sourceBlock = ammo && (result.blasts == null || result.blasts.size() < AmmoCookoff.LIMIT)
+                    ? level.getBlockEntity(pos) : null;
+            var blast = AmmoCookoff.roll(level, sourceBlock, world);
+            if (blast != null) {
+                if (sourceBlock instanceof AmmoStore store) store.detonating = true;
+                if (sourceBlock instanceof ShellHoist lift) lift.detonating = true;
+            }
+            try {
+                if (!level.destroyBlock(pos, false, pilot)) return Result.STOP;
+            } finally {
+                if (sourceBlock instanceof AmmoStore store) store.detonating = false;
+                if (sourceBlock instanceof ShellHoist lift) lift.detonating = false;
+            }
+            if (blast != null) {
+                if (result.blasts == null) result.blasts = new ArrayList<>();
+                result.blasts.add(blast);
+            }
         }
         result.broken++;
         result.extent=Math.max(result.extent,Math.sqrt(pos.distSqr(impact.target().cell())));

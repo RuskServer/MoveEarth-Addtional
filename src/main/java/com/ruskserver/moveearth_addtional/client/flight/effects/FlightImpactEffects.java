@@ -125,6 +125,9 @@ public final class FlightImpactEffects {
             if (started && hull==null) continue;
             burst.startAt(position, normal);
             if (started) continue;
+            if (impact.effect()==HitEffect.BLAST && time-burst.start < 250
+                    && (impact.caliber() >= 150 || impact.broken() >= 12 || burst.flashRadius >= 5))
+                PressureEffects.blast(activeLevel, position, Math.max(6, burst.flashRadius*1.6));
             if (soundBudget > 0 && time - burst.start < 250 && camera.distanceToSqr(position) < 64 * 64) {
                 float pitch = (float) (1.02 - burst.force * .22 + activeLevel.random.nextDouble() * .04 - .02);
                 if (impact.effect()!=HitEffect.DEFLECT && impact.effect()!=HitEffect.ENTITY)

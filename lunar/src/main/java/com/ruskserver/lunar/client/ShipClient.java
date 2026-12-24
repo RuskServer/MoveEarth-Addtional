@@ -3,6 +3,7 @@ package com.ruskserver.lunar.client;
 import com.ruskserver.lunar.api.ShipTransform;
 import com.ruskserver.lunar.api.LunarConnectedRenderState;
 import com.ruskserver.lunar.api.LunarPositionedModel;
+import com.ruskserver.lunar.LunarConfig;
 import com.ruskserver.lunar.LunarMod;
 import com.ruskserver.lunar.network.ShipPackets;
 import com.ruskserver.lunar.ship.Ship;
@@ -98,6 +99,11 @@ public final class ShipClient {
     private static final class StaticHullVbo {
         private VertexBuffer buffer;
         private boolean empty;
+        private final int step;
+        private final ShipLayout source;
+
+        StaticHullVbo() { this(null,1); }
+        StaticHullVbo(ShipLayout source,int step) { this.source=source; this.step=step; }
 
         void draw(PoseStack stack, RenderType layer, int light, Vec3 cameraPos, List<RenderBlock> blocks) {
             if (empty) return;
@@ -144,19 +150,11 @@ public final class ShipClient {
             var identity = new PoseStack();
             var position = new Vector3f();
             var normal = new Vector3f();
-            boolean hasVertices = false;
-            for (var entry : blocks) {
+            if (source!=null) HullShell.emit(source.blocks(),step,builder);
+            else for (var entry : blocks) {
                 var mesh = entry.mesh();
                 if (mesh == null) continue;
                 mesh.draw(identity.last(), entry.pos(), builder, 0, entry.hiddenFaces(), position, normal);
-                hasVertices = true;
-            }
-            if (!hasVertices) {
-                empty = true;
-                var unused = builder.build();
-                if (unused != null) unused.close();
-                close();
-                return;
             }
             var meshData = builder.build();
             if (meshData == null) {
@@ -187,6 +185,23 @@ public final class ShipClient {
         AimingView rendered;
         int renderedAt;
         HullRenderCache renderCache;
+        final java.util.Map<Integer,StaticHullVbo> shells=new java.util.HashMap<>();
+        long shellVersion=-1;
+
+        void closeMeshes() {
+            if(renderCache!=null) renderCache.close();
+            renderCache=null;
+            shells.values().forEach(StaticHullVbo::close);
+            shells.clear();
+        }
+
+        StaticHullVbo shell(int step) {
+            if(shellVersion!=ShipBlockMeshes.resourceVersion()) {
+                closeMeshes();
+                shellVersion=ShipBlockMeshes.resourceVersion();
+            }
+            return shells.computeIfAbsent(step,n->new StaticHullVbo(current.layout(),n));
+        }
 
         AimingView view(float partial) {
             float fraction = Math.clamp(partial, 0, 1);
@@ -339,6 +354,73 @@ public final class ShipClient {
                 ship.current.layout().blocks());
     }
 
+    // Display-only ships are intentionally absent from SHIPS, ray casts, collisions and block entities.
+    private static final Map<Integer,FarHull> FAR=new java.util.HashMap<>();
+    private static final class FarHull {
+        final ShipLayout layout;
+        final long[] corners;
+        final Map<Integer,StaticHullVbo> meshes=new java.util.HashMap<>();
+        long version=ShipBlockMeshes.resourceVersion(), tick;
+        Ship.Pose previous,pose;
+        FarHull(long[] corners) {
+            this.corners=corners;
+            var cells=new java.util.HashMap<BlockPos,BlockState>();
+            for(long point:corners) cells.put(BlockPos.of(point),net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState());
+            layout=ShipLayout.of(cells);
+        }
+        void close() { meshes.values().forEach(StaticHullVbo::close); meshes.clear(); }
+    }
+
+    public static void distant(ShipPackets.Silhouette packet) {
+        var active=Minecraft.getInstance().level;
+        updateLevel(active);
+        if(active==null || !packet.dimension().equals(active.dimension().location())) return;
+        var ship=FAR.get(packet.slot());
+        if(packet.pose()==null) {
+            if(ship!=null) ship.close();
+            FAR.remove(packet.slot());
+            return;
+        }
+        if(packet.corners().length>0 && (ship==null || !java.util.Arrays.equals(packet.corners(),ship.corners))) {
+            if(ship!=null) ship.close();
+            ship=new FarHull(packet.corners());
+            FAR.put(packet.slot(),ship);
+        }
+        if(ship==null) return;
+        ship.previous=ship.pose==null?packet.pose():ship.pose;
+        ship.pose=packet.pose();
+        ship.tick=active.getGameTime();
+    }
+
+    private static void drawDistant(RenderLevelStageEvent event,float partial) {
+        if(level==null || LunarShaders.shipHull()==null) return;
+        var camera=event.getCamera().getPosition();
+        var stack=event.getPoseStack();
+        var it=FAR.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            var hull=entry.getValue();
+            long age=level.getGameTime()-hull.tick;
+            if(age>120) { hull.close(); it.remove(); continue; }
+            if(SHIPS.containsKey(entry.getKey()) || !LunarConfig.hullLod()) continue;
+            var pose=hull.previous.interpolate(hull.pose,Math.clamp((age+partial)/4f,0f,1f));
+            var bounds=pose.worldBounds(hull.layout.bounds());
+            double distance=bounds.distanceToSqr(camera);
+            if(distance>Math.pow(LunarConfig.hullCullRange(),2)) continue;
+            if(hull.version!=ShipBlockMeshes.resourceVersion()) {
+                hull.close();
+                hull.version=ShipBlockMeshes.resourceVersion();
+            }
+            int step=distance>300*300?8:distance>Math.pow(LunarConfig.hullProxyRange(),2)?4:2;
+            stack.pushPose();
+            try {
+                transformShip(stack,pose,camera);
+                hull.meshes.computeIfAbsent(step,n->new StaticHullVbo(hull.layout,n))
+                        .draw(stack,ShipBlockMeshes.layer(),0xf00000,camera,List.of());
+            } finally { stack.popPose(); }
+        }
+    }
+
     public static void receive(ShipPackets.Frame frame) {
         ClientLevel active = Minecraft.getInstance().level;
         updateLevel(active);
@@ -436,9 +518,11 @@ public final class ShipClient {
         ShipClientChunks.clear();
         ShipVehiclesClient.clear();
         SHIPS.values().forEach(ship -> {
-            if (ship.renderCache != null) ship.renderCache.close();
+            ship.closeMeshes();
         });
         SHIPS.clear();
+        FAR.values().forEach(FarHull::close);
+        FAR.clear();
         ShipLightVolume.clear();
         ShipWalkClient.clear();
         carriedPlayer = null;
@@ -473,6 +557,7 @@ public final class ShipClient {
                 var previous = new Ship.State(ship.previousPose, next.layout());
                 transits.add(new Ship.Transit(previous, new Ship.State(next.pose(), next.layout())));
             }
+            if (next.pose()==null || ship.current!=null && ship.current.layout()!=next.layout()) ship.closeMeshes();
             ship.current = next;
             ShipClientChunks.apply(game.level, next);
             frames.add(next);
@@ -622,6 +707,7 @@ public final class ShipClient {
         if (game.level != null && !SHIPS.isEmpty()) {
             ShipLightVolume.update(game.level, event.getCamera().getPosition(), game.level.getGameTime());
         }
+        drawDistant(event,partial);
         var aim = game.player == null ? null : aim(game, ShipyardUse.targetsFluid(game.player));
         // Opaque hulls of every ship first, then translucent parts (glass, fluids) of every ship.
         // Translucent entity render types write depth, so flushing one ship's glass before another
@@ -639,18 +725,32 @@ public final class ShipClient {
         var current = ship.current;
         var aiming = ship.rendered;
         Ship.Pose shipState = aiming.pose();
-        if (!event.getFrustum().isVisible(shipState.worldBounds(state.layout().bounds().inflate(.5)))) return;
+        var hullBounds = shipState.worldBounds(state.layout().bounds().inflate(.5));
+        if (!event.getFrustum().isVisible(hullBounds)) return;
 
         Minecraft game = Minecraft.getInstance();
+        var camera = event.getCamera().getPosition();
+        var tier = HullLod.tier(hullBounds.distanceToSqr(camera), LunarConfig.hullFullRange(),
+                LunarConfig.hullProxyRange(), LunarConfig.hullCullRange(), LunarConfig.hullLod());
+        if (tier == HullLod.Tier.CULLED) return;
+        boolean shell=tier!=HullLod.Tier.FULL && LunarShaders.shipHull()!=null;
+        if(shell && translucentPass) return;
+
         PoseStack stack = event.getPoseStack();
         stack.pushPose();
-        transformShip(stack, shipState, event.getCamera().getPosition());
+        transformShip(stack, shipState, camera);
         var renderer = game.getBlockRenderer();
         var buffers = game.renderBuffers().bufferSource();
         int light = hullLight(shipState);
         var batchTypes = new LinkedHashSet<RenderType>();
+        if (shell) {
+            int step=tier==HullLod.Tier.REDUCED ? 2 : hullBounds.distanceToSqr(camera)>300*300 ? 8 : 4;
+            ship.shell(step).draw(stack,ShipBlockMeshes.layer(),light,camera,List.of());
+            stack.popPose();
+            return;
+        }
         var hull = ship.renderCache(game);
-        drawHull(game, current, hull, stack, buffers, partial, light, batchTypes, false, translucentPass);
+        drawHull(game, current, hull, stack, buffers, partial, light, batchTypes, false, translucentPass, tier);
         for (ShipPackets.Falling falling : current.effects().falling()) {
             var block = falling.block();
             var layers = renderer.getBlockModel(block).getRenderTypes(block, RandomSource.create(42), ModelData.EMPTY);
@@ -707,14 +807,22 @@ public final class ShipClient {
         if (level == null || frustum == null || SHIPS.isEmpty()) return;
         ShipBlockMeshes.beginRenderPass();
         float partial = game.getTimer().getGameTimeDeltaPartialTick(false);
+        double shadowRange = LunarConfig.hullShadowRange();
+        double shadowRangeSqr = shadowRange * shadowRange;
         for (ClientShip ship : SHIPS.values()) {
             var state = ship.state();
             if (state == null) continue;
             var pose = ship.view(partial).pose();
-            if (!frustum.isVisible(pose.worldBounds(state.layout().bounds().inflate(.5)))) continue;
+            var bounds = pose.worldBounds(state.layout().bounds().inflate(.5));
+            if (!frustum.isVisible(bounds)) continue;
+            double distanceSqr = bounds.distanceToSqr(camera.getPosition());
+            if (shadowRange<=0 || distanceSqr > shadowRangeSqr) continue;
+            var tier = HullLod.tier(distanceSqr, LunarConfig.hullFullRange(),
+                    LunarConfig.hullProxyRange(), LunarConfig.hullCullRange(), LunarConfig.hullLod());
+            if (tier==HullLod.Tier.CULLED) continue;
             stack.pushPose();
             transformShip(stack, pose, camera.getPosition());
-            drawHull(game, ship.current, ship.renderCache(game), stack, buffers, partial, hullLight(pose), Set.of(), true, false);
+            drawHull(game, ship.current, ship.renderCache(game), stack, buffers, partial, hullLight(pose), Set.of(), true, false, tier);
             stack.popPose();
         }
     }
@@ -732,7 +840,7 @@ public final class ShipClient {
 
     private static void drawHull(Minecraft game, ShipPackets.Frame current, HullRenderCache hull, PoseStack stack,
                                  MultiBufferSource.BufferSource buffers, float partial, int light,
-                                 Set<RenderType> batchTypes, boolean shadow, boolean translucentPass) {
+                                 Set<RenderType> batchTypes, boolean shadow, boolean translucentPass, HullLod.Tier tier) {
         var renderer = game.getBlockRenderer();
         var position = new Vector3f();
         var normal = new Vector3f();
@@ -749,7 +857,7 @@ public final class ShipClient {
             var mesh = entry.mesh();
             if (mesh != null) {
                 if (translucentPass) continue;
-                mesh.markSpritesVisible();
+                if (tier == HullLod.Tier.FULL) mesh.markSpritesVisible();
                 if (!cached) {
                     if (!shadow) batchTypes.add(layer);
                     mesh.draw(stack.last(), pos, buffers.getBuffer(layer), light, entry.hiddenFaces(), position, normal);

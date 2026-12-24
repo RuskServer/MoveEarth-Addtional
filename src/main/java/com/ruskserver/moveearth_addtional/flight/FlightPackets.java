@@ -91,7 +91,26 @@ public final class FlightPackets {
         @Override public Type<WeaponStatus> type() { return TYPE; }
     }
 
+    public record Sight(int group, net.minecraft.core.BlockPos rear, net.minecraft.core.Direction facing, int length) {}
+    public record GunSights(int seat, java.util.List<Sight> mounts) implements CustomPacketPayload {
+        public static final Type<GunSights> TYPE = new Type<>(id("flight_gun_sights"));
+        static final StreamCodec<FriendlyByteBuf, GunSights> CODEC = StreamCodec.of((b,p) -> {
+            b.writeVarInt(p.seat);
+            b.writeCollection(p.mounts, (buf,m) -> {
+                buf.writeVarInt(m.group);
+                buf.writeBlockPos(m.rear);
+                buf.writeEnum(m.facing);
+                buf.writeVarInt(m.length);
+            });
+        }, b -> new GunSights(b.readVarInt(),b.readList(buf -> new Sight(buf.readVarInt(),buf.readBlockPos(),
+                buf.readEnum(net.minecraft.core.Direction.class),buf.readVarInt()))));
+        @Override public Type<GunSights> type() { return TYPE; }
+    }
+
     public static void register(PayloadRegistrar registrar) {
+        registrar.versioned("flight-gun-sights-v1").optional().playToClient(GunSights.TYPE,GunSights.CODEC,
+                (value,context) -> context.enqueueWork(() ->
+                        com.ruskserver.moveearth_addtional.client.flight.FlightHud.updateSights(value)));
         HandlingControls.register(registrar);
         CockpitConfiguration.register(registrar);
         BraceSync.register(registrar);

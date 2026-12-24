@@ -10,14 +10,51 @@ import static com.ruskserver.moveearth_addtional.flight.AmmunitionDesign.Kind.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BlockWearTest {
-    @Test void standardStoneAccumulatesAcrossTheDefaultInterval() {
+    @Test void defaultCannonBreaksStoneAndRetainsPartialHitsAcrossCooldown() {
         var design = CannonDesign.DEFAULT;
         int durability = BlockWear.durability(1.5f);
         int points = BlockWear.of(design.caliber(), design.casing(), STANDARD).direct();
-        assertTrue(points < durability && points * 2 >= durability);
+        assertTrue(points >= durability && points < 50);
         assertFalse(BlockWear.expired(900, design.nextShotAt(900)));
         assertFalse(BlockWear.expired(900, 1099));
         assertTrue(BlockWear.expired(900, 1100));
+    }
+
+    @Test void defaultCannonCoversTwoHundredBlocks() {
+        var design=CannonDesign.DEFAULT;
+        assertEquals(215.8,design.range(),.001);
+        assertEquals(1.54,design.spread()*200*Math.sqrt(2*Math.log(10)),.01);
+    }
+
+    private static CannonDesign cannon(int caliber, int casing, int barrel) {
+        return new CannonDesign(caliber,casing,barrel,50,1,0,1,0,2,true);
+    }
+
+    @Test void longCaseFortyMillimeterUsesBarrelLength() {
+        for (int[] pair : new int[][]{{4,43},{6,46},{8,49},{9,51},{12,55},{20,55}}) {
+            var ap=BlockWear.of(cannon(40,1125,pair[0]),PIERCING);
+            assertEquals(pair[1],ap.direct());
+            assertEquals(1,ap.budget());
+        }
+        var compact=cannon(40,1125,8);
+        assertEquals(21,BlockWear.of(compact,STANDARD).direct());
+        assertEquals(27,BlockWear.of(compact,BURST).direct());
+        assertEquals(249,BlockWear.of(cannon(460,2400,8),BURST).direct());
+    }
+
+    @Test void piercingAgainstStackedSteel() {
+        // Caliber, casing, barrel, number of consecutive full plates broken.
+        for (int[] row : new int[][]{{40,1125,8,0},{40,1125,9,1},{70,60,4,0},{70,340,4,1},
+                {120,60,4,1},{120,340,4,2},{203,340,4,3},{203,1125,8,4},{203,2400,20,5}}) {
+            var ap=BlockWear.of(cannon(row[0],row[1],row[2]),PIERCING);
+            int[] broken={ap.direct()>=50?1:0};
+            if (broken[0]>0) ap.spread(BlockPos.ZERO,Direction.UP,(cell,points)->{
+                if(points<50) return BlockWear.Result.DAMAGED;
+                broken[0]++;
+                return BlockWear.Result.BROKEN;
+            });
+            assertEquals(row[3],broken[0],java.util.Arrays.toString(row));
+        }
     }
 
     @Test void noOrdinaryDesignLosesItsPreviousHitDuringCooldown() {

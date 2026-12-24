@@ -39,6 +39,19 @@ final class FlightStructuralCut {
     private Material weakest;
     private double load;
     private double fatigue;
+    private double sectionStrength = 1;
+
+    // Scale only broad joints supporting substantial mass on BOTH sides.
+    static double sectionMultiplier(int contacts, double lighterSideMass) {
+        double area = Math.clamp((contacts - 16) / 96.0, 0, 1);
+        double mass = Math.clamp((lighterSideMass - 500) / 2500.0, 0, 1);
+        return 1 + 2.25 * area * mass;
+    }
+
+    void sealHullSection(double lighterSideMass) {
+        seal();
+        sectionStrength = sectionMultiplier(contacts.size(), lighterSideMass);
+    }
 
     FlightStructuralCut(int index, int axis) { this.index = index; this.axis = axis; }
 
@@ -146,7 +159,7 @@ final class FlightStructuralCut {
     }
 
     double ratio(Vec3 transmitted, Vec3 bending) {
-        if (braces == null) return stressRatio(transmitted, bending);
+        if (braces == null) return stressRatio(transmitted, bending) / sectionStrength;
         if (reinforcement == null) reinforcement = new BraceSection(braces, contacts.size());
         double bare = stressRatio(transmitted, bending);
         Material bareWeakest = weakest;
@@ -157,7 +170,7 @@ final class FlightStructuralCut {
             weakest = bareWeakest;
             supported = bare;
         }
-        return supported * reinforcement.remaining();
+        return supported * reinforcement.remaining() / sectionStrength;
     }
 
     private double stressRatio(Vec3 transmitted, Vec3 bending) {

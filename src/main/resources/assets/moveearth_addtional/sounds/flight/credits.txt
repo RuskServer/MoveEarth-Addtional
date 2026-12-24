@@ -39,3 +39,8 @@ Edited for MoveEarth-Addtional: excerpts, mono conversion, high-pass filter,
 attack-aligned layer mixing, fades, level matching with mild soft-knee
 saturation, and peak headroom for Vorbis. Closed-loop mixing and encoding use
 tools/audio/process_explosion_impacts.py.
+
+Pressure effects (pressure_wind.ogg and pressure_wave.ogg)
+Wind: SukritSen, https://freesound.org/people/SukritSen/sounds/398077/ (CC0 1.0), filtered with synthesized wind.
+Wave: remixed from explosion_core.ogg (morganpurkis 388329 and magnuswaker 528258, CC0 1.0, listed above).
+See tools/audio/process_pressure.py for the layered edits and loop crossfade.

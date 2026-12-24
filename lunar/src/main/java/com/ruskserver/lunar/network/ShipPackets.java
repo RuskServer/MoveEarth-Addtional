@@ -257,7 +257,22 @@ public final class ShipPackets {
         @Override public Type<BlockEvent> type() { return TYPE; }
     }
 
+    public record Silhouette(ResourceLocation dimension,int slot,Ship.Pose pose,long[] corners) implements CustomPacketPayload {
+        public static final Type<Silhouette> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(LunarMod.ID,"silhouette"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,Silhouette> CODEC=StreamCodec.of((b,s)->{
+            b.writeResourceLocation(s.dimension);
+            b.writeVarInt(s.slot);
+            b.writeBoolean(s.pose!=null);
+            if(s.pose!=null) PoseCodec.write(b,s.pose);
+            b.writeLongArray(s.corners);
+        },b->new Silhouette(b.readResourceLocation(),b.readVarInt(),b.readBoolean()?PoseCodec.read(b):null,
+                b.readLongArray(null,ShipLayout.MAX_STATES)));
+        @Override public Type<Silhouette> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
+        event.registrar("20").optional().playToClient(Silhouette.TYPE,Silhouette.CODEC,
+                (packet,ctx)->ctx.enqueueWork(()->ShipClient.distant(packet)));
         WalkPackets.register(event);
         event.registrar("20")
             .playToClient(Frame.TYPE, Frame.CODEC, (frame, context) -> ShipClient.receive(frame))

@@ -80,12 +80,13 @@ final class AmmunitionPreviewModel {
                 };
         static Mesh of(AmmunitionDesign design) { return CACHE.computeIfAbsent(design, Mesh::new); }
         final List<Panel> surface = new ArrayList<>();
-        final double center, length;
+        final double center, length, bodyRadius;
         final AmmunitionPreviewModel card = new AmmunitionPreviewModel();
 
         private Mesh(AmmunitionDesign design) {
             double r = .36 + .32 * Math.sqrt((design.caliber() - (double) CannonDesign.MIN_CALIBER)
                     / (CannonDesign.MAX_CALIBER - CannonDesign.MIN_CALIBER));
+            bodyRadius = r;
             double rear = -1.40 - 1.24 * Math.sqrt((design.casing() - (double) CannonDesign.MIN_CASING)
                     / (CannonDesign.MAX_CASING - CannonDesign.MIN_CASING));
             int skin = switch (design.kind()) { case STANDARD -> STEEL; case PIERCING -> PIERCING; case BURST -> BURST; };

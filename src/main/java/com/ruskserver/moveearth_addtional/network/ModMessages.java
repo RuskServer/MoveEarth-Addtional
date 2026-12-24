@@ -40,6 +40,7 @@ public class ModMessages {
         com.ruskserver.moveearth_addtional.s2.combat.AimPreference.register(registrar);
         com.ruskserver.moveearth_addtional.compat.tacz.AmmoSelection.register(registrar);
         OtherPayloads.register(registrar);
+        com.ruskserver.moveearth_addtional.terrainlod.TerrainLodPackets.register(registrar);
         PvpPayloads.register(registrar);
     }
 }

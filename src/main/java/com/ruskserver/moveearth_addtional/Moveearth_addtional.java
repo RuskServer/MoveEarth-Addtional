@@ -76,7 +76,13 @@ public class Moveearth_addtional {
                     StartupClientConfig.SPEC,
                     ConfigFileLayout.CLIENT + "startup.toml"
             );
+            modContainer.registerConfig(ModConfig.Type.CLIENT,
+                    com.ruskserver.moveearth_addtional.terrainlod.TerrainLodConfig.CLIENT_SPEC,
+                    ConfigFileLayout.CLIENT + "terrain-lod.toml");
         }
+        modContainer.registerConfig(ModConfig.Type.SERVER,
+                com.ruskserver.moveearth_addtional.terrainlod.TerrainLodConfig.SERVER_SPEC,
+                ConfigFileLayout.WORLD + "terrain-lod.toml");
         modContainer.registerConfig(
                 ModConfig.Type.SERVER,
                 DelayedChunkCacheConfig.SPEC,
@@ -135,6 +141,7 @@ public class Moveearth_addtional {
 
         // Register Sounds
         ModSounds.SOUND_EVENTS.register(modEventBus);
+        com.ruskserver.moveearth_addtional.flight.AmmoStoreMenu.register(modEventBus);
         com.ruskserver.moveearth_addtional.vault.VaultMenu.register(modEventBus);
         com.ruskserver.moveearth_addtional.industry.StoneAge.register(modEventBus);
         com.ruskserver.moveearth_addtional.industry.SteamAge.register(modEventBus);

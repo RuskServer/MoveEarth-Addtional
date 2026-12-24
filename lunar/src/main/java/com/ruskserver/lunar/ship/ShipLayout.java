@@ -33,7 +33,7 @@ public record ShipLayout(Map<BlockPos, BlockState> blocks, AABB bounds, BlockGet
     static final BlockPos OLD_WIDE_MAX = new BlockPos(70, 71, 70);
     static final BlockPos LEGACY_BUILD_MAX = new BlockPos(Ship.WIDTH + 7, 8, Ship.LENGTH + 7);
     static final BlockPos BUILD_MAX = new BlockPos(70, 79, 70);
-    public static final int MAX_STATES = (Ship.WIDTH + 16) * 12 * (Ship.LENGTH + 16);
+    public static final int MAX_STATES = com.ruskserver.lunar.api.LunarShips.MAX_HULL_BLOCKS;
 
     public enum Material {
         OAK(Blocks.OAK_PLANKS),
@@ -202,7 +202,7 @@ public record ShipLayout(Map<BlockPos, BlockState> blocks, AABB bounds, BlockGet
 
     static double mass(BlockState state) {
         if (state.getBlock() instanceof LunarBaseBlockMass weighted) {
-            double mass = weighted.lunarBaseMass();
+            double mass = weighted.lunarBaseMass(state);
             if (Double.isFinite(mass) && mass > 0) return mass;
         }
         return VanillaBlockMass.of(state);

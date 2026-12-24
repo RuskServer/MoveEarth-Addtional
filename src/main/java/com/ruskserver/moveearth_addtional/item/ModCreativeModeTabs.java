@@ -69,10 +69,15 @@ public class ModCreativeModeTabs {
         output.accept(Section.SHIPBUILDING, ModItems.ARMOR_PAINTER.get());
         output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_SLAB.get());
         output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_VERTICAL.get());
+        output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_WALL.get());
         output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_STAIRS.get());
         output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_RAMP.get());
         output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_DESERT.get());
         output.accept(Section.SHIPBUILDING, ModItems.STEEL_ARMOR_FOREST.get());
+
+        output.accept(Section.ARMAMENT, ModItems.AMMO_STORE.get());
+        output.accept(Section.ARMAMENT, ModItems.READY_AMMO_STORE.get());
+        output.accept(Section.ARMAMENT, ModItems.SHELL_HOIST.get());
 
         output.accept(Section.ARMAMENT, ModItems.STEAM_TURRET.get());
         output.accept(Section.ARMAMENT, ModItems.ELECTRIC_TURRET.get());

@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.flight;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
@@ -19,6 +20,33 @@ final class CannonEffectBroadcast {
 
     private CannonEffectBroadcast() {}
 
+    private static void distant(ServerPlayer viewer,net.minecraft.world.phys.Vec3 point,int caliber,int delay,boolean impact) {
+        if(viewer.position().distanceToSqr(point)>600*600 ||
+                !viewer.connection.hasChannel(CannonEffectPackets.DistantFlash.TYPE)) return;
+        PacketDistributor.sendToPlayer(viewer,new CannonEffectPackets.DistantFlash(
+                viewer.level().dimension().location(),point,caliber,delay,impact));
+    }
+
+    static boolean withinTraceRange(Vec3 viewer, Vec3 start, Vec3 end) {
+        var path = end.subtract(start);
+        double lengthSq = path.lengthSqr();
+        double t = lengthSq == 0 ? 0 : Math.clamp(viewer.subtract(start).dot(path) / lengthSq, 0, 1);
+        return viewer.distanceToSqr(start.add(path.scale(t))) <= 600 * 600;
+    }
+
+    static void ricochet(ServerLevel level, Vec3 point, Vec3 end, Ricochet bounce) {
+        level.playSound(null,point.x,point.y,point.z,SoundEvents.SHIELD_BLOCK,SoundSource.BLOCKS,1.4f,1.7f);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK,point.x,point.y,point.z,9,.09,.09,.09,.14);
+        if (point.distanceToSqr(end) < .01) return;
+        var trace = new CannonEffectPackets.DistantRound(level.dimension().location(),point,end,
+                CannonShotProfile.from(bounce.design()));
+        for (var viewer : level.players()) {
+            if (withinTraceRange(viewer.position(),point,end)
+                    && viewer.connection.hasChannel(CannonEffectPackets.DistantRound.TYPE))
+                PacketDistributor.sendToPlayer(viewer,trace);
+        }
+    }
+
     static void send(ServerLevel level, BlockPos anchor, Integer generation, CannonVolley events) {
         var shots = events.shots;
         var impacts = events.impacts;
@@ -31,7 +59,17 @@ final class CannonEffectBroadcast {
                     : full || tuned || viewer.connection.hasChannel(CannonEffectPackets.GunEffects.TYPE);
             for (var shot : shots) {
                 if (viewer.position().distanceToSqr(shot.muzzle()) > MUZZLE_RANGE_SQUARED
-                        && viewer.position().distanceToSqr(shot.endpoint()) > IMPACT_RANGE_SQUARED) continue;
+                        && viewer.position().distanceToSqr(shot.endpoint()) > IMPACT_RANGE_SQUARED) {
+                    if (viewer.connection.hasChannel(CannonEffectPackets.DistantRound.TYPE)) {
+                        if (withinTraceRange(viewer.position(), shot.muzzle(), shot.endpoint())) {
+                            PacketDistributor.sendToPlayer(viewer, new CannonEffectPackets.DistantRound(
+                                    level.dimension().location(), shot.muzzle(), shot.endpoint(), shot.profile()));
+                        }
+                    } else {
+                        distant(viewer, shot.muzzle(), shot.profile().caliber(), 0, false);
+                    }
+                    continue;
+                }
                 if (!custom) {
                     sendFallback(level, viewer, shot);
                     continue;
@@ -85,7 +123,10 @@ final class CannonEffectBroadcast {
                                     List<CannonEffectPackets.CannonImpact> batch) {
         var dimension = level.dimension().location();
         for (var impact : impacts) {
-            if (viewer.position().distanceToSqr(impact.position()) > IMPACT_RANGE_SQUARED) continue;
+            if (viewer.position().distanceToSqr(impact.position()) > IMPACT_RANGE_SQUARED) {
+                distant(viewer,impact.position(),impact.caliber(),impact.delayMillis(),true);
+                continue;
+            }
             batch.add(impact);
             if (batch.size() == CannonEffectPackets.GunEffects.BATCH_SIZE) {
                 PacketDistributor.sendToPlayer(viewer, new CannonEffectPackets.CannonImpacts(dimension, List.copyOf(batch)));

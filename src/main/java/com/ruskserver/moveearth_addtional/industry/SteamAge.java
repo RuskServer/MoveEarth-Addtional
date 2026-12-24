@@ -121,6 +121,9 @@ public final class SteamAge {
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level,pos,state,be,side) ->
+                be instanceof com.ruskserver.moveearth_addtional.flight.AmmoStore store ? store.automation() : null,
+                ModBlocks.AMMO_STORE.get());
         event.registerBlock(Capabilities.ItemHandler.BLOCK,(level,pos,state,be,side)->{
             if(!ComplexAssembly.formed(state))return be instanceof SteamMachineEntity m?m.automation():null;
             var host=ComplexAssembly.controller(level,pos,state);

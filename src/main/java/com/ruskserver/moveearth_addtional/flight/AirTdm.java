@@ -10,6 +10,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,13 +28,13 @@ import java.util.*;
 final class AirTdm {
     static final String RETURN = "MoveEarthAirTdmReturn";
     private static final Map<MinecraftServer, AirTdm> GAMES = new IdentityHashMap<>();
+    static final int RADIUS = 400;
     static final int MAX_TEAM = 4;
     static final class Entry {
         final boolean red;
         UUID hull;
         BlockPos seat;
         String loss;
-        int outside;
         Entry(boolean red) { this.red = red; }
     }
     private final Map<UUID, Entry> entries = new LinkedHashMap<>();
@@ -102,6 +104,12 @@ final class AirTdm {
                 ships.put(id, ship);
             }
             cleanup(arena);
+            LunarShips.setHorizontalLimit(arena, RADIUS);
+            // Only contestants receive this border. Vanilla resends the home border on dimension change.
+            var border = new WorldBorder();
+            border.setSize(2 * RADIUS);
+            border.setWarningBlocks(0);
+            var wall = new ClientboundInitializeBorderPacket(border);
             running = true;
             int red = 0, blue = 0;
             for (var row : ships.entrySet()) {
@@ -127,13 +135,14 @@ final class AirTdm {
                 p.setDeltaMovement(Vec3.ZERO);
                 p.teleportTo(arena, at.x, at.y + 1, at.z, entry.red ? 90 : -90, 0);
                 if (p.serverLevel() != arena) throw new IllegalStateException("Arena transfer denied");
+                p.connection.send(wall);
                 FlightControl.board(p, cockpit);
                 if (!(p.getVehicle() instanceof FlightSeat seat) || !entry.hull.equals(seat.shipId()))
                     throw new IllegalStateException("Arena boarding failed");
             }
             liveAt = arena.getGameTime() + 100;
             deadline = liveAt + minutes * 1200L;
-            announce("5秒後に開始。再出撃なし。操縦席破壊・死亡・奈落落下で脱落。場外猶予は5秒です。");
+            announce("5秒後に開始。再出撃なし。操縦席破壊・死亡・奈落落下で脱落。戦闘空域は800×800m、高度制限なし。");
             return null;
         } catch (RuntimeException ex) {
             Moveearth_addtional.LOGGER.error("Could not start air TDM", ex);
@@ -254,9 +263,6 @@ final class AirTdm {
         return height < bottom;
     }
 
-    static boolean outside(Vec3 at) {
-        return at.x < -250 || at.x >= 250 || at.z < -250 || at.z >= 250 || at.y >= 310;
-    }
     static String result(int red, int blue, boolean timeout) {
         if (!timeout && red != 0 && blue != 0) return null;
         return red == blue ? "引き分け" : red > blue ? "赤チームの勝利" : "青チームの勝利";
@@ -288,9 +294,13 @@ final class AirTdm {
                     || !LunarShips.shipAtBacking(arena, e.seat).filter(e.hull::equals).isPresent()) e.loss = "操縦席破壊";
             else {
                 var cockpit = LunarShips.projectBacking(arena, Vec3.atCenterOf(e.seat)).orElse(null);
-                if (cockpit == null || inVoid(cockpit.y, arena.getMinBuildHeight())) e.loss = "奈落落下";
-                else e.outside = outside(p.position()) || outside(cockpit) ? e.outside + 1 : 0;
-                if (e.outside >= 100) e.loss = "場外失格";
+                if (cockpit != null && inVoid(cockpit.y, arena.getMinBuildHeight())) e.loss = "奈落落下";
+                if (e.loss == null && !p.isPassenger()) {
+                    double edge = RADIUS - p.getBbWidth() * .5;
+                    double x = Math.clamp(p.getX(), -edge, edge);
+                    double z = Math.clamp(p.getZ(), -edge, edge);
+                    if (x != p.getX() || z != p.getZ()) p.connection.teleport(x,p.getY(),z,p.getYRot(),p.getXRot());
+                }
             }
             if (e.loss == null) continue;
             if (p != null) p.stopRiding();
@@ -298,7 +308,7 @@ final class AirTdm {
             if (p == null) continue;
             if (p.serverLevel() == arena) {
                 p.setGameMode(GameType.SPECTATOR);
-                if (p.getY() < 0 || e.outside >= 100) p.teleportTo(arena, 0, 240, 0, 0, 35);
+                if (p.getY() < 0) p.teleportTo(arena, 0, 240, 0, 0, 35);
                 arena.sendParticles(ParticleTypes.EXPLOSION_EMITTER, p.getX(), p.getY(), p.getZ(), 1, 0, 0, 0, 0);
                 arena.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 3, .75f);
             }
@@ -321,15 +331,14 @@ final class AirTdm {
             var p = player(row.getKey());
             var e = row.getValue();
             if (p == null) continue;
-            int outside = e.hull == null || e.outside == 0 ? 0 : (119 - e.outside) / 20;
             if (p.connection.hasChannel(AirScore.TYPE)) {
                 PacketDistributor.sendToPlayer(p, new AirScore(phase, ticks, seconds, red, blue,
-                        e.red, e.hull == null, outside));
+                        e.red, e.hull == null, 0));
             } else {
                 String label = finish != null ? result(red, blue, true) + "  帰還まで " + (219-ticks)/20 + "秒"
                         : now < liveAt ? "開始まで " + (ticks+19)/20 + "秒"
                         : "赤 " + red + "  " + seconds/60 + ":" + (seconds%60 < 10 ? "0" : "") + seconds%60
-                        + "  青 " + blue + (e.hull == null ? " 観戦" : outside > 0 ? " 場外 " + outside : "");
+                        + "  青 " + blue + (e.hull == null ? " 観戦" : "");
                 p.displayClientMessage(Component.literal(label), true);
             }
         }

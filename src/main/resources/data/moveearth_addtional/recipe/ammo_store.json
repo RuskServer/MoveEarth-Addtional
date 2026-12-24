@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["PIP","ICI","PIP"],"key":{"P":{"item":"moveearth_addtional:bronze_plate"},"I":{"item":"minecraft:iron_ingot"},"C":{"item":"minecraft:chest"}},"result":{"id":"moveearth_addtional:ammo_store","count":1}}

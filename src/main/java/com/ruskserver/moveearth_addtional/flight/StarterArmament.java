@@ -4,8 +4,6 @@ import com.ruskserver.moveearth_addtional.block.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -27,7 +25,7 @@ public final class StarterArmament {
                 put(hull, rear.relative(FORWARD, i), gun.setValue(ChainGunBlock.PART, ChainGunBlock.part(i, GUN.length(), GUN)));
             }
             var chest = rear.relative(FORWARD.getCounterClockWise());
-            put(hull, chest, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+            put(hull, chest, ModBlocks.AMMO_STORE.get().defaultBlockState());
         }
     }
 
@@ -40,10 +38,10 @@ public final class StarterArmament {
         for (var rear : REARS) {
             var pos = base.offset(rear);
             if (!(level.getBlockEntity(pos) instanceof ChainGunMagazine gun)
-                    || !(level.getBlockEntity(pos.relative(FORWARD.getCounterClockWise())) instanceof ChestBlockEntity chest))
+                    || !(level.getBlockEntity(pos.relative(FORWARD.getCounterClockWise())) instanceof AmmoStore chest))
                 throw new IllegalStateException("Missing starter weapon or feed at " + pos);
             gun.configure(GUN);
-            chest.setItem(0, ammo.rounds(32));
+            chest.racks.setItem(0, ammo.rounds(32));
         }
     }
 }

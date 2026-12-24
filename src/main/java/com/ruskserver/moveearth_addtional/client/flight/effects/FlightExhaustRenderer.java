@@ -11,6 +11,7 @@ import com.ruskserver.moveearth_addtional.block.ModBlocks;
 import com.ruskserver.moveearth_addtional.flight.FlightVisualPackets;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
@@ -117,6 +118,7 @@ public final class FlightExhaustRenderer {
         changeLevel(level);
         if (level == null || !level.dimension().location().equals(packet.dimension())) return;
         com.ruskserver.moveearth_addtional.client.flight.FlightSounds.exhaust(packet, generation);
+        if (!packet.jets().isEmpty()) PressureEffects.track(activeLevel,packet.anchor(),generation);
         long now = Util.getMillis();
         var previous = HULLS.get(packet.anchor());
         if (previous != null && previous.generation() != generation) previous = null;
@@ -147,6 +149,7 @@ public final class FlightExhaustRenderer {
     private static void changeLevel(ClientLevel next) {
         if (activeLevel == next) return;
         HULLS.clear();
+        PressureEffects.level(next);
         BURSTS.clear();
         BreakupTrail.changeLevel(next);
         GroundWash.clear();
@@ -176,7 +179,7 @@ public final class FlightExhaustRenderer {
             var hull=HULLS.computeIfAbsent(entry.getKey(),k -> new Hull(burst.generation(),now,false,new HashMap<>()));
             if (hull.generation()==burst.generation()) burst.outlets().forEach(hull.jets()::putIfAbsent);
         }
-        if (HULLS.isEmpty() && GroundWash.empty() && ExhaustTrail.empty() && BoostTrail.empty() && BreakupTrail.empty()) return;
+        if (HULLS.isEmpty() && GroundWash.empty() && ExhaustTrail.empty() && BoostTrail.empty() && BreakupTrail.empty() && PressureEffects.empty()) return;
         shader.safeGetUniform("ExhaustTime").set((float) (now % 120000) * .001F);
         Vec3 camera = event.getCamera().getPosition();
         var transform = event.getPoseStack().last().pose();
@@ -272,6 +275,10 @@ public final class FlightExhaustRenderer {
                 if (++drawn >= MAX_VISIBLE_JETS) break;
             }
             if (drawn >= MAX_VISIBLE_JETS) break;
+        }
+        if (!PressureEffects.empty() && game.options.particles().get() != ParticleStatus.MINIMAL) {
+            if (electric == null) electric = buffers.getBuffer(EXHAUST);
+            PressureEffects.draw(electric,transform,camera,time,event.getRenderTick(),game.options.particles().get());
         }
         if (!BoostTrail.empty()) {
             if (electric == null) electric = buffers.getBuffer(EXHAUST);

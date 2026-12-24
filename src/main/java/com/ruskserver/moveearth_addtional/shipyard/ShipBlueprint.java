@@ -32,15 +32,33 @@ public record ShipBlueprint(UUID id, UUID nation, String name, int width, int he
         return new ShipBlueprint(id,nation,name,size.width(),size.height(),size.depth(),Math.addExact(revision,1),blocks,glue);
     }
     public boolean buildable() {
+        return buildable(BlockContacts.FACES);
+    }
+
+    boolean buildable(List<BlockPos> offsets) {
         if(blocks.isEmpty() || blocks.values().stream().filter(s->s.is(ModBlocks.VEHICLE_CORE.get())).count()!=1) return false;
+        return connected(blocks.keySet(),glue,offsets);
+    }
+
+    static boolean connected(Set<BlockPos> cells,List<ShipyardGlueRegion> glue,List<BlockPos> offsets) {
+        if (cells.isEmpty()) return false;
         Set<ShipyardGlueRegion> visitedGlue=new HashSet<>();
-        Set<BlockPos> seen=new HashSet<>();ArrayDeque<BlockPos> q=new ArrayDeque<>();q.add(blocks.keySet().iterator().next());
-        while(!q.isEmpty()){BlockPos p=q.remove();if(!seen.add(p))continue;
-            for(var region:glue)if(region.contains(p)&&visitedGlue.add(region))
-                for(var glued:blocks.keySet())if(!seen.contains(glued)&&region.contains(glued))q.add(glued);
-            for(var d:net.minecraft.core.Direction.values()){
-            BlockPos n=p.relative(d);if(blocks.containsKey(n)&&!seen.contains(n))q.add(n);}}
-        return seen.size()==blocks.size();
+        var seen=new HashSet<BlockPos>();
+        var q=new ArrayDeque<BlockPos>();
+        var root=cells.iterator().next();
+        seen.add(root);
+        q.add(root);
+        while(!q.isEmpty()) {
+            var p=q.remove();
+            for(var region:glue) if(region.contains(p) && visitedGlue.add(region)) {
+                for(var glued:cells) if(region.contains(glued) && seen.add(glued)) q.add(glued);
+            }
+            for(var offset:offsets) {
+                var n=p.offset(offset);
+                if(cells.contains(n) && seen.add(n)) q.add(n);
+            }
+        }
+        return seen.size()==cells.size();
     }
     public boolean hasExcludedParts(ShipyardPaletteSettings palette) {
         return blocks.values().stream().anyMatch(state -> !ShipyardPalette.allowed(state, palette));

@@ -4,7 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.ruskserver.lunar.api.LunarShips;
-import com.ruskserver.lunar.api.ShipCapture;
+import com.ruskserver.moveearth_addtional.flight.HullClipboard;
 import com.ruskserver.lunar.api.ShipTransform;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.ui.MoveEarthMessage;
@@ -39,7 +39,7 @@ public final class LunarshipCommand {
     private static final double REACH = 64;
     private static final String EXPORT_DIRECTORY = "lunar_exports";
     private static final Pattern EXPORT_NAME = Pattern.compile("[A-Za-z0-9._-]{1,64}");
-    private static final Map<UUID, ShipCapture> CLIPBOARDS = new ConcurrentHashMap<>();
+    private static final Map<UUID, HullClipboard> CLIPBOARDS = new ConcurrentHashMap<>();
 
     private LunarshipCommand() {
     }
@@ -88,23 +88,25 @@ public final class LunarshipCommand {
                     "message.moveearth_addtional.lunarship.no_ship", "視線の先にLunar船体がありません。")));
             return 0;
         }
-        CLIPBOARDS.put(player.getUUID(), capture.get());
+        var clip = HullClipboard.copy(level, capture.get());
+        CLIPBOARDS.put(player.getUUID(), clip);
         var captured = capture.get();
         source.sendSuccess(() -> MoveEarthMessage.success(Component.translatableWithFallback(
-                "message.moveearth_addtional.lunarship.copied", "船体をコピーしました（%sブロック・ブロックエンティティ%s個）。",
-                captured.blocks().size(), captured.tiles().size())), false);
+                "message.moveearth_addtional.lunarship.copied", "船体をコピーしました（%sブロック・ブロックエンティティ%s個・ブレース%s本）。",
+                captured.blocks().size(), captured.tiles().size(), clip.braces().size())), false);
         return 1;
     }
 
     private static int paste(CommandSourceStack source, BlockPos pos) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        ShipCapture capture = CLIPBOARDS.get(player.getUUID());
-        if (capture == null) {
+        var clip = CLIPBOARDS.get(player.getUUID());
+        if (clip == null) {
             source.sendFailure(MoveEarthMessage.error(Component.translatableWithFallback(
                     "message.moveearth_addtional.lunarship.no_clipboard",
                     "クリップボードが空です。先に /lunarship copy を実行してください。")));
             return 0;
         }
+        var capture = clip.hull();
         BlockPos target = pos != null ? pos : lookedAt(player);
         Vec3 center = new Vec3(target.getX() + .5, target.getY(), target.getZ() + .5);
         var transform = ShipTransform.at(center.subtract(capture.center()));
@@ -116,7 +118,7 @@ public final class LunarshipCommand {
             return 0;
         }
         try {
-            LunarShips.paste(level, capture, transform);
+            clip.paste(level, transform);
         } catch (IllegalArgumentException | IllegalStateException failure) {
             source.sendFailure(MoveEarthMessage.error(Component.translatableWithFallback(
                     "message.moveearth_addtional.lunarship.paste_failed", "貼り付けに失敗しました: %s",
@@ -124,8 +126,8 @@ public final class LunarshipCommand {
             return 0;
         }
         source.sendSuccess(() -> MoveEarthMessage.success(Component.translatableWithFallback(
-                "message.moveearth_addtional.lunarship.pasted", "船体を貼り付けました（%sブロック）。",
-                capture.blocks().size())), false);
+                "message.moveearth_addtional.lunarship.pasted", "船体を貼り付けました（%sブロック・ブレース%s本）。",
+                capture.blocks().size(), clip.braces().size())), false);
         return 1;
     }
 
@@ -136,8 +138,8 @@ public final class LunarshipCommand {
 
     private static int export(CommandSourceStack source, String name) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        ShipCapture capture = CLIPBOARDS.get(player.getUUID());
-        if (capture == null) {
+        var clip = CLIPBOARDS.get(player.getUUID());
+        if (clip == null) {
             source.sendFailure(MoveEarthMessage.error(Component.translatableWithFallback(
                     "message.moveearth_addtional.lunarship.no_clipboard",
                     "クリップボードが空です。先に /lunarship copy を実行してください。")));
@@ -152,7 +154,7 @@ public final class LunarshipCommand {
         Path path = exportPath(source, name);
         try {
             Files.createDirectories(path.getParent());
-            NbtIo.writeCompressed(capture.save(), path);
+            NbtIo.writeCompressed(clip.save(), path);
         } catch (IOException failure) {
             source.sendFailure(MoveEarthMessage.error(Component.translatableWithFallback(
                     "message.moveearth_addtional.lunarship.io_error", "ファイルの読み書きに失敗しました: %s",
@@ -181,7 +183,7 @@ public final class LunarshipCommand {
         }
         try {
             var tag = NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
-            CLIPBOARDS.put(player.getUUID(), ShipCapture.load(tag, player.serverLevel().registryAccess()));
+            CLIPBOARDS.put(player.getUUID(), HullClipboard.load(tag, player.serverLevel().registryAccess()));
         } catch (IOException | IllegalArgumentException failure) {
             source.sendFailure(MoveEarthMessage.error(Component.translatableWithFallback(
                     "message.moveearth_addtional.lunarship.io_error", "ファイルの読み書きに失敗しました: %s",

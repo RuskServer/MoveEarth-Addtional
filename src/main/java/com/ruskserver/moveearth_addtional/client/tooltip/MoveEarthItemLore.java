@@ -63,6 +63,7 @@ public final class MoveEarthItemLore {
             entry("coke", lore(Era.SA, false, "fuel")),
             entry("steel_armor_slab", lore(Era.STA, true, "shared.paintable")),
             entry("steel_armor_vertical", lore(Era.STA, true, "shared.paintable")),
+            entry("steel_armor_wall", lore(Era.STA, true, "shared.paintable")),
             entry("steel_armor_stairs", lore(Era.STA, true, "shared.paintable")),
             entry("steel_armor_ramp", lore(Era.STA, true, "shared.paintable")),
             entry("armor_painter", lore(Era.STA, false, "use", "settings")),
@@ -111,6 +112,10 @@ public final class MoveEarthItemLore {
             entry("emerald_deposit_block", lore(Era.ARTIFACT, false)),
             entry("prison_intake", lore(Era.ARTIFACT, false, "open", "release")),
             entry("market_station", lore(Era.ARTIFACT, false, "open")),
+            entry("ammo_store", lore(Era.STA, true, "use")),
+            entry("ready_ammo_store", lore(Era.STA, true, "use")),
+            entry("shell_hoist", lore(Era.STA, true, "use")),
+
             entry("ship_chain_gun", lore(Era.STA, true, "fire", "load")),
             entry("steam_turret", lore(Era.STA, true, "use")),
             entry("electric_turret", lore(Era.EA, true, "use")),

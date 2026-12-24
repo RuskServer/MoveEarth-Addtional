@@ -113,6 +113,7 @@ public class ModBlocks {
 
     public static final DeferredHolder<Block, ArmorShapes.Slab> STEEL_ARMOR_SLAB = BLOCKS.register("steel_armor_slab", () -> new ArmorShapes.Slab(plate()));
     public static final DeferredHolder<Block, ArmorShapes.Vertical> STEEL_ARMOR_VERTICAL = BLOCKS.register("steel_armor_vertical", () -> new ArmorShapes.Vertical(plate()));
+    public static final DeferredHolder<Block, ArmorShapes.Wall> STEEL_ARMOR_WALL = BLOCKS.register("steel_armor_wall", () -> new ArmorShapes.Wall(plate()));
     public static final DeferredHolder<Block, ArmorShapes.Stairs> STEEL_ARMOR_STAIRS = BLOCKS.register("steel_armor_stairs", () -> new ArmorShapes.Stairs(plate()));
     public static final DeferredHolder<Block, ArmorShapes.Ramp> STEEL_ARMOR_RAMP = BLOCKS.register("steel_armor_ramp", () -> new ArmorShapes.Ramp(plate()));
     private static BlockBehaviour.Properties plate() {
@@ -158,6 +159,16 @@ public class ModBlocks {
     public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.BoosterFuelBlock> CHARGED_BOOSTER_FUEL =
             BLOCKS.register("charged_booster_fuel", () -> new com.ruskserver.moveearth_addtional.flight.BoosterFuelBlock(
                     BlockBehaviour.Properties.of().strength(3.5F, 7.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.AmmoStoreBlock> AMMO_STORE =
+            BLOCKS.register("ammo_store", () -> new com.ruskserver.moveearth_addtional.flight.AmmoStoreBlock(
+                    BlockBehaviour.Properties.of().strength(4,6).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK), false));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.AmmoStoreBlock> READY_AMMO_STORE =
+            BLOCKS.register("ready_ammo_store", () -> new com.ruskserver.moveearth_addtional.flight.AmmoStoreBlock(
+                    BlockBehaviour.Properties.of().strength(4,6).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK), true));
+    public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.ShellHoistBlock> SHELL_HOIST =
+            BLOCKS.register("shell_hoist", () -> new com.ruskserver.moveearth_addtional.flight.ShellHoistBlock(
+                    BlockBehaviour.Properties.of().strength(4,6).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK).noOcclusion()));
+
     public static final DeferredHolder<Block, com.ruskserver.moveearth_addtional.flight.ChainGunBlock> SHIP_CHAIN_GUN =
             BLOCKS.register("ship_chain_gun", () -> new com.ruskserver.moveearth_addtional.flight.ChainGunBlock(
                     BlockBehaviour.Properties.of().strength(4.5F, 8.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()

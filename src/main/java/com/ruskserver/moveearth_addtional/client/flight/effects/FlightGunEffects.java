@@ -128,9 +128,38 @@ public final class FlightGunEffects {
         changeLevel(null);
     }
 
+    private record Trace(Vec3 origin, Vec3 axis, double length, CannonShotProfile profile, long start) {}
+    private static final ArrayDeque<Trace> TRACES = new ArrayDeque<>();
+
+    public static void distant(CannonEffectPackets.DistantRound round) {
+        var game = Minecraft.getInstance();
+        changeLevel(game.level);
+        if (activeLevel == null || !round.dimension().equals(activeLevel.dimension().location())) return;
+        var path = round.end().subtract(round.origin());
+        double length = path.length();
+        if (!Double.isFinite(length) || length > CannonShotProfile.MAX_TRACE_RANGE + .001) return;
+        if (game.player != null && game.player.distanceToSqr(round.origin()) <= 600 * 600)
+            distant(new CannonEffectPackets.DistantFlash(round.dimension(), round.origin(), round.profile().caliber(), 0, false));
+        if (length < .08) return;
+        if (TRACES.size() >= 256) TRACES.removeFirst();
+        TRACES.addLast(new Trace(round.origin(), path.scale(1 / length), length, round.profile(), Util.getMillis()));
+    }
+
+    private record Flash(CannonEffectPackets.DistantFlash event,long start,int seed) {}
+    private static final ArrayDeque<Flash> FLASHES=new ArrayDeque<>();
+    public static void distant(CannonEffectPackets.DistantFlash flash) {
+        changeLevel(Minecraft.getInstance().level);
+        if(activeLevel==null || !flash.dimension().equals(activeLevel.dimension().location())
+                || !Double.isFinite(flash.point().lengthSqr())) return;
+        if(FLASHES.size()>=128) FLASHES.removeFirst();
+        FLASHES.addLast(new Flash(flash,Util.getMillis()+Math.clamp(flash.delay(),0,10000),activeLevel.random.nextInt(256)));
+    }
+
     private static void changeLevel(ClientLevel level) {
         if (activeLevel == level) return;
         SHOTS.clear();
+        TRACES.clear();
+        FLASHES.clear();
         CannonReports.clear();
         CannonMotion.clear();
         FlightImpactEffects.changeLevel(level);
@@ -147,10 +176,10 @@ public final class FlightGunEffects {
         CannonReports.play(activeLevel, event.getRenderTick());
 
         boolean impacts = mainCamera && FlightImpactEffects.active();
-        if (SHOTS.isEmpty() && !impacts) return;
+        if (SHOTS.isEmpty() && FLASHES.isEmpty() && TRACES.isEmpty() && !impacts) return;
         boolean shaderReady = prepare(event);
         if (impacts) FlightImpactEffects.render(event, shaderReady);
-        if (!shaderReady || SHOTS.isEmpty()) return;
+        if (!shaderReady) { TRACES.clear(); FLASHES.clear(); return; }
 
         long now = Util.getMillis();
         var camera = event.getCamera().getPosition();
@@ -159,6 +188,29 @@ public final class FlightGunEffects {
         var up = asVec(rotation.transform(new Vector3f(0, 1, 0)));
         var buffers = minecraft.renderBuffers().bufferSource();
         SHOTS.removeIf(shot -> now - shot.received >= Math.max(shot.smokeMillis, shot.tracerDuration() + TRACE_FADE_MS));
+        if(!FLASHES.isEmpty()) {
+            VertexConsumer far=null;
+            var it=FLASHES.iterator();
+            while(it.hasNext()) {
+                var flash=it.next();
+                var f=flash.event();
+                long age=now-flash.start();
+                if(age<0) continue;
+                int life=f.impact()?450:180;
+                if(age>=life) { it.remove(); continue; }
+                var delta=f.point().subtract(camera);
+                double distance=delta.length();
+                if(distance<1 || distance>650) continue;
+                double size=Math.max(distance*.006,1.2+Math.clamp(f.caliber(),20,460)*.013);
+                int t=(int)(age*255/life);
+                if(far==null) far=buffers.getBuffer(SHOTS_RENDER);
+                if(f.impact()) {
+                    double radius=size*(1.3+t*.004);
+                    strip(far,delta.subtract(right.scale(radius)),delta.add(right.scale(radius)),up.scale(radius),t,4,flash.seed());
+                } else CannonEffectRenderer.flare(far,delta,right,up,size,t,flash.seed());
+            }
+            if(far!=null) buffers.endBatch(SHOTS_RENDER);
+        }
         VertexConsumer smoke = null;
         for (var shot : SHOTS) {
             long age = now - shot.received;
@@ -171,6 +223,31 @@ public final class FlightGunEffects {
         if (smoke != null) buffers.endBatch(SMOKE_RENDER);
 
         VertexConsumer out = null;
+        // Clip the moving ribbon against the view sphere. The vanilla far plane can be much closer.
+        for (var it = TRACES.iterator(); it.hasNext();) {
+            var trace = it.next();
+            var profile = trace.profile();
+            double age = now - trace.start();
+            double speed = profile.tracerSpeed();
+            double flight = trace.length() / speed;
+            if (age >= flight + TRACE_FADE_MS) { it.remove(); continue; }
+            var origin = trace.origin().subtract(camera);
+            double center = -origin.dot(trace.axis());
+            double halfSq = 600 * 600 - origin.lengthSqr() + center * center;
+            if (halfSq <= 0) continue;
+            double half = Math.sqrt(halfSq);
+            double head = Math.min(trace.length(), (age + 8) * speed);
+            double rear = Math.max(Math.max(0, head - profile.tracerLength()), center - half);
+            double front = Math.min(head, center + half);
+            if (front <= rear) continue;
+            var a = origin.add(trace.axis().scale(rear));
+            var b = origin.add(trace.axis().scale(front));
+            var side = billboardSide(trace.axis(), a.lerp(b, .5), right);
+            double width = Math.max(.12, b.length() * .003) * Math.sqrt(profile.tracerWidthScale());
+            int fade = (int) (255 * Math.clamp((age - flight) / TRACE_FADE_MS, 0, 1));
+            if (out == null) out = buffers.getBuffer(SHOTS_RENDER);
+            strip(out, a, b, side.scale(width), fade, 2, 0);
+        }
         for (var shot : SHOTS) {
             long age = now - shot.received;
             var endpoint = shot.round.endpoint();
@@ -227,7 +304,7 @@ public final class FlightGunEffects {
             var endWorld = shot.tracerStart.lerp(endpoint, front / length);
             var end = endWorld.subtract(camera);
             double width = Math.clamp(.10 + .0019 * end.length(), .10, .38) * shot.tracerWidth;
-            if (!event.getFrustum().isVisible(new AABB(startWorld, endWorld).inflate(width))) continue;
+            if (end.lengthSqr() > 600 * 600) continue;
             if (out == null) out = buffers.getBuffer(SHOTS_RENDER);
             var start = startWorld.subtract(camera);
             var side = billboardSide(end.subtract(start).normalize(), start.lerp(end, .5), right);

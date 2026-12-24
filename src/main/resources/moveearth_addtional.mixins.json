@@ -83,6 +83,7 @@
     "client.BulkInventoryScreenMixin",
     "client.BulkHotbarSelectionMixin",
     "client.BulkHotbarHudMixin",
+    "client.ExplosionWaveMixin",
     "client.CameraJoinCinematicMixin",
     "client.FlightCameraMixin",
     "client.FlightSoundListenerMixin",

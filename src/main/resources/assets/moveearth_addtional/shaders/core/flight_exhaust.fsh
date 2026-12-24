@@ -55,6 +55,15 @@ bool chord(vec3 eye, vec3 ray, out vec3 samplePoint, out float span) {
 }
 
 void main() {
+    if (jetLength == 0.0 && plumeUv.x >= 63.5) {
+        vec2 cell = floor(vec2((plumeUv.x-64.)*20.,plumeUv.y*14.-ExhaustTime*13.));
+        float noise = hash(cell);
+        float edge = abs(floor(plumeUv.y*16.)/16.-.54 + .15*(noise-.5));
+        float rim = 1.-smoothstep(.02,.14,edge);
+        float mist = (1.-smoothstep(.08,.46,edge))*(.18+.34*noise);
+        fragColor = vec4(plumeParams.rgb*(rim+mist),plumeParams.a);
+        return;
+    }
     // Detached hulls: a pixelated stagnation glow and a wind-aligned plasma sheet.
     if (jetLength == 0.0 && plumeUv.x >= 55.5) {
         bool tail = plumeUv.x >= 59.5;

@@ -6,6 +6,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BraceTest {
+    @Test void clipboardRetainsSteelAndBranchGeometry() {
+        var parent = member(4,true);
+        var foot = new Brace.End(new BlockPos(-1,0,2),Direction.UP,new Vec3(.375,1,.625));
+        var branch = parent.join(foot,false,113);
+        for (var b : java.util.List.of(parent,branch)) {
+            assertEquals(b,BraceData.readBrace(BraceData.writeBrace(b)));
+        }
+    }
     @Test void outerFacesPermitThroughHullLinksInBothOrders() {
         for (var axis : Direction.values()) {
             var normal = Vec3.atLowerCornerOf(axis.getNormal());

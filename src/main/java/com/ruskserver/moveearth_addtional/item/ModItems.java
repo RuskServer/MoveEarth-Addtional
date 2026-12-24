@@ -55,6 +55,7 @@ public class ModItems {
             () -> new BlockItem(ModBlocks.MARKET_STATION.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_SLAB = ITEMS.register("steel_armor_slab", () -> new BlockItem(ModBlocks.STEEL_ARMOR_SLAB.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_VERTICAL = ITEMS.register("steel_armor_vertical", () -> new BlockItem(ModBlocks.STEEL_ARMOR_VERTICAL.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_WALL = ITEMS.register("steel_armor_wall", () -> new BlockItem(ModBlocks.STEEL_ARMOR_WALL.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_STAIRS = ITEMS.register("steel_armor_stairs", () -> new BlockItem(ModBlocks.STEEL_ARMOR_STAIRS.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> STEEL_ARMOR_RAMP = ITEMS.register("steel_armor_ramp", () -> new BlockItem(ModBlocks.STEEL_ARMOR_RAMP.get(), new Item.Properties()));
     public static final DeferredHolder<Item, Item> ARMOR_PAINTER = ITEMS.register("armor_painter", com.ruskserver.moveearth_addtional.flight.ArmorPainter::new);
@@ -106,6 +107,13 @@ public class ModItems {
             () -> new BlockItem(ModBlocks.SHIP_BOOSTER_FUEL.get(), new Item.Properties()));
     public static final DeferredHolder<Item, BlockItem> CHARGED_BOOSTER_FUEL = ITEMS.register("charged_booster_fuel",
             () -> new BlockItem(ModBlocks.CHARGED_BOOSTER_FUEL.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> AMMO_STORE = ITEMS.register("ammo_store",
+            () -> new BlockItem(ModBlocks.AMMO_STORE.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> READY_AMMO_STORE = ITEMS.register("ready_ammo_store",
+            () -> new BlockItem(ModBlocks.READY_AMMO_STORE.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> SHELL_HOIST = ITEMS.register("shell_hoist",
+            () -> new BlockItem(ModBlocks.SHELL_HOIST.get(), new Item.Properties()));
+
     public static final DeferredHolder<Item, BlockItem> SHIP_CHAIN_GUN = ITEMS.register("ship_chain_gun",
             () -> new BlockItem(ModBlocks.SHIP_CHAIN_GUN.get(), new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, BlockItem> STEAM_TURRET = ITEMS.register("steam_turret",

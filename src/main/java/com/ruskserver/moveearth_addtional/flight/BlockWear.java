@@ -16,26 +16,61 @@ record BlockWear(int direct, double radius, int budget, boolean piercing) {
     private static final double[] RANGE = {.5, 2, 3.5, 5, 7, 10};
 
     static BlockWear of(int caliber, int casing, AmmunitionDesign.Kind kind) {
+        return of(caliber, casing, 4, kind);
+    }
+
+    static BlockWear of(CannonDesign design, AmmunitionDesign.Kind kind) {
+        return of(design.caliber(), design.casing(), design.barrel(), kind);
+    }
+
+    private static BlockWear of(int caliber, int casing, int barrel, AmmunitionDesign.Kind kind) {
         double length = (casing - CannonDesign.MIN_CASING) / (double)(CannonDesign.MAX_CASING - CannonDesign.MIN_CASING);
-        int points = (int)Math.round(Math.clamp(caliber / 5, 5, 90) * (.96 + .38 * length));
+        double build = .7 * length + .3 * (barrel - 1) / (CannonDesign.MAX_BARREL - 1);
+        double charge = (casing - 60.) / (casing + 600.);
+        double efficiency = .45 + .55 * Math.min(barrel / 12., 1.);
+        int piercing = (int)Math.round(interpolate(caliber, POWER_BORE, POWER)
+                + 54 * charge * efficiency * Math.min(caliber / 40., 1.));
         if (kind == AmmunitionDesign.Kind.PIERCING) {
-            int depth = 1 + (int)Math.round(caliber / 460. * (2 + 10 * length));
-            return new BlockWear(points + points / 2, 0, depth, true);
+            int depth = penetrationLimit(caliber, build);
+            return new BlockWear(piercing, 0, depth, true);
         }
+        // Keep the dev.494 rounding steps for the standard midpoint and burst floor.
+        int points = (int)Math.round(Math.clamp(caliber / 5, 5, 90) * (.96 + .38 * length));
+        double boost = Math.clamp((caliber - 40) / 30., 0, 1);
+        points = (int)Math.round(points * (1 + boost * (.28 + .24 * build)));
         boolean burst = kind == AmmunitionDesign.Kind.BURST;
         double radius = range(caliber) * (burst ? 1 : .5);
         int limit = 1 + (int)Math.round((.30 + .70 * length) * 3.1 * radius * radius);
-        return new BlockWear(burst ? (int)Math.round(points * 1.5) : points, radius, limit, false);
+        int direct = burst
+                ? Math.max((int)Math.round(points * (1.5 - .1 * boost)), (int)Math.round(piercing * .55))
+                : (points + (int)Math.round(piercing * .65) + 1) / 2;
+        return new BlockWear(direct, radius, limit, false);
+    }
+
+    private static final int[] POWER_BORE = {20, 40, 70, 120, 203, 305, 460};
+    private static final double[] POWER = {8, 22, 40, 57, 115, 185, 295};
+
+    private static int penetrationLimit(int caliber, double build) {
+        if (caliber < 70) return 1;
+        if (caliber < 120) return 1 + (int)Math.round(build);
+        if (caliber < 203) return 2 + (int)Math.round(build);
+        if (caliber < 305) return 3 + (int)Math.round(2 * build);
+        if (caliber < 460) return 5 + (int)Math.round(3 * build);
+        return 8 + (int)Math.round(4 * build);
     }
 
     private static double range(int caliber) {
-        for (int i = 1; i < BORE.length; i++) {
-            if (caliber <= BORE[i]) {
-                double t = (caliber - BORE[i - 1]) / (double)(BORE[i] - BORE[i - 1]);
-                return RANGE[i - 1] + t * (RANGE[i] - RANGE[i - 1]);
+        return interpolate(caliber, BORE, RANGE);
+    }
+
+    private static double interpolate(int caliber, int[] knots, double[] values) {
+        for (int i = 1; i < knots.length; i++) {
+            if (caliber <= knots[i]) {
+                double t = (caliber - knots[i - 1]) / (double)(knots[i] - knots[i - 1]);
+                return values[i - 1] + t * (values[i] - values[i - 1]);
             }
         }
-        return RANGE[RANGE.length - 1];
+        return values[values.length - 1];
     }
 
     enum Result { AIR, STOP, DAMAGED, BROKEN }

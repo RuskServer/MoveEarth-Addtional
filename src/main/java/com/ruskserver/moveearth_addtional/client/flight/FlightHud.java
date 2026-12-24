@@ -64,6 +64,14 @@ public final class FlightHud {
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, "key.categories.moveearth_addtional");
     private static FlightPackets.Telemetry telemetry;
     private static FlightPackets.WeaponStatus weapon;
+    private static FlightPackets.GunSights sights;
+
+    public static void updateSights(FlightPackets.GunSights packet) {
+        var game = Minecraft.getInstance();
+        updateSession(game);
+        var seat = pilotSeat(game);
+        if (seat != null && packet.seat() == seat.getId()) sights = packet;
+    }
     private static boolean attackPressed;
     private static boolean boostPressed;
     private static boolean lastTrigger;
@@ -219,7 +227,10 @@ public final class FlightHud {
             drainFlightKeys();
         }
         if (FlightWheel.locked() || config.aircraft() || !telemetry.powered() || (controls & (FlightControl.BACK | FlightControl.DISMOUNT)) != 0) cruise = false;
-        if (cruise) controls |= FlightControl.FORWARD;
+        // The otherwise cancelling pair encodes cruise in the existing input byte.
+        int drive = FlightControl.FORWARD | FlightControl.BACK;
+        if ((controls & drive) == drive) controls &= ~drive;
+        if (cruise) controls |= drive;
         PacketDistributor.sendToServer(new FlightPackets.Input(activeSeat, controls, heading, pitch));
         boostPressed = false;
         if (game.getConnection().hasChannel(FlightPackets.WeaponControl.TYPE)) {
@@ -295,6 +306,7 @@ public final class FlightHud {
         RACK.reset();
         telemetry = null;
         weapon = null;
+        sights = null;
         lastTrigger = false;
         attackPressed = false;
         boostPressed = false;
@@ -342,8 +354,32 @@ public final class FlightHud {
         ring(graphics, target, 8, MoveEarthUi.GOLD);
         crosshair(graphics, current);
         var armament = weapon != null && weapon.seat() == seat.getId() ? weapon : null;
+        if (armament != null && sights != null && sights.seat() == seat.getId()) {
+            var frame = LunarClient.renderFrame(seat.cockpit(),camera.getPartialTickTime()).orElse(null);
+            if (frame != null) {
+                for (var sight : sights.mounts()) {
+                    if (sight.group() < 0 || sight.group() >= armament.groups().size()) continue;
+                    var design = armament.groups().get(sight.group()).design();
+                    if (RACK.selected() != null && !RACK.selected().equals(design)) continue;
+                    var muzzle = com.ruskserver.moveearth_addtional.flight.CannonAxis.muzzle(
+                            sight.rear(),sight.facing(),sight.length(),design);
+                    var reference = muzzle.relative(sight.facing(),150);
+                    aimRing(graphics,camera,frame.transform().toWorld(reference).subtract(camera.getPosition()));
+                }
+            }
+        }
         chatOffset = FlightInstruments.draw(graphics, game, data, armament, details, freeLook, top, ((data.settings() & 1) != 0 ? DESCEND : LOOK).getTranslatedKeyMessage(),
                 DIAGNOSTICS.getTranslatedKeyMessage(), DISMOUNT.getTranslatedKeyMessage());
+    }
+
+    private static void aimRing(GuiGraphics graphics, Camera camera, Vec3 ray) {
+        if (ray.dot(new Vec3(camera.getLookVector())) <= .01) return;
+        int width = graphics.guiWidth(), height = graphics.guiHeight();
+        var point = project(ray,camera,width,height);
+        if (point.x() <= 12 || point.y() <= 12 || point.x() >= width-12 || point.y() >= height-12) return;
+        int radius = height < 520 ? 2 : 3;
+        ring(graphics,point,radius+1,0xff18384e);
+        ring(graphics,point,radius,0xff51efff);
     }
 
     private static Vec3 nose(FlightSeat seat, Camera camera, FlightPackets.Telemetry data) {

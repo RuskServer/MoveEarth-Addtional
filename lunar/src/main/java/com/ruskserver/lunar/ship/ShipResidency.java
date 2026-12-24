@@ -1,6 +1,7 @@
 package com.ruskserver.lunar.ship;
 
 import com.mojang.logging.LogUtils;
+import com.ruskserver.lunar.LunarConfig;
 import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +21,7 @@ import java.util.UUID;
 /** Holds only live physics bodies and the backing tickets for a component currently loading. */
 final class ShipResidency {
     static final int HYSTERESIS_CHUNKS = 2;
+    private static final int VOID_WAKE_DISTANCE = 64;
     private static final int CHECK_INTERVAL = 10;
     private static final int UNLOAD_DELAY = 100;
     private static final int LOAD_TIMEOUT = 200;
@@ -44,11 +46,20 @@ final class ShipResidency {
 
     static int range(ServerLevel level) {
         var players = level.getServer().getPlayerList();
-        return Math.max(players.getViewDistance(), players.getSimulationDistance());
+        return Math.max(Math.max(players.getViewDistance(), players.getSimulationDistance()),
+                LunarConfig.shipRangeChunks());
     }
 
-    static boolean nearby(ServerPlayer player, AABB bounds, int chunks) {
-        return withinRange(player.chunkPosition(), bounds, chunks);
+    static boolean nearby(ServerPlayer player, AABB bounds, int chunks, boolean retained) {
+        if (bounds.maxY <= player.level().getMinBuildHeight()) {
+            return nearVoidHull(player.position(), bounds, retained);
+        }
+        return withinRange(player.chunkPosition(), bounds, chunks + (retained ? HYSTERESIS_CHUNKS : 0));
+    }
+
+    static boolean nearVoidHull(net.minecraft.world.phys.Vec3 viewer, AABB bounds, boolean retained) {
+        int radius = VOID_WAKE_DISTANCE + (retained ? HYSTERESIS_CHUNKS * 16 : 0);
+        return bounds.distanceToSqr(viewer) <= radius * radius;
     }
 
     static boolean withinRange(ChunkPos viewer, AABB bounds, int chunks) {
@@ -91,7 +102,7 @@ final class ShipResidency {
             var component = iterator.next();
             if (component.active().stream().anyMatch(ship -> ship.job() != null || !ship.fractures.isEmpty()
                 || !ship.queued.isEmpty())) continue;
-            if (!anyViewer(level, component.saved(), range(level) + HYSTERESIS_CHUNKS)) {
+            if (!anyViewer(level, component.saved(), range(level), true)) {
                 ShipServer.suspend(level, component.active());
             } else {
                 for (var ship : component.active()) {
@@ -105,7 +116,7 @@ final class ShipResidency {
 
     private void update(ServerLevel level, LunarShipData data, long now) {
         retryAt.values().removeIf(expiry -> expiry <= now);
-        if (request != null && !anyViewer(level, request.ships(), range(level) + HYSTERESIS_CHUNKS))
+        if (request != null && !anyViewer(level, request.ships(), range(level), true))
             cancelRequest();
         var active = new HashMap<UUID, ServerShip>();
         for (var ship : ShipServer.ships(level)) {
@@ -133,7 +144,7 @@ final class ShipResidency {
             if (!visited.add(root.identity())) continue;
             var component = component(root, byId, active, links, visited);
             boolean hasActive = !component.active().isEmpty();
-            boolean needed = anyViewer(level, component.saved(), hasActive ? range + HYSTERESIS_CHUNKS : range);
+            boolean needed = anyViewer(level, component.saved(), range, hasActive);
             if (needed) {
                 for (var body : component.active()) body.lastNearbyTick = now;
                 if (request == null && component.saved().size() > component.active().size()
@@ -166,12 +177,12 @@ final class ShipResidency {
         return new Component(members, running);
     }
 
-    private static boolean anyViewer(ServerLevel level, List<LunarShipData.SavedShip> ships, int range) {
+    private static boolean anyViewer(ServerLevel level, List<LunarShipData.SavedShip> ships, int range, boolean retained) {
         for (var viewer : level.players()) {
             UUID boarded = viewer.getVehicle() == null ? null
                 : ShipyardCircuit.identityAt(level, viewer.getVehicle().blockPosition());
             for (var saved : ships) {
-                if (saved.identity().equals(boarded) || nearby(viewer, saved.worldBounds(), range)) return true;
+                if (saved.identity().equals(boarded) || nearby(viewer, saved.worldBounds(), range, retained)) return true;
             }
         }
         return false;

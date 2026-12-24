@@ -146,6 +146,8 @@ final class FlightBoosters {
             longest = Math.max(longest, remaining);
             burning++;
             if (blocked) continue;
+            airframe.markBoosting();
+            airframe.exhaust(engine.cell(), engine.exhaust(), 1);
             var force = direction.scale(-THRUST);
             airframe.engine(mount, nozzle, force);
             total = total.add(force);

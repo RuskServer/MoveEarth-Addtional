@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.chunk.LevelChunk;
+import com.ruskserver.moveearth_addtional.terrainlod.TerrainLodSampler;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -166,8 +167,7 @@ public final class WorldMapTerrain {
 
     @SubscribeEvent
     public static void chunkLoaded(ChunkEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk
-                && level.getServer().isDedicatedServer()) {
+        if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk) {
             if (level.getServer().isSameThread()) chunkChanged(level, chunk);
             else level.getServer().execute(() -> chunkChanged(level, chunk));
         }
@@ -175,6 +175,7 @@ public final class WorldMapTerrain {
 
     /** Called only after a successful live chunk mutation. */
     public static void chunkChanged(ServerLevel level, LevelChunk chunk) {
+        TerrainLodSampler.changed(level,chunk.getPos());
         var server = level.getServer();
         if (!server.isDedicatedServer() || !server.isSameThread() || !supports(level)) return;
         var pos = chunk.getPos();
@@ -455,11 +456,13 @@ public final class WorldMapTerrain {
                 job.inFlight.incrementAndGet();
                 var loaded = level.getChunkSource().getChunkNow(pos.x, pos.z);
                 if (loaded != null) {
+                    TerrainLodSampler.changed(level,pos);
                     var pixels = WorldMapSurface.live(loaded);
                     if (!submit(() -> writePremap(job, dimension, pos, pixels))) job.finish(false, true);
                     continue;
                 }
                 try {
+                    var lod=TerrainLodSampler.premap(level);
                     level.getChunkSource().chunkMap.read(pos).whenComplete((tag, error) -> {
                         if (error != null) {
                             job.finish(false, true);
@@ -471,6 +474,10 @@ public final class WorldMapTerrain {
                         }
                         if (!submit(() -> {
                             try {
+                                if(lod!=null && lod.read(pos)==null) {
+                                    var cells=WorldMapSurface.lodSaved(tag.get(),pos,minY,height);
+                                    if(cells!=null) lod.writeIfMissing(pos,cells);
+                                }
                                 if (index.hasChunk(dimension, pos.x, pos.z)) job.finish(false, false);
                                 else writePremap(job, dimension, pos, WorldMapSurface.saved(tag.get(), pos, minY, height));
                             } catch (IOException | RuntimeException failure) {

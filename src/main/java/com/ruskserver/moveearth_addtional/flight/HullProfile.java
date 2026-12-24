@@ -6,6 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StainedGlassPaneBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -22,6 +24,10 @@ final class HullProfile {
     private final long[] masks = new long[3];
     private final Direction[][] inclines = new Direction[6][64];
 
+    static boolean isGlassPane(BlockState state) {
+        return state.is(Blocks.GLASS_PANE) || state.getBlock() instanceof StainedGlassPaneBlock;
+    }
+
     static Map<BlockPos,HullProfile> collect(Map<BlockPos,BlockState> layout, Set<BlockPos> cells) {
         var shapes = new IdentityHashMap<BlockState,HullProfile>();
         var result = new HashMap<BlockPos,HullProfile>();
@@ -32,7 +38,7 @@ final class HullProfile {
             var block = state.getBlock();
             if (!(block instanceof ArmorShapes.Vertical || block instanceof ArmorShapes.Slab
                     || block instanceof ArmorShapes.Stairs || block.getClass()==SlabBlock.class
-                    || block.getClass()==StairBlock.class)) continue;
+                    || block.getClass()==StairBlock.class || isGlassPane(state))) continue;
             if (state.hasProperty(ArmorShapes.PAINT)) state = state.setValue(ArmorShapes.PAINT,0);
             var profile = shapes.computeIfAbsent(state, s -> {
                 var boxes = s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs();

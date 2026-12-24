@@ -12,6 +12,14 @@
       }
     ]
   },
+  "pressure_wave": {
+    "subtitle": "subtitles.moveearth_addtional.pressure_wave",
+    "sounds": [{"name": "moveearth_addtional:flight/pressure_wave", "attenuation_distance": 96}]
+  },
+  "pressure_wind": {
+    "subtitle": "subtitles.moveearth_addtional.flight_wind",
+    "sounds": ["moveearth_addtional:flight/pressure_wind"]
+  },
   "flight_wind": {
     "subtitle": "subtitles.moveearth_addtional.flight_wind",
     "sounds": [

@@ -1,7 +1,140 @@
-# v4.0 provisional changelog (through 4.0.0-dev.485-hull-vbo)
+# v4.0 provisional changelog (through 4.0.0-dev.516-brace-copy)
 
-Updated: 2026-12-22. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
+Updated: 2026-12-24. This is a development snapshot of implemented changes, not a final release announcement. Detailed development-build history follows the summary.
 
+
+## 4.0.0-dev.516-brace-copy
+
+- Lunar ship copy, paste and NBT export/import now preserve attached braces, including branch joints and material. Clones do not refund brace items. Older exports still load without braces. Server update only.
+
+## 4.0.0-dev.515-air-border
+
+- Air TDM now uses an 800 × 800 horizontal border around the existing map. Ships slide along the walls. Removed altitude disqualification and the out-of-bounds timer. Falling into the void still eliminates players. Server update only, no map regeneration required.
+
+## 4.0.0-dev.514-shockwave
+
+- Added pixel vapor, wing trails, a high-speed wind layer and a double pressure wave at 40 m/s. Large blast impacts and explosion packets also produce expanding rings. Client effects only, no world migration or server update required.
+
+## 4.0.0-dev.513-side-hoist
+
+- Added horizontal shell hoists with matching tray animation, reserve counts and arena supply. Existing lifts still feed upward. Both client and server must update.
+- Face-connected racks now share ammunition in irregular groups of up to 64 blocks. Feed checks use live neighbors and ship weapons retry discovery after delayed block entity loading.
+
+## 4.0.0-dev.512-hull-drag
+
+- High-speed horizontal resistance now accounts for bow taper, stern wake, exposed steps and active exhaust. Halved the mass-dependent part of the speed penalty. Cached shape corrections act at the center of mass and do not add structural loads. Server-side tuning, no migration required.
+
+## 4.0.0-dev.511-flight-speed
+
+- Added horizontal drag above 20 m/s, increasing gradually for hulls between 1,000 and 9,000 mass units. Rocket burn reduces the extra drag by 85%. Large horizontal thrusters lose up to 8% of drive along travel at speed. These adjustments act at the center of mass without adding structural loads. Server-only tuning, no migration required.
+
+## 4.0.0-dev.510-hull-support
+
+- Broad hull sections supporting substantial mass on both sides receive up to 3.25x structural strength. Sections with at most 16 contacts or at most 500 mass units on either side retain baseline strength. Server-side tuning, no save conversion required.
+
+## 4.0.0-dev.509-light-upload
+
+- Lunar 0.20.54 isolates the ship lighting texture upload from inherited OpenGL unpack strides, offsets and pixel buffer bindings. Client rendering fix, no world or network format changes.
+
+## 4.0.0-dev.508-void-ships
+
+- Ships entirely below the dimension floor now wake within 64 blocks of their hull in 3D. Existing full and distant tracking and physics use a 96-block retention radius. Boarding and joint groups still keep ships active. Server-side change, no save conversion required.
+
+## 4.0.0-dev.507-window-load
+
+- Raised flight structural strength of vanilla glass and panes from 280 to 410. Only half of their wind pressure contributes to structural stress. Physical drag, mass and combat resistance are unchanged. No save conversion required.
+
+## 4.0.0-dev.506-flight-glass
+
+- Reduced vanilla glass mass to 0.45 per block and 0.045 per pane. Raised flight structural strength to 280. Wind projection now follows pane connections. Combat resistance is unchanged. Update both client and server. No save conversion required.
+
+## 4.0.0-dev.505-large-hulls
+
+- Raised direct Ship Assembler limits to 50,000 connected blocks and 64 blocks per axis. Lunar accepts the larger hulls for creation, editing and synchronization. Shipyard blueprint limits are unchanged. Update both server and client. Existing ships need no migration.
+
+## 4.0.0-dev.504-thrust-racks
+
+- Manual airship forward and reverse now request available propulsion. Cruise retains speed control.
+- Shell stacks keep 64 rounds and occupy a caliber- and casing-dependent footprint. Each reserve or ready block adds one nine-slot row. Repack legacy stacks if they overlap. Update both client and server.
+
+## 4.0.0-dev.503-ammo-hud
+
+- The cockpit now shows ready ammunition / connected reserves, or a single stock count for direct feeds. Air TDM uses finite virtual ready racks and unlimited reserves. Active guns project a small circle along each bore at 150 blocks. Update both sides for the new HUD.
+
+## 4.0.0-dev.502-ramp-snow
+
+- Excluded sloped steel armor from the Ecliptic Seasons snow overlay so that it keeps its smooth profile in winter. Ordinary stairs, physical snow layers and collision shapes are unchanged. This data tag is supplied by the server or the single-player world host.
+
+## 4.0.0-dev.501-ricochet
+
+- Added one possible ricochet per cannon or turret shot on steel armor. Standard rounds start grazing above 45 degrees from the normal, piercing rounds above 55. Burst rounds never ricochet. A grazing hit retains 20% block wear (minimum one point). The reflected round retains half damage and half the unused range. Existing clients can display the tracer, sparks and sound.
+
+## 4.0.0-dev.500-ammo-cookoff
+
+- Cannon and turret destruction can ignite loaded magazines (20%), ready racks (60%) and hoists (40%). Local shell type, caliber and quantity control the blast. Steel armor reduces damage and stops propagation. Empty equipment and ordinary dismantling cannot ignite. Server-only update, compatible with dev.499 clients.
+
+## 4.0.0-dev.499-cannon-profile
+
+- Removed the protruding side feed port from magazine-fed and belt-fed cannon models in the designer, inventory and world. Client-only visual change. Feed rules and existing designs are unchanged.
+
+## 4.0.0-dev.498-hoist-contrast
+
+- Deepened the cast iron and copper contrast on both magazines and the shell hoist. Hoist shells now scale in diameter with caliber independently of case length. Shell colors, recipes and feed timing are unchanged. Client-side visual update for dev.497.
+
+## 4.0.0-dev.497-shell-hoist
+
+- Ship cannons chamber one round. Use an empty hand on an existing gun to recover surplus rounds. Replace adjacent chest feeds with magazines. Belt and magazine guns up to 40 mm can draw directly from a magazine. Larger guns need a hoist.
+- Added linked magazines, hoist-fed ready magazines and parallel vertical hoists displaying the transported shell design. Newly issued starter ships use magazines. Ground turrets and unlimited air TDM supply retain their existing rules.
+- Update both server and clients for the new blocks, menus and rendering.
+
+## 4.0.0-dev.496-light-armor
+
+- Reduce hull recoil below 150 mm, scaling from 25% at 20 mm to full recoil at 150 mm. Damage and sustained-fire modifiers are unchanged.
+- Steel armor slabs and vertical slabs now weigh 0.5, ramps 0.6 and walls 0.4. Double slabs retain full mass. Armor durability is unchanged. Update the server for physics and the client for matching weight displays.
+
+## 4.0.0-dev.495-cannon-scaling
+
+- Scale cannon block damage by caliber, casing length and barrel length. Blend standard damage with the previous values, preserve the previous burst damage floor and limit piercing depth by caliber. Range, accuracy, armor durability and entity damage are unchanged. Server-only upgrade for dev.492 players.
+
+## 4.0.0-dev.494-cannon-balance
+
+- Server update for dev.492 clients. Extend cannon reach in loaded chunks and reduce dispersion for 100–200 block engagements. Improve block damage and distinguish piercing rounds from blast damage. Keep player damage and protected blocks unchanged.
+- Negotiate legacy and fluid-aware terrain channels separately. Older clients retain their existing terrain renderer.
+
+## 4.0.0-dev.493-distant-fluids
+
+- Tint distant water by biome and depth, retain lava brightness after dark and animate distant liquids. Render hanging streams separately from island rock. Update both sides for the new samples.
+
+## 4.0.0-dev.492-terrain-light
+
+- Mask distant terrain under loaded chunks, enforce depth testing and use horizontal distance for the handoff. Match biome and texture colors, directional shading and world brightness. The server rebuilds the terrain color cache automatically.
+
+## 4.0.0-dev.491-distant-tracers
+
+- Show lightweight cannon tracers within 600 blocks of the flight path, including flybys. Keep muzzle velocity, caliber scaling and terrain occlusion. Update both sides for distant traces.
+
+## 4.0.0-dev.490-distance-mesh
+
+- Update both client and server. Lunar 0.20.53 streams display-only silhouettes up to 600 blocks without keeping distant physics awake. Existing sleeping ships acquire silhouettes on their next normal activation.
+- Cache stepped hull meshes and show lightweight distant muzzle and impact flashes up to 600 blocks.
+- Add island undersides and rock colors to distant terrain, cache region samples during mapping, and build meshes off the render thread with bounded uploads.
+
+## 4.0.0-dev.489-terrain-lod
+
+- Add a distant-terrain level of detail (B1-B4 milestone) that targets integrated GPUs. The server samples only already-generated chunks (loaded chunks through the normal API, unloaded ones by reading region files via ChunkMap.read + ChunkSerializer; nothing is ever generated) into 4-block cells holding top height, average map color and a water flag, and streams them to clients inside a configurable radius (default 1000 blocks) under a per-tick microsecond budget. Clients build impostor region meshes (128-block regions, one quad per cell within the fine range, 2x2-cell merged quads beyond, shaded side skirts at height steps, flat color for water) and draw them with a custom core shader that matches the vanilla fog. Regions fully inside the vanilla render distance are skipped; straddling regions render slightly sunk so vanilla terrain wins the depth test instead of z-fighting. Server config: terrain-lod.toml (world), client config: terrain-lod.toml (client). Known limits: samples are not cached to disk (resampled after restart), terrain edits do not invalidate existing samples, unexplored chunks have no impostor, and the visual result has not been verified in-game yet.
+
+## 4.0.0-dev.488-hull-lod
+
+- Add distance-based level of detail for Lunar hull rendering, aimed at integrated GPUs. Hulls render full detail within 96 blocks, drop sprite-animation tracking beyond that, draw as a single scaled block proxy (the hull's dominant block) out to 300 blocks, and are culled beyond. Hull shadow casting is limited to 96 blocks instead of every visible ship. All thresholds are client config values. A new server config value, shipRangeChunks, extends the range in which ships stay loaded and are sent to clients beyond the server view distance (0 follows the view distance; raising it increases server physics load), which the 300-block hull visibility requires. When the hull shader fails to compile, the near tier still falls back to per-block rendering, but the proxy and cull tiers still bound the cost.
+
+## 4.0.0-dev.487-diagonal-build
+
+- Include diagonal neighbors in builder’s wand previews and placement on the selected plane. The ship assembler now follows face, edge and corner contacts during scanning and validation. Leave an air gap from scaffolds and terrain in all directions. Shipyard blueprint rules are unchanged.
+
+## 4.0.0-dev.486-armor-wall
+
+- Add straight, centered steel armor walls. Stonecut one armor block into two paintable half-thickness walls. Both sides need the new block registration.
+- Sustain steam launches with up to 15 ticks of fading forward thrust, capped at the initial deck-relative launch speed.
 
 ## 4.0.0-dev.485-hull-vbo
 

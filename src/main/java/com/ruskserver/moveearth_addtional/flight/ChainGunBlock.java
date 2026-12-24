@@ -235,6 +235,18 @@ public final class ChainGunBlock extends Block implements EntityBlock, LunarPlac
     }
 
     @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+            Player player, BlockHitResult hit) {
+        var rear = pos.relative(facing(state).getOpposite(), index(state));
+        if (player instanceof ServerPlayer server && FlightControl.canFuel(server,rear)
+                && level.getBlockEntity(rear) instanceof ChainGunMagazine gun) {
+            var excess = gun.reclaim();
+            if (!excess.isEmpty()) server.getInventory().placeItemBackInInventory(excess);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         if (!stack.is(ModItems.CHAIN_GUN_ROUND.get())) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -245,6 +257,10 @@ public final class ChainGunBlock extends Block implements EntityBlock, LunarPlac
             } else if (matches(state, level.getBlockState(rear), 0) && level.getBlockEntity(rear) instanceof ChainGunMagazine magazine) {
                 if (!magazine.accepts(stack)) {
                     server.sendSystemMessage(MoveEarthMessage.error(Component.translatable("cannon.moveearth_addtional.wrong_ammunition")));
+                    return ItemInteractionResult.CONSUME;
+                }
+                if (magazine.design().caliber() > 40) {
+                    server.sendSystemMessage(MoveEarthMessage.info(Component.translatable("ammo.moveearth_addtional.hoist")));
                     return ItemInteractionResult.CONSUME;
                 }
                 if (!magazine.canMix(stack)) {
@@ -267,7 +283,8 @@ public final class ChainGunBlock extends Block implements EntityBlock, LunarPlac
         if (loot.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof ChainGunMagazine magazine) {
             if (magazine.design() == null) return List.of();
             for (var drop : drops) if (drop.is(ModItems.SHIP_CHAIN_GUN.get())) magazine.design().applyTo(drop);
-            if (magazine.rounds() > 0) drops.add(magazine.ammunition());
+            var ammo = magazine.ammunition();
+            if (!ammo.isEmpty()) drops.add(ammo);
         }
         return drops;
     }

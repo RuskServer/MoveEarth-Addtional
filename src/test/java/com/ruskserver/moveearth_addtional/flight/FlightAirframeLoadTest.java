@@ -7,6 +7,33 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FlightAirframeLoadTest {
+    @Test void largeSectionSupportNeedsWidthAndMassOnBothSides() {
+        assertEquals(1, FlightStructuralCut.sectionMultiplier(16, 20000));
+        assertEquals(1, FlightStructuralCut.sectionMultiplier(200, 500));
+        assertEquals(3.25, FlightStructuralCut.sectionMultiplier(118, 4700));
+        assertEquals(3.25, FlightStructuralCut.sectionMultiplier(2000, 20000));
+    }
+
+    @Test void twinHullCenterCarriesSustainedSideThrust() {
+        var cut = new FlightStructuralCut(18, 2);
+        int[] widths = {14,15,15,2,2,6,6,14,15,15,14};
+        for (int y = 0; y < widths.length; y++) {
+            for (int i = 0; i < widths[y]; i++) {
+                int x = widths[y] <= 6 && i >= widths[y]-2 ? 14-widths[y]+i : i;
+                var pos = new BlockPos(x, y, 18);
+                var material = new FlightStructuralCut.Material(pos, 1, 410, 4);
+                cut.add(material, material, new Vec3(x+.5, y+.5, 19), false);
+            }
+        }
+        cut.sealHullSection(4711);
+        Vec3 force = new Vec3(0,0,22750);
+        double ratio = cut.ratio(force, new Vec3(9.4,-.18,0).cross(force));
+        assertTrue(ratio > .6 && ratio < .75, "load " + ratio);
+        for (int tick = 0; tick < 1200; tick++) cut.update(ratio);
+        assertFalse(cut.failed());
+        assertTrue(cut.ratio(force.scale(2), new Vec3(9.4,-.18,0).cross(force.scale(2))) > 1);
+    }
+
     @Test void rotatingARectangularConnectionChangesItsBendingResistance() {
         var cut = new FlightStructuralCut(0, 0);
         for (int y = 0; y < 4; y++) {

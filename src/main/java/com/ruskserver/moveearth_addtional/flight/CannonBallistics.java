@@ -18,10 +18,10 @@ final class CannonBallistics {
     private CannonBallistics() {}
 
     static void fire(LunarForceController.Frame frame, ServerPlayer pilot, FlightArmament.Mount mount,
-                     CannonDesign design, AmmunitionDesign.Kind kind, Vec3 axis, Vec3 direction, CannonVolley volley) {
+                     CannonDesign design, AmmunitionDesign.Kind kind, Vec3 direction, CannonVolley volley) {
         var level = frame.level();
         int length = mount.length();
-        var localMuzzle = Vec3.atCenterOf(mount.rear()).add(0, design.boreHeight() - .5, 0).add(axis.scale(length - .48));
+        var localMuzzle = CannonAxis.muzzle(mount.rear(),mount.facing(),length,design);
         var muzzle = frame.transform().toWorld(localMuzzle);
         resolve(level, pilot, design, kind, localMuzzle, muzzle, mount.facing(), direction, volley, null);
     }
@@ -33,11 +33,14 @@ final class CannonBallistics {
         double spread = design.spread();
         var dir = direction.add(level.random.nextGaussian() * spread,
                 level.random.nextGaussian() * spread, level.random.nextGaussian() * spread).normalize();
-        double loaded = FlightShotChunks.loadedDistance(muzzle, dir, design.range(), level::hasChunk);
-        if (loaded <= 0) {
-            volley.shot(localMuzzle, facing, muzzle, muzzle, design);
-            return;
-        }
+        var endpoint = trace(level,pilot,design,kind,muzzle,dir,volley,selected,design.range());
+        volley.shot(localMuzzle, facing, muzzle, endpoint, design);
+    }
+
+    static Vec3 trace(ServerLevel level, ServerPlayer pilot, CannonDesign design, AmmunitionDesign.Kind kind,
+                      Vec3 muzzle, Vec3 dir, CannonVolley volley, UUID selected, double range) {
+        double loaded = FlightShotChunks.loadedDistance(muzzle, dir, range, level::hasChunk);
+        if (loaded <= 0) return muzzle;
         var end = muzzle.add(dir.scale(loaded));
         var terrain = level.clip(new ClipContext(muzzle, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, pilot));
         if (terrain.getType() != HitResult.Type.MISS) end = terrain.getLocation();
@@ -62,10 +65,10 @@ final class CannonBallistics {
         } else if (hull != null) {
             if (selected == null || selected.equals(hull.ship()))
                 LunarShips.backingBlock(level, hull.ship(), hull.localBlock())
-                        .ifPresent(pos -> volley.hull(hull, pos, muzzle, design, kind));
+                        .ifPresent(pos -> volley.hull(hull, pos, muzzle, design, kind, selected));
         } else if (terrain.getType() == HitResult.Type.BLOCK) {
-            volley.terrain(terrain, muzzle, design, kind, selected != null);
+            volley.terrain(terrain, muzzle, design, kind, selected);
         }
-        volley.shot(localMuzzle, facing, muzzle, end, design);
+        return end;
     }
 }

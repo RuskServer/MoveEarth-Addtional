@@ -51,7 +51,7 @@ final class VanillaBlockMass {
         if (name.endsWith("_wool") || name.endsWith("_carpet")) return .5;
         if (name.equals("snow") || name.equals("snow_block") || name.equals("powder_snow")) return .32;
         if (name.equals("ice") || name.endsWith("_ice")) return .92;
-        if (name.contains("glass")) return 1.18;
+        if (name.contains("glass")) return .45;
         if (name.equals("gold_block") || name.equals("netherite_block")) return 4;
         if (name.equals("iron_block") || name.startsWith("iron_") || name.equals("chain")
             || name.endsWith("anvil") || name.equals("heavy_weighted_pressure_plate")) return 3.2;

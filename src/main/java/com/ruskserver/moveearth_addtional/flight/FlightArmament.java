@@ -8,7 +8,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -42,6 +41,7 @@ final class FlightArmament {
     private long lastInput = Long.MIN_VALUE;
     private boolean trigger;
     private FlightPackets.WeaponStatus lastStatus;
+    private FlightPackets.GunSights lastSights;
     private long triggerSince;
 
     private CannonDesign selected;
@@ -54,17 +54,24 @@ final class FlightArmament {
         selected = group;
     }
 
+    private long retryMounts;
     private void updateMounts(LunarForceController.Frame frame) {
         var blocks = frame.blocks();
-        if (layout == blocks) return;
+        long now = frame.level().getGameTime();
+        if (layout == blocks && now < retryMounts) return;
+        retryMounts = Long.MAX_VALUE;
         layout = blocks;
         var valid = new ArrayList<Mount>();
         blocks.forEach((rear, state) -> {
             if (!state.is(ModBlocks.SHIP_CHAIN_GUN.get()) || state.getValue(ChainGunBlock.PART) != 0) return;
             var direction = ChainGunBlock.facing(state);
-            if (!(frame.level().getBlockEntity(frame.backingOrigin().offset(rear)) instanceof ChainGunMagazine magazine)) return;
+            if (!(frame.level().getBlockEntity(frame.backingOrigin().offset(rear)) instanceof ChainGunMagazine magazine)
+                    || magazine.design() == null) {
+                // Lunar can publish geometry before the backing block entities finish loading.
+                retryMounts = now + 20;
+                return;
+            }
             var design = magazine.design();
-            if (design == null) return;
             int length = magazine.placedLength();
             for (int i = 1; i < length; i++) {
                 var part = blocks.get(rear.relative(direction, i));
@@ -91,8 +98,26 @@ final class FlightArmament {
                 if (!(level.getBlockEntity(backing) instanceof ChainGunMagazine magazine)) continue;
                 var design = magazine.design();
                 if (design == null || (selected != null && !selected.equals(design)) || time - triggerSince < design.spinUp() || !magazine.ready(time)) continue;
-                var kind = AirTdm.supplied(pilot, frame.id()) ? magazine.loadedKind() : magazine.consume();
-                if (kind == null) kind = takeRound(ammoChest(frame, mount, backing), magazine);
+                boolean arena = AirTdm.supplied(pilot, frame.id());
+                if (arena) {
+                    var sources = feeds(frame,mount,backing,design);
+                    boolean hasReady = false, fired = false;
+                    for (var store : sources) {
+                        if (!store.ready) continue;
+                        hasReady = true;
+                        if (store.arenaStock.fire(design.caliber(), design.casing())) { fired = true; break; }
+                    }
+                    if (hasReady && !design.directFeed()) magazine.arenaRackRequired = true;
+                    if (magazine.arenaRackRequired && !fired) {
+                        magazine.emptyFeed(time);
+                        continue;
+                    }
+                }
+                var kind = arena ? magazine.loadedKind() : magazine.consume();
+                if (kind == null) {
+                    var stack = AmmoStore.take(feeds(frame,mount,backing,design), magazine::accepts);
+                    if (!stack.isEmpty()) kind = AmmunitionDesign.kindOf(AmmunitionDesign.fromRounds(stack));
+                }
                 if (kind == null) {
                     magazine.emptyFeed(time);
                     continue;
@@ -106,7 +131,7 @@ final class FlightArmament {
                 } else {
                     applyRecoil(sink, mount.rear(), direction, design, magazine.recoil, time);
                     if (volley == null) volley = new CannonVolley(level, pilot);
-                    CannonBallistics.fire(frame, pilot, mount, design, kind, axis, direction, volley);
+                    CannonBallistics.fire(frame, pilot, mount, design, kind, direction, volley);
                 }
             }
         }
@@ -122,69 +147,112 @@ final class FlightArmament {
     }
 
     private void updateStatus(LunarForceController.Frame frame, ServerPlayer pilot, int seat) {
-        int loaded = 0, reserve = 0;
+        boolean arena = AirTdm.supplied(pilot,frame.id());
+        boolean enhanced = pilot.connection.hasChannel(FlightPackets.GunSights.TYPE);
+        var sights = new ArrayList<FlightPackets.Sight>();
         class Counts {
-            int count, loaded, reserve;
-            final Set<ChestBlockEntity> feeds = new java.util.HashSet<>();
+            final int index;
+            int count, chamber, ready, reserve;
+            boolean hasReady;
+            final Set<AmmoStore> feeds = new java.util.HashSet<>();
+            Counts(int index) { this.index = index; }
+            void add(AmmoStore cell, int amount) {
+                if (cell.ready) { hasReady = true; ready += amount; }
+                else reserve += amount;
+            }
+            int immediate() { return hasReady ? ready + (arena ? 0 : chamber) : -1; }
+            int stock() { return arena ? -1 : reserve + (hasReady ? 0 : chamber); }
         }
+        var all = new Counts(-1);
         var groups = new java.util.LinkedHashMap<CannonDesign, Counts>();
-        var seen = new HashMap<ChestBlockEntity, Map<Integer, Integer>>();
+        var seen = new HashMap<AmmoStore, Map<Integer, Integer>>();
         for (var mount : mounts) {
             var backing = frame.backingOrigin().offset(mount.rear());
             if (!(frame.level().getBlockEntity(backing) instanceof ChainGunMagazine magazine)) continue;
             var design = magazine.design();
             if (design == null) continue;
-            var totals = groups.computeIfAbsent(design, ignored -> new Counts());
+            var totals = groups.computeIfAbsent(design, ignored -> new Counts(groups.size()));
             totals.count++;
-            if (AirTdm.supplied(pilot, frame.id())) {
-                totals.loaded += magazine.capacity();
-                loaded += magazine.capacity();
-                continue;
+            totals.chamber += magazine.rounds();
+            all.chamber += magazine.rounds();
+            if (enhanced) sights.add(new FlightPackets.Sight(totals.index,mount.rear(),mount.facing(),mount.length()));
+            var cells = new java.util.LinkedHashSet<>(feeds(frame,mount,backing,design));
+            if (arena && !design.directFeed()) {
+                if (!cells.isEmpty()) magazine.arenaRackRequired = true;
+                if (magazine.arenaRackRequired) all.hasReady = totals.hasReady = true;
             }
-            totals.loaded += magazine.rounds();
-            loaded += magazine.rounds();
-            var chest = ammoChest(frame, mount, backing);
-            if (chest != null && totals.feeds.add(chest)) {
-                var inventory = seen.computeIfAbsent(chest, ignored -> new HashMap<>());
-                var rounds = inventory.get(design.ammoKey());
-                if (rounds == null) {
-                    rounds = countRounds(chest, magazine);
-                    inventory.put(design.ammoKey(), rounds);
-                    reserve += rounds;
+            if (!arena) {
+                for (var cell : List.copyOf(cells)) {
+                    if (cell.ready && !totals.feeds.contains(cell)) upstream(frame,cell.getBlockPos(),cells);
                 }
-                totals.reserve += rounds;
+                upstream(frame,backing,cells);
+            }
+            for (var cell : cells) {
+                if (!totals.feeds.add(cell)) continue;
+                var inventory = seen.computeIfAbsent(cell, ignored -> new HashMap<>());
+                int key = design.ammoKey();
+                var rounds = inventory.get(key);
+                if (rounds == null) {
+                    rounds = arena ? cell.arenaStock.remaining(design.caliber(), design.casing()) : countRounds(cell,magazine);
+                    inventory.put(key,rounds);
+                    all.add(cell,rounds);
+                }
+                totals.add(cell,rounds);
             }
         }
         var slots = new ArrayList<FlightPackets.Group>(groups.size());
-        groups.forEach((d, c) -> slots.add(new FlightPackets.Group(d, c.count, c.loaded, c.reserve)));
-        var status = new FlightPackets.WeaponStatus(seat, loaded, reserve, List.copyOf(slots));
-        if (!status.equals(lastStatus) || frame.level().getGameTime() % 40 == 0) {
-            PacketDistributor.sendToPlayer(pilot, status);
+        groups.forEach((d,c) -> slots.add(new FlightPackets.Group(d,c.count,
+                enhanced ? c.immediate() : c.chamber, enhanced ? c.stock() : c.ready+c.reserve)));
+        var status = new FlightPackets.WeaponStatus(seat,enhanced ? all.immediate() : all.chamber,
+                enhanced ? all.stock() : all.ready+all.reserve,List.copyOf(slots));
+        boolean refresh = frame.level().getGameTime() % 40 == 0;
+        if (!status.equals(lastStatus) || refresh) {
+            PacketDistributor.sendToPlayer(pilot,status);
             lastStatus = status;
         }
-    }
-
-    private static ChestBlockEntity ammoChest(LunarForceController.Frame frame, Mount mount, BlockPos rear) {
-        var feed = mount.facing().getCounterClockWise();
-        // The visible feed port is beside the rear. Accept only stored cargo on this hull.
-        if (!frame.blocks().containsKey(mount.rear().relative(feed))) return null;
-        return frame.level().getBlockEntity(rear.relative(feed)) instanceof ChestBlockEntity chest ? chest : null;
-    }
-
-    private static AmmunitionDesign.Kind takeRound(ChestBlockEntity chest, ChainGunMagazine magazine) {
-        if (chest == null) return null;
-        for (int i = 0; i < chest.getContainerSize(); i++) {
-            if (!magazine.accepts(chest.getItem(i))) continue;
-            var taken = chest.removeItem(i, 1);
-            if (!taken.isEmpty()) return AmmunitionDesign.kindOf(AmmunitionDesign.fromRounds(taken));
+        if (enhanced) {
+            var payload = new FlightPackets.GunSights(seat,List.copyOf(sights));
+            if (!payload.equals(lastSights) || refresh) {
+                PacketDistributor.sendToPlayer(pilot,payload);
+                lastSights = payload;
+            }
         }
-        return null;
     }
 
-    private static int countRounds(ChestBlockEntity chest, ChainGunMagazine magazine) {
+    private static void upstream(LunarForceController.Frame frame, BlockPos outlet, Set<AmmoStore> cells) {
+        for (var flow : Direction.values()) {
+            if (flow == Direction.DOWN) continue;
+            var lift = outlet.relative(flow.getOpposite());
+            var state = frame.blocks().get(lift.subtract(frame.backingOrigin()));
+            if (state == null || !(state.getBlock() instanceof ShellHoistBlock) || ShellHoistBlock.flow(state) != flow) continue;
+            var store = ShellHoist.supply(frame.level(),lift,flow);
+            if (store == null || cells.contains(store)) continue;
+            for (var cell : store.group()) {
+                if (frame.blocks().containsKey(cell.getBlockPos().subtract(frame.backingOrigin()))) cells.add(cell);
+            }
+        }
+    }
+
+    private static List<AmmoStore> feeds(LunarForceController.Frame frame, Mount mount, BlockPos rear, CannonDesign design) {
+        var stores = new java.util.LinkedHashSet<AmmoStore>();
+        for (var side : Direction.values()) {
+            if (!frame.blocks().containsKey(mount.rear().relative(side))) continue;
+            var cell = AmmoStore.at(frame.level(), rear.relative(side));
+            if (cell == null || stores.contains(cell) || !cell.ready && !design.directFeed()) continue;
+            var group = cell.group();
+            for (int i = 0; i < group.size(); i++) {
+                var linked = group.get(i);
+                if (linked.ready) linked.arenaStock.layout(i, group.size());
+                if (frame.blocks().containsKey(linked.getBlockPos().subtract(frame.backingOrigin()))) stores.add(linked);
+            }
+        }
+        return List.copyOf(stores);
+    }
+
+    private static int countRounds(AmmoStore chest, ChainGunMagazine magazine) {
         int total = 0;
-        for (int i = 0; i < chest.getContainerSize(); i++) {
-            var stack = chest.getItem(i);
+        for (int i = 0; i < chest.racks.getContainerSize(); i++) {
+            var stack = chest.racks.getItem(i);
             if (magazine.accepts(stack)) total += stack.getCount();
         }
         return total;

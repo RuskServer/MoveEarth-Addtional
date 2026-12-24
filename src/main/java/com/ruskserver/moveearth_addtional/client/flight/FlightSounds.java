@@ -1,6 +1,7 @@
 package com.ruskserver.moveearth_addtional.client.flight;
 
 import com.ruskserver.lunar.api.LunarClient;
+import com.ruskserver.moveearth_addtional.client.flight.effects.PressureEffects;
 import com.ruskserver.moveearth_addtional.Moveearth_addtional;
 import com.ruskserver.moveearth_addtional.flight.FlightPackets;
 import com.ruskserver.moveearth_addtional.flight.FlightSeat;
@@ -28,11 +29,13 @@ public final class FlightSounds {
     private static final SoundEvent ENGINE = sound("flight_engine");
     private static final SoundEvent WIND = sound("flight_wind");
     private static final SoundEvent BUFFET = sound("flight_buffet");
+    private static final SoundEvent PRESSURE = sound("pressure_wind");
+    private static double pilotSpeed;
     private static final int MAX_EXTERNAL = 8;
     private static final int TIMEOUT = 14;
     private static final Map<BlockPos, Exterior> nearby = new HashMap<>();
     private static ClientLevel world;
-    private static Loop engine, wind, buffet;
+    private static Loop engine, wind, buffet, pressure;
     private static int tick, lastData, pilot = -1;
     private static FlightMix.Cockpit mix;
 
@@ -52,6 +55,7 @@ public final class FlightSounds {
         changeWorld(Minecraft.getInstance().level);
         pilot = data.seat();
         lastData = tick;
+        pilotSpeed = FlightMix.airspeed((data.settings() & 1) != 0, data.speed(), data.climb());
         mix = FlightMix.cockpit((data.settings() & 1) != 0, data.speed(), data.climb(), data.incidence(),
                 data.stall(), data.powered() ? data.output() : 0, data.boostersBurning() > 0);
     }
@@ -101,7 +105,9 @@ public final class FlightSounds {
         engine = drive(engine, ENGINE, mix == null ? null : mix.engine(), null);
         wind = drive(wind, WIND, mix == null ? null : mix.wind(), null);
         buffet = drive(buffet, BUFFET, mix == null ? null : mix.buffet(), null);
-        if (nearby.isEmpty()) return;
+        float flow = current ? PressureEffects.strength(pilotSpeed) : 0;
+        pressure = drive(pressure, PRESSURE, new FlightMix.Voice(.48f*flow,.82f+.31f*flow), null);
+        PressureEffects.tick(world, current ? seat.cockpit() : null, pilotSpeed);
 
         BlockPos own = seat == null ? null : LunarClient.renderFrame(seat.cockpit(),1)
                 .map(LunarClient.RenderFrame::backingOrigin).orElse(null);
@@ -157,9 +163,10 @@ public final class FlightSounds {
         stop(engine);
         stop(wind);
         stop(buffet);
+        stop(pressure);
         nearby.values().forEach(source -> stop(source.loop));
         nearby.clear();
-        engine = wind = buffet = null;
+        engine = wind = buffet = pressure = null;
         mix = null;
         pilot = -1;
         world = next;

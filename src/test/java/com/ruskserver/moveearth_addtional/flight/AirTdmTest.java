@@ -1,6 +1,5 @@
 package com.ruskserver.moveearth_addtional.flight;
 
-import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
@@ -16,13 +15,11 @@ class AirTdmTest {
         assertEquals("引き分け", AirTdm.result(0, 0, false));
     }
 
-    @Test void mapUsesAHalfOpenBorderAndDoesNotTreatLowFlightAsVoid() {
+    @Test void onlyBelowTheWorldIsVoid() {
         assertFalse(AirTdm.inVoid(-64, -64));
         assertTrue(AirTdm.inVoid(-64.01, -64));
-        assertFalse(AirTdm.outside(new Vec3(-250, -10, 249.99)));
-        assertTrue(AirTdm.outside(new Vec3(250, 90, 0)));
-        assertTrue(AirTdm.outside(new Vec3(0, 90, -250.01)));
-        assertTrue(AirTdm.outside(new Vec3(0, 310, 0)));
+        assertFalse(AirTdm.inVoid(1000, -64));
+        assertEquals(400, AirTdm.RADIUS);
     }
 
     @Test void arenaAssetHasCompleteChunkRunsAndClearLaunchPads() throws Exception {

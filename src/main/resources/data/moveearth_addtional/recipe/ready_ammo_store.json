@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["PCP","RAR","PCP"],"key":{"P":{"item":"moveearth_addtional:steel_plate"},"C":{"item":"minecraft:copper_ingot"},"A":{"item":"moveearth_addtional:ammo_store"},"R":{"item":"minecraft:redstone"}},"result":{"id":"moveearth_addtional:ready_ammo_store","count":1}}

@@ -7,10 +7,10 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HullToolsTest {
-    @Test void planeStopsAtCornersAndCannotFoldOntoAdjacentFaces() {
+    @Test void planeCrossesCornersButCannotFoldOntoAdjacentFaces() {
         var o=BlockPos.ZERO;
         var material=Set.of(o,o.east(),o.north().west(),o.south().south(),o.above(),o.below());
-        assertEquals(Set.of(o,o.east()),Set.copyOf(BuildersWand.plane(o,Direction.UP,material::contains)));
+        assertEquals(Set.of(o,o.east(),o.north().west()),Set.copyOf(BuildersWand.plane(o,Direction.UP,material::contains)));
         assertEquals(Set.of(o,o.above(),o.below()),Set.copyOf(BuildersWand.plane(o,Direction.EAST,material::contains)));
         assertTrue(BuildersWand.plane(o,Direction.WEST,p->false).isEmpty());
     }
@@ -23,8 +23,10 @@ class HullToolsTest {
             int previous=0;
             for(var cell:plane) {
                 assertEquals(root.get(face.getAxis()),cell.get(face.getAxis()));
-                assertTrue(cell.distManhattan(root)>=previous);
-                previous=cell.distManhattan(root);
+                var delta=cell.subtract(root);
+                int radius=Math.max(Math.abs(delta.getX()),Math.max(Math.abs(delta.getY()),Math.abs(delta.getZ())));
+                assertTrue(radius>=previous);
+                previous=radius;
             }
         }
     }

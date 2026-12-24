@@ -9,6 +9,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StainedGlassBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
@@ -30,6 +32,8 @@ final class FlightAirframe {
     private static final double LIFT_STRUCTURAL_LOAD = .20;
     // Structural calibration only. Keep drag more influential than lift at high speed.
     private static final double WING_LIFT_LOAD = .026;
+    static final double GLASS_STRENGTH = 410;
+    private static final double GLASS_DRAG_LOAD = .50;
     private static final double WING_DRAG_LOAD = .26;
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final Map<ServerLevel, Map<UUID, FlightAirframe>> AIRFRAMES = new WeakHashMap<>();
@@ -99,7 +103,16 @@ final class FlightAirframe {
         return aircraft;
     }
 
+    private boolean boosting;
+
+    void exhaust(BlockPos outlet, Direction direction, double area) {
+        if (aircraft) axes[direction.getAxis().ordinal()].end(direction.getAxisDirection().getStep()).fire(outlet, area);
+    }
+
+    void markBoosting() { boosting = true; }
+
     void begin(Frame frame, ForceSink output) {
+        boosting = false;
         this.frame = frame;
         this.output = output;
         if (!aircraft) return;
@@ -145,7 +158,11 @@ final class FlightAirframe {
     }
 
     static double dragLoad(double pressure, boolean wing) {
-        return wing ? pressure * WING_DRAG_LOAD : pressure;
+        return dragLoad(pressure, wing, false);
+    }
+
+    static double dragLoad(double pressure, boolean wing, boolean glass) {
+        return pressure * (wing ? WING_DRAG_LOAD : glass ? GLASS_DRAG_LOAD : 1);
     }
 
     void wing(Vec3 point, Vec3 localForce, Vec3 worldForce) {
@@ -260,6 +277,18 @@ final class FlightAirframe {
         double response = total.lengthSqr() / frame.mass() + worldTorque.dot(frame.angularAcceleration().apply(worldTorque));
         double scale = FlightDrag.impulseScale(power, Math.max(0, response));
         boolean airborne = !frame.grounded();
+        if (airborne && frame.worldVelocity().horizontalDistanceSqr() > 400) {
+            Vec3 worldDrag = pose.toWorld(total.scale(scale)).subtract(pose.origin());
+            Vec3 horizontal = new Vec3(frame.worldVelocity().x, 0, frame.worldVelocity().z).normalize();
+            Vec3 local = pose.toLocal(pose.origin().add(horizontal));
+            double shape = 0;
+            for (Axis axis : axes) {
+                double component = coordinate(local, axis.index);
+                int sign = component > 0 ? 1 : -1;
+                shape += component * component * axis.end(sign).multiplier(axis.end(-sign));
+            }
+            output.apply(localCenter, FlightDrag.highSpeedDrag(frame.worldVelocity(), worldDrag, frame.mass(), boosting, shape));
+        }
         // Structural balance must use the same pressures as the individual contacts.
         // The physics sink and impulse limiter still use the entire aerodynamic force.
         double sx=0, sy=0, sz=0, mx=0, my=0, mz=0;
@@ -273,7 +302,7 @@ final class FlightAirframe {
                 Face face = panel.face;
                 if (airborne) {
                     localLoad = true;
-                    double load = dragLoad(pressure, face.wing());
+                    double load = dragLoad(pressure, face.wing(), face.glass());
                     applyMountLoad(face.cell(), face.center(), axis.normal.scale(load));
                     double x = face.center().x - localCenter.x;
                     double y = face.center().y - localCenter.y;
@@ -307,7 +336,7 @@ final class FlightAirframe {
         }
     }
 
-    private record Face(BlockPos cell, Vec3 center, double factor, boolean axialVisible, boolean wing, Direction incline) {}
+    private record Face(BlockPos cell, Vec3 center, double factor, boolean axialVisible, boolean wing, boolean glass, Direction incline) {}
 
     private static final class Panel {
         final Face face;
@@ -405,7 +434,13 @@ final class FlightAirframe {
         return 2;
     }
 
+    private static boolean isGlazing(BlockState state) {
+        return state.is(Blocks.GLASS) || state.is(Blocks.TINTED_GLASS)
+                || state.getBlock() instanceof StainedGlassBlock || HullProfile.isGlassPane(state);
+    }
+
     private static double strength(Frame frame, BlockPos pos, BlockState state) {
+        if (isGlazing(state)) return GLASS_STRENGTH;
         float hardness = state.getDestroySpeed(frame.level(), pos.offset(frame.backingOrigin()));
         return materialStrength(hardness, state.is(BlockTags.PLANKS) || state.is(BlockTags.LOGS));
     }
@@ -492,6 +527,9 @@ final class FlightAirframe {
         private final FlightStructuralCut[] cuts;
         private final Panel[] panels;
         private double totalMass;
+        private final HullStreamlining low = new HullStreamlining(), high = new HullStreamlining();
+
+        HullStreamlining end(int sign) { return sign > 0 ? high : low; }
 
         Axis(Map<BlockPos, Material> material, Map<BlockPos, BlockState> layout, Map<BlockPos, AABB> cannonBounds,
              Map<BlockPos, double[]> framedAreas, Set<BlockPos> exterior, int index, Map<BlockPos,HullProfile> profiles, Set<BlockPos> skin) {
@@ -569,6 +607,7 @@ final class FlightAirframe {
                     default -> bounds.getXsize() * bounds.getYsize();
                 };
                 var state = layout.get(cell);
+                boolean glass = state != null && isGlazing(state);
                 boolean wing = state != null && state.getBlock() instanceof WingBlock;
                 if (wing) {
                     projectedArea = WingForces.dragArea(direction.getAxis(), WingBlock.forward(state).getAxis(),
@@ -585,25 +624,34 @@ final class FlightAirframe {
                     boolean solidNeighbor = neighbor==null && skin.contains(adjacent);
                     if (solidNeighbor && profile==null) continue;
                     var surface = sign > 0 ? farSurface : projection;
-                    double factor = 1;
+                    double factor = 1, slopeSquared = 0, ledge = 0;
                     boolean axialVisible = cell.equals(surface.get(column.asLong()));
                     if (axialVisible) {
                         exterior.add(cell);
-                        factor = FlightDrag.pressureFactor(slope(surface, column, cell, (index + 1) % 3),
-                                slope(surface, column, cell, (index + 2) % 3));
+                        double u = slope(surface, column, cell, (index + 1) % 3);
+                        double v = slope(surface, column, cell, (index + 2) % 3);
+                        factor = FlightDrag.pressureFactor(u, v);
+                        slopeSquared = u*u + v*v;
+                        ledge = HullStreamlining.ledge(surface, column, cell, side);
+                        if (state != null && (state.getBlock() instanceof ThrusterNozzleBlock
+                                || state.getBlock() instanceof ThrusterBlock || state.is(ModBlocks.SHIP_BOOSTER.get())))
+                            end(sign).outlet(cell);
                     }
                     long visible = open==null ? (axialVisible ? -1L : 0L) : open[sign<0?0:1];
                     if (profile!=null || neighbor!=null || visible!=0 && visible!=-1L) {
                         long touching = solidNeighbor ? -1L : neighbor==null ? 0L : neighbor.contact(index,-sign);
                         for (var patch : HullProfile.patches(profile,index,sign,visible,touching)) {
+                            if (patch.visible()) end(sign).add(projectedArea * patch.area(), factor,
+                                    slopeSquared, ledge, patch.incline() != null);
                             var center = Vec3.atLowerCornerOf(cell).add(patch.center());
                             exposed.add(new Panel(new Face(cell,center,factor*projectedArea*patch.area(),
-                                    patch.visible(),wing,patch.incline()),sign));
+                                    patch.visible(),wing,glass,patch.incline()),sign));
                         }
                         continue;
                     }
+                    if (axialVisible) end(sign).add(projectedArea, factor, slopeSquared, ledge, false);
                     var center = Vec3.atCenterOf(cell).add(Vec3.atLowerCornerOf(side.getNormal()).scale(.5));
-                    exposed.add(new Panel(new Face(cell, center, factor * projectedArea, axialVisible, wing, null), sign));
+                    exposed.add(new Panel(new Face(cell, center, factor * projectedArea, axialVisible, wing, glass, null), sign));
                 }
             }
             panels = exposed.toArray(Panel[]::new);
@@ -628,7 +676,11 @@ final class FlightAirframe {
                             FlightStructuralCut.wingJoint(layout.get(cell.pos()), layout.get(neighbor.pos()), direction));
                 }
             }
-            for (FlightStructuralCut cut : cuts) if (cut != null) cut.seal();
+            double prefix = 0;
+            for (int i = 0; i < cuts.length; i++) {
+                prefix += sliceMass[i];
+                if (cuts[i] != null) cuts[i].sealHullSection(Math.min(prefix, totalMass - prefix));
+            }
         }
 
         private double slope(Map<Long, BlockPos> surface, BlockPos column, BlockPos cell, int transverse) {
@@ -650,6 +702,8 @@ final class FlightAirframe {
         }
 
         void resetLoads() {
+            low.reset();
+            high.reset();
             Arrays.fill(forces, Vec3.ZERO);
             Arrays.fill(moments, Vec3.ZERO);
         }

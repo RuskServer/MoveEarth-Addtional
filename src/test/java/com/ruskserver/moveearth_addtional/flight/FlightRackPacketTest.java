@@ -13,6 +13,9 @@ class FlightRackPacketTest {
         try {
             var d = CannonDesign.DEFAULT;
             var status = new WeaponStatus(7, 2, 15, List.of(new Group(d, 2, 2, 15)));
+            var sights = new GunSights(7,List.of(new Sight(0,new net.minecraft.core.BlockPos(-3,6,1),net.minecraft.core.Direction.WEST,17)));
+            GunSights.CODEC.encode(buf,sights);
+            assertEquals(sights,GunSights.CODEC.decode(buf));
             var all = new WeaponControl(7, false, null);
             var single = new WeaponControl(7, true, d);
             WeaponStatus.CODEC.encode(buf, status);

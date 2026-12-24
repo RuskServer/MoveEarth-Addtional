@@ -49,7 +49,12 @@ public final class BulkInventory {
         }
         if (stack.is(ModItems.BARREL_STEEL_TUBE.get())) return TUBE;
         if (stack.is(ModItems.BREECH_UNIT.get()) || stack.is(ModItems.REINFORCING_COLLAR.get())) return DOUBLE;
-        if (stack.is(ModItems.CHAIN_GUN_ROUND.get()) || stack.is(ModItems.FORMED_SHELL_BLANK.get())
+        if (stack.is(ModItems.CHAIN_GUN_ROUND.get())) {
+            int key = CannonDesign.ammoKey(stack);
+            return CannonDesign.validCartridge(key / 4096, key % 4096)
+                    ? shellSize(key / 4096, key % 4096) : VERTICAL;
+        }
+        if (stack.is(ModItems.FORMED_SHELL_BLANK.get())
                 || stack.is(ModItems.COMPRESSED_CHARGE.get())) return VERTICAL;
         return SINGLE;
     }
@@ -75,6 +80,26 @@ public final class BulkInventory {
         return container instanceof Inventory ? Inventory.INVENTORY_SIZE : CHEST_HALF;
     }
 
+    public static Size shellSize(int bore, int casing) {
+        int width = Math.clamp(1 + Math.ceilDiv(4 * casing + 11 * bore, 1520), 2, 9);
+        return new Size(width, bore < 150 ? 1 : bore < 350 ? 2 : 3);
+    }
+
+    public static boolean fitsRack(int index, int rows, ItemStack stack,
+                                   java.util.function.IntFunction<ItemStack> contents) {
+        int cells = rows * COLUMNS;
+        long mask = rectangle(index, cells, size(stack));
+        if (mask == 0) return false;
+        for (int i = 0; i < cells; i++) {
+            if (i == index) continue;
+            var other = contents.apply(i);
+            if (other.isEmpty()) continue;
+            // Preserve even a legacy anchor which no longer fits its page.
+            if ((mask & (rectangle(i, cells, size(other)) | (1L << i))) != 0) return false;
+        }
+        return true;
+    }
+
     private static long rectangle(int local, int cells, Size size) {
         if (local < 0 || local >= cells) return 0;
         boolean hotbar = cells == Inventory.INVENTORY_SIZE && local < COLUMNS;
@@ -83,8 +108,11 @@ public final class BulkInventory {
         long row = ((1L << size.width()) - 1) << local;
         if (size.height() == 1) return row;
         // Hotbar slots are stored first. Their visible neighbor is the last main-inventory row.
-        if (hotbar) return row | (row << (Inventory.INVENTORY_SIZE - COLUMNS));
-        return local / COLUMNS + size.height() <= cells / COLUMNS ? row | (row << COLUMNS) : 0;
+        if (hotbar) return size.height() == 2 ? row | (row << (Inventory.INVENTORY_SIZE - COLUMNS)) : 0;
+        if (local / COLUMNS + size.height() > cells / COLUMNS) return 0;
+        long mask = row;
+        for (int i = 1; i < size.height(); i++) mask |= row << (i * COLUMNS);
+        return mask;
     }
 
     private static long physical(Container container, int start, int cells, int firstExcluded, int secondExcluded) {

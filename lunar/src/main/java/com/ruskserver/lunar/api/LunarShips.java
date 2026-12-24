@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Server-side API for persistent Lunar ships. Use these methods on the logical server thread. */
 public final class LunarShips {
+    public static final int MAX_HULL_BLOCKS = 50_000;
     private LunarShips() {}
 
     /** Mass of one placed block before world-dependent additions such as reinforcement. */
@@ -193,6 +194,11 @@ public final class LunarShips {
     /** Lifts a loaded hinge component intact and clears its motion. */
     public static boolean liftConnected(ServerLevel level, UUID id, double distance) {
         return LunarShipService.liftConnected(level, id, distance);
+    }
+
+    /** Constrain hulls in this level to a square centered on zero. Zero disables the limit. */
+    public static void setHorizontalLimit(ServerLevel level, double radius) {
+        LunarShipService.setHorizontalLimit(level, radius);
     }
 
     /** Sets a loaded hull's world-space motion, in blocks and radians per second. */

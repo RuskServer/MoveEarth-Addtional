@@ -12,6 +12,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CannonDesignTest {
+    @Test void recoilScalesByCaliberAndPreservesLargeGuns() {
+        int[] calibers = {20, 30, 40, 70, 100, 125, 150, 250, 460};
+        double[] factors = {.25, .325, .40, .60, .80, .90, 1, 1, 1};
+        for (int i = 0; i < calibers.length; i++) {
+            var gun = new CannonDesign(calibers[i], 120, 6, 50, 1, 0, 1, 0, 0, false);
+            assertEquals((35 + calibers[i] * 120 / 420.) * factors[i], gun.recoilImpulse(), 1e-9);
+        }
+    }
+
     @Test void firstShotAtEightTimesTheBaseRecoilReachesTheHullAsOneImpulseAtTheBreech() {
         var design = CannonDesign.DEFAULT;
         var rear = new BlockPos(2, 3, -4);

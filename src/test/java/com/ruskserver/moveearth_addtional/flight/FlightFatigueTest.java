@@ -47,6 +47,15 @@ class FlightFatigueTest {
         assertFalse(cut.failed());
     }
 
+    @Test void glazingTakesReducedStructuralLoadWithoutChangingWindPressure() {
+        double pressure = FlightDrag.pressure(80, 1, 1);
+        assertEquals(-576, pressure, 1e-9);
+        assertEquals(pressure, FlightAirframe.dragLoad(pressure, false, false));
+        assertEquals(-288, FlightAirframe.dragLoad(pressure, false, true), 1e-9);
+        assertTrue(Math.abs(pressure) * .5 < FlightAirframe.GLASS_STRENGTH);
+        assertTrue(FlightAirframe.GLASS_STRENGTH < FlightAirframe.materialStrength(5, false));
+    }
+
     @Test void materialScaleAndSparks() {
         assertEquals(277.5, FlightAirframe.materialStrength(2, true));
         assertEquals(382.5, FlightAirframe.materialStrength(4, false));

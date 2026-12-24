@@ -217,7 +217,7 @@ final class ServerShip {
         pending = CompletableFuture.completedFuture(List.of(new Result(readPose(), readMotion(), 0, false)));
     }
 
-    Ship.Transit advance() {
+    Ship.Transit advance(Double limit) {
         if (pending == null || !pending.isDone()) return null;
         Result result = pending.join().get(pendingIndex);
         computeNs = result.computeNs;
@@ -229,6 +229,18 @@ final class ServerShip {
         pose = result.pose;
         motion = result.motion;
         layout = staged;
+        // Correct the completed solve before publishing the pose or carrying riders.
+        if (limit != null) {
+            var correction = HorizontalLimit.contact(pose.worldBounds(layout.bounds()), limit, motion.velocity());
+            if (correction != null) {
+                hull.translate(correction.offset());
+                hull.setVelocity(correction.velocity());
+                pose = readPose();
+                motion = readMotion();
+                sleeping = false;
+                lastSoloInput = null;
+            }
+        }
         frame++;
         checkpoint();
         aimedPoses.put(frame, pose);
